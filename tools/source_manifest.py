@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 
 from esel_extract import extract, items
-from law_text import convert
+from law_text import convert, write_history
 from source_batch import manifest, output_directory, version_key
 
 
@@ -53,8 +53,9 @@ def build(bulk, raw, target, batch):
     if metadata:
         raise ValueError(f"Metadata nepotvrdila ucinnost: {metadata}")
     counts = {key: v["fragments"] for key, v in versions.items()}
-    extract(bulk, raw, {act for act, _ in versions}, set(versions), counts)
+    extract(bulk, raw, {act for act, _ in versions}, set(versions), counts, batch["bonusHistory"])
     with output_directory(target) as stage:
+        write_history(raw, stage, batch["bonusHistory"])
         for (act, date), entry in versions.items():
             name = act.replace("/", "-") + "_" + date
             if not convert(raw, stage, name, entry["effective"]):

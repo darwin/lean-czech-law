@@ -10,7 +10,7 @@ build:
 check: build
     python3 -I tools/check_quotes.py
     python3 -BEs tools/test_esel_extract.py
-    python3 -I tools/findings.py
+    python3 -BEs tools/findings.py
     lake exe dpfo examples/varianty.json
 
 # stahne a overi vsechny exporty vydani v manifestu

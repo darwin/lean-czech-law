@@ -40,5 +40,7 @@ Vyřešeno 9. 12. 2026 pro kalendářní rok 2026.
 ## 7. Osiřelý odkaz v § 35c odst. 7
 
 „Maximální výše daňového bonusu podle odstavce 3 zůstává zachována“, ale odstavec 3 maximum od 1. 1. 2021
-neobsahuje (`tools/findings.py`). Model bonus neomezuje. Je o tom něco známo, třeba v důvodové zprávě novely,
-která maximum zrušila?
+neobsahuje. Kontrola ověřuje odstranění původního stropu 60 300 Kč, celé nové znění odstavce 3 a odkaz
+v odstavci 7 ve všech 30 zněních od 3. 11. 2020 do 1. 1. 2027. [Přehled verzí a doslovná znění](../sources/esbirka/bonus-history.json)
+
+Model bonus neomezuje. Zabývala se osiřelým odkazem například důvodová zpráva k novele, která strop zrušila?

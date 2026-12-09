@@ -98,7 +98,7 @@ def items(path):
             raise ValueError("Chybi seznam polozek nebo za exportem nasleduji dalsi data")
 
 
-def extract(bulk, target, acts, requested, expected_counts=None):
+def extract(bulk, target, acts, requested, expected_counts=None, history=None):
     rows = defaultdict(list)
     needed = set()
     counts = Counter()
@@ -113,7 +113,8 @@ def extract(bulk, target, acts, requested, expected_counts=None):
             continue
         version = parts[5]
         counts[act, version] += 1
-        if requested and (act, version) not in requested:
+        historical = history and act == history["act"] and history["from"] <= version <= history["through"]
+        if requested and (act, version) not in requested and not historical:
             continue
         fid = it["právní-akt-fragment"]["fragment-id"]
         if not isinstance(fid, int) or not it.get("znění-fragment-eli") or iri in seen:

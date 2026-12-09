@@ -111,18 +111,55 @@ def convert(src_dir, dst_dir, name, effective=None):
     return len(out)
 
 
+BONUS_INDEX = "bonus-history.json"
+
+
+def write_history(raw, target, selection):
+    """Priradi kazdemu zneni v intervalu presne fragmenty obou odstavcu."""
+    texts, versions = {}, {}
+    catalogue = json.loads((raw / "versions.json").read_text(encoding="utf-8"))
+    act = selection["act"]
+    paths = selection["paths"]
+    for entry in catalogue:
+        version = entry["version"]
+        if entry["act"] != act or not selection["from"] <= version <= selection["through"]:
+            continue
+        records = {}
+        with (raw / (act.replace("/", "-") + "_" + version + ".jsonl")).open(encoding="utf-8") as file:
+            for row in map(json.loads, file):
+                path = row["eli"].partition("/dokument/")[2]
+                if path in paths:
+                    fid = str(row["fragmentId"])
+                    if path in records:
+                        raise ValueError(f"{version}: duplicitni cesta {path}")
+                    records[path] = fid
+                    text = clean(row["text"])
+                    if texts.setdefault(fid, text) != text:
+                        raise ValueError(f"Rozdilny text fragmentu {fid}")
+        if set(records) != set(paths):
+            raise ValueError(f"{version}: chybejici cesta v historii § 35c")
+        versions[version] = [records[path] for path in paths]
+    if len(versions) != selection["versions"]:
+        raise ValueError(f"Ocekavano {selection['versions']} historickych zneni, nalezeno {len(versions)}")
+    index = dict(paths=selection["paths"], texts=texts, versions=versions)
+    (target / BONUS_INDEX).write_text(json.dumps(index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
 def main():
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     src, dst = sys.argv[1], sys.argv[2]
     dates = {}
-    for entry in manifest()["versions"]:
+    batch = manifest()
+    for entry in batch["versions"]:
         act, version = version_key(entry)
         dates[act.replace("/", "-") + "_" + version] = entry["effective"]
     names = sys.argv[3:] or dates
     with output_directory(dst) as stage:
         if sys.argv[3:] and Path(dst).exists():
             shutil.copytree(dst, stage, dirs_exist_ok=True)
+        if not sys.argv[3:]:
+            write_history(Path(src), stage, batch["bonusHistory"])
         for name in names:
             count = convert(src, stage, name, dates.get(name))
             if not count:

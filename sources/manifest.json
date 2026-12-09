@@ -93,5 +93,15 @@
       "effective": "2027-01-01",
       "fragments": 504
     }
-  ]
+  ],
+  "bonusHistory": {
+    "versions": 30,
+    "act": "sb/1992/586",
+    "from": "2020-11-03",
+    "through": "2027-01-01",
+    "paths": [
+      "norma/cast_3/par_35c/odst_3",
+      "norma/cast_3/par_35c/odst_7"
+    ]
+  }
 }
