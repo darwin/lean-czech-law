@@ -9,8 +9,8 @@ roku 2026 byla ucinna tri zneni prvniho (od 1. 1., 1. 7. a 1. 11.) a dve zneni d
 a 1. 11.) a `tools/check_quotes.py` hlida, ze citovane uzly maji ve vsech stejny text.
 
 Vyjimkou je § 14 odst. 5 zakona c. 589/1992 Sb., ktery od 1. 7. 2026 zmenil zakon c. 90/2026 Sb.
-Citujeme obe jeho podoby a prechodne ustanoveni, podle ktereho se rocni pojistne za rok 2026 pocita
-z nizsiho zakladu. Druhy citaci popisuje `CzLaw.Quote`.
+Citujeme obe jeho podoby a prechodna ustanoveni: rocni pojistne za rok 2026 se pocita z nizsiho
+zakladu, zalohy za mesice pred zmenou ze zakladu dosavadniho. Druhy citaci popisuje `CzLaw.Quote`.
 -/
 
 namespace CzLaw.SocialniPojistne.Osvc
@@ -29,7 +29,7 @@ def quotes : List Quote := [
     "U osoby samostatně výdělečně činné je rozhodným obdobím, z něhož se zjišťuje vyměřovací základ pro pojistné na důchodové pojištění a příspěvek na státní politiku zaměstnanosti, kalendářní rok, za který se toto pojistné a příspěvek platí."⟩,
   ⟨.rule, [``ratePct, ``premiumFor], "sb-1992-589_2026-11-01", "norma/par_7/odst_1/pism_e/bod_1",
     "29,2 % z vyměřovacího základu stanoveného podle § 5b odst. 1 až 3, z toho 28 % na důchodové pojištění a 1,2 % na státní politiku zaměstnanosti, jde-li o osobu samostatně výdělečně činnou účastnou důchodového pojištění"⟩,
-  ⟨.rule, [``premiumFor], "sb-1992-589_2026-11-01", "norma/par_7/odst_3",
+  ⟨.rule, [``premiumFor, ``advanceFor], "sb-1992-589_2026-11-01", "norma/par_7/odst_3",
     "Pojistné se zaokrouhluje na celé koruny směrem nahoru."⟩,
   ⟨.excluded, [``premiumFor], "sb-1992-589_2026-11-01", "norma/par_14bb/odst_1",
     "má nárok na slevu na pojistném na důchodové pojištění a příspěvku na státní politiku zaměstnanosti za kalendářní rok ve výši 6,5 % z vyměřovacího základu stanoveného podle § 5b odst. 1 až 3"⟩,
@@ -71,18 +71,58 @@ def quotes : List Quote := [
     "Měsíční vyměřovací základ osoby samostatně výdělečně činné, která se pro účely placení záloh považuje za osobu vykonávající vedlejší samostatnou výdělečnou činnost (§ 13a odst. 7 a 8), činí nejméně 11 % průměrné mzdy."⟩,
   ⟨.rule, [``monthlyMinimumBase, ``minimumBase], "sb-2026-90_2026-07-01", "novela/cl_2/bod_5",
     "za rok 2026 podle § 5b odst. 2 písm. a) nebo c) anebo odst. 3 zákona č. 589/1992 Sb., ve znění účinném ode dne nabytí účinnosti tohoto zákona, se za nejnižší měsíční vyměřovací základ považuje základ podle § 14 odst. 5 věty první nebo druhé zákona č. 589/1992 Sb., ve znění účinném ode dne nabytí účinnosti tohoto zákona"⟩,
-  ⟨.rule, [``monthlyMinimumBase], "sb-1992-589_2026-11-01", "norma/par_14/odst_13",
+  ⟨.rule, [``monthlyMinimumBase, ``advanceMinimumBase], "sb-1992-589_2026-11-01", "norma/par_14/odst_13",
     "Měsíční vyměřovací základ se zaokrouhluje na celé koruny směrem nahoru."⟩,
   -- Maximalni vymerovaci zaklad.
   ⟨.rule, [``maximumMultiple, ``maximumBase, ``premiumBase], "sb-1992-589_2026-11-01", "norma/par_15a/odst_5",
     "Maximálním vyměřovacím základem osoby samostatně výdělečně činné pro pojistné na důchodové pojištění a příspěvek na státní politiku zaměstnanosti je částka ve výši čtyřicetiosminásobku průměrné mzdy."⟩,
   ⟨.excluded, [``premiumBase], "sb-1992-589_2026-11-01", "norma/par_15a/odst_6",
     "Byla-li osoba samostatně výdělečně činná v kalendářním roce též zaměstnancem a součet vyměřovacího základu nebo úhrnu vyměřovacích základů zaměstnance a vyměřovacího základu osoby samostatně výdělečně činné pro pojistné na důchodové pojištění a příspěvek na státní politiku zaměstnanosti přesáhl maximální vyměřovací základ osoby samostatně výdělečně činné stanovený podle odstavce 5"⟩,
-  -- Zalohy a doplatek model nerozlisuje, pojistne neni danovym vydajem.
-  ⟨.excluded, [``premium], "sb-1992-589_2026-11-01", "norma/par_14/odst_1",
+  -- Zalohy roku 2026: povinnost platit, minimalni zaloha a prechodna ustanoveni.
+  ⟨.input, [``minimumAdvance], "sb-1992-589_2026-11-01", "norma/par_13a/odst_1/pism_b",
+    "ve kterém dosáhla daňového základu (§ 5b odst. 1) ve výši zakládající účast na důchodovém pojištění podle § 10 odst. 2 a 3 zákona o důchodovém pojištění"⟩,
+  ⟨.input, [``minimumAdvance], "sb-1992-589_2026-11-01", "norma/par_13a/odst_1/pism_c",
+    "za kalendářní měsíc, ve kterém vykonává hlavní samostatnou výdělečnou činnost"⟩,
+  ⟨.rule, [``minimumAdvance], "sb-1992-589_2026-11-01", "norma/par_14/odst_1",
     "Zálohy na pojistné se platí na jednotlivé celé kalendářní měsíce."⟩,
-  ⟨.excluded, [``premium], "sb-1992-589_2026-11-01", "norma/par_14/odst_12",
+  ⟨.rule, [``advanceFor, ``minimumAdvance], "sb-1992-589_2026-11-01", "norma/par_14/odst_1",
+    "Výše zálohy na pojistné se stanoví procentní sazbou uvedenou v § 7 odst. 1 písm. e) bodě 1 z měsíčního vyměřovacího základu."⟩,
+  ⟨.excluded, [``minimumAdvance], "sb-1992-589_2026-11-01", "norma/par_14/odst_1",
+    "může výši zálohy na pojistné za kalendářní měsíc stanovit procentní sazbou ve výši 22,7 %"⟩,
+  ⟨.excluded, [``minimumAdvance], "sb-1992-589_2026-11-01", "norma/par_14/odst_2",
+    "činí výše měsíčního vyměřovacího základu 55 % z částky rovnající se průměru, který z daňového základu podle § 5b odst. 1 za tento rok připadá na 1 kalendářní měsíc"⟩,
+  ⟨.excluded, [``minimumAdvance], "sb-1992-589_2026-11-01", "norma/par_14/odst_4",
+    "příslušná územní správa sociálního zabezpečení poměrně sníží na dobu nejdéle do konce kalendářního měsíce, v němž byl nebo měl být podán přehled podle § 15 odst. 1, měsíční vyměřovací základ"⟩,
+  ⟨.input, [``minimumAdvance], "sb-1992-589_2026-11-01", "norma/par_14/odst_8",
+    "Zálohy na pojistné se neplatí za kalendářní měsíce, v nichž po celý kalendářní měsíc osoba samostatně výdělečně činná měla nárok na výplatu nemocenského, peněžité pomoci v mateřství nebo dlouhodobého ošetřovného z nemocenského pojištění osob samostatně výdělečně činných"⟩,
+  ⟨.input, [``minimumAdvance], "sb-1992-589_2026-11-01", "norma/par_14/odst_9",
+    "Zálohy na pojistné není povinna platit osoba samostatně výdělečně činná za kalendářní měsíce kalendářního roku, v němž zahájila samostatnou výdělečnou činnost"⟩,
+  ⟨.rule, [``mainMinimumPctBeforeAmendment, ``advanceMinimumBase], "sb-1992-589_2026-01-01", "norma/par_14/odst_5",
+    "Měsíční vyměřovací základ osoby samostatně výdělečně činné vykonávající hlavní samostatnou výdělečnou činnost činí nejméně 30 % průměrné mzdy v roce 2024, 35 % průměrné mzdy v roce 2025 a 40 % průměrné mzdy od roku 2026."⟩,
+  ⟨.rule, [``advanceMinimumBase], "sb-2026-90_2026-07-01", "novela/cl_2/bod_1",
+    "Zálohy na pojistné na důchodové pojištění a příspěvek na státní politiku zaměstnanosti placené osobami samostatně výdělečně činnými vykonávajícími hlavní samostatnou výdělečnou činnost se za období přede dnem nabytí účinnosti tohoto zákona stanoví podle zákona č. 589/1992 Sb., ve znění účinném přede dnem nabytí účinnosti tohoto zákona."⟩,
+  ⟨.rule, [``amendmentMonth, ``advanceMinimumBase], "sb-2026-90_2026-07-01", "novela/cl_3/frag_1239519321",
+    "Tento zákon nabývá účinnosti prvním dnem kalendářního měsíce následujícího po dni jeho vyhlášení."⟩,
+  ⟨.excluded, [``minimumAdvance], "sb-2026-90_2026-07-01", "novela/cl_2/bod_4",
+    "Zálohy na pojistné na důchodové pojištění a příspěvek na státní politiku zaměstnanosti placené osobami samostatně výdělečně činnými, které jsou poplatníky v paušálním režimu, se za období od 1. ledna 2026 stanoví podle zákona č. 589/1992 Sb., ve znění účinném ode dne nabytí účinnosti tohoto zákona."⟩,
+  ⟨.input, [``refundOnRequest], "sb-2026-90_2026-07-01", "novela/cl_2/bod_2",
+    "povinna platit zálohy na pojistné na důchodové pojištění a příspěvek na státní politiku zaměstnanosti ve výši stanovené z měsíčního vyměřovacího základu podle § 14 odst. 5 věty první zákona č. 589/1992 Sb., ve znění účinném přede dnem nabytí účinnosti tohoto zákona"⟩,
+  ⟨.rule, [``refundOnRequest], "sb-2026-90_2026-07-01", "novela/cl_2/bod_2",
+    "na její žádost částku odpovídající rozdílu mezi výší zaplacené zálohy na pojistné na důchodové pojištění a příspěvek na státní politiku zaměstnanosti, spadající do období od 1. ledna 2026 do dne, který bezprostředně předchází dni nabytí účinnosti tohoto zákona, stanovené z měsíčního vyměřovacího základu podle § 14 odst. 5 věty první zákona č. 589/1992 Sb., ve znění účinném přede dnem nabytí účinnosti tohoto zákona, a výší zálohy na pojistné na důchodové pojištění a příspěvek na státní politiku zaměstnanosti, stanovené z měsíčního vyměřovacího základu podle § 14 odst. 2 nebo odst. 5 věty první zákona č. 589/1992 Sb., ve znění účinném ode dne nabytí účinnosti tohoto zákona"⟩,
+  ⟨.input, [``refundOnRequest], "sb-2026-90_2026-07-01", "novela/cl_2/bod_2",
+    "a to pokud tuto žádost podá písemnou formou do 31. prosince 2026"⟩,
+  ⟨.excluded, [``refundOnRequest], "sb-2026-90_2026-07-01", "novela/cl_2/bod_3",
+    "zanikají tyto dlužné zálohy a penále z nich plynoucí dnem nabytí účinnosti tohoto zákona"⟩,
+  -- Vyporadani zaloh s rocnim pojistnym.
+  ⟨.rule, [``settlement], "sb-1992-589_2026-11-01", "norma/par_14/odst_11",
+    "Je-li úhrn záloh na pojistné zaplacených za rozhodné období vyšší než pojistné na důchodové pojištění a příspěvek na státní politiku zaměstnanosti stanovené podle § 4, nebo platila-li osoba samostatně výdělečně činná zálohy na pojistné za kalendářní rok, ve kterém není účastna důchodového pojištění, jedná se o přeplatek na pojistném na důchodové pojištění."⟩,
+  ⟨.rule, [``settlement], "sb-1992-589_2026-11-01", "norma/par_14/odst_12",
     "Doplatek na pojistném se stanoví ve výši rozdílu mezi výší pojistného na důchodové pojištění a příspěvku na státní politiku zaměstnanosti stanoveného podle § 4 a výší záloh na pojistné zaplacených za rozhodné období."⟩,
+  ⟨.rule, [``settlement], "sb-2026-90_2026-07-01", "novela/cl_2/bod_5",
+    "Do úhrnu záloh na pojistné zaplacených za kalendářní měsíce roku 2026 se nezahrne částka, která byla osobě samostatně výdělečně činné vrácena na její žádost podle bodu 2."⟩,
+  ⟨.excluded, [``settlement], "sb-1992-589_2026-11-01", "norma/par_14a/odst_3",
+    "Doplatek na pojistném je splatný nejpozději do osmi dnů po dni, ve kterém byl, popřípadě měl být podán přehled o příjmech a výdajích podle § 15 odst. 1"⟩,
+  -- Pojistne neni danovym vydajem.
   ⟨.input, [``premium], "sb-1992-586_2026-08-01", "norma/cast_3/par_25/odst_1/pism_g",
     "pojistné na sociální zabezpečení a příspěvek na státní politiku zaměstnanosti a pojistné na veřejné zdravotní pojištění hrazené veřejnou obchodní společností za společníky této obchodní společnosti, komanditní společností za komplementáře, poplatníkem majícím příjmy ze samostatné činnosti"⟩,
   -- Zakon c. 155/1995 Sb.: druh cinnosti.

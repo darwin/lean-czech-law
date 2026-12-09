@@ -10,7 +10,9 @@ z modelu DPFO, nejmene minimalni a nejvyse maximalni vymerovaci zaklad.
 
 Zakon c. 90/2026 Sb. snizil od 1. 7. 2026 nejnizsi mesicni vymerovaci zaklad pri hlavni cinnosti
 ze 40 % na 35 % prumerne mzdy. Pro rocni pojistne za rok 2026 plati podle jeho prechodneho
-ustanoveni nizsi zaklad ve vsech mesicich.
+ustanoveni nizsi zaklad ve vsech mesicich. Zalohy za mesice pred 1. 7. 2026 se ale stanovi podle
+dosavadniho zneni, proto se minimalni zalohy a rocni pojistne lisi. Rozdil vyrovnava vratka na zadost
+a vyporadani po skonceni roku.
 -/
 
 namespace CzLaw.SocialniPojistne.Osvc
@@ -121,9 +123,58 @@ def premiumFor (p : Params) (a : Activity) (months : Nat) (taxBase : Rat) : Int 
 z prijmu ze samostatne cinnosti. -/
 -- MODEL: mimo pausalni rezim, v nemz se vymerovaci zaklad urcuje podle § 5b odst. 3.
 -- MODEL: dilci zaklad § 7 prebirame presny, priznani ho uvadi v celych Kc (otazka 9).
--- MODEL: pojistne se priradi roku, za ktery se plati. Zalohy a doplatek model nerozlisuje.
+-- MODEL: pojistne se priradi roku, za ktery se plati. Zalohy a jejich vyporadani pocita zvlast
+-- oddil Zalohy a vyporadani roku 2026.
 def premium (p : Params) (a : Activity) (months : Nat) (t : Taxpayer) : Int :=
   premiumFor p a months (partial7 t)
+
+/-! ## Zalohy a vyporadani roku 2026 -/
+
+/-- § 14 odst. 5 veta prvni ve zneni ucinnem do 30. 6. 2026: nejnizsi mesicni vymerovaci zaklad pri
+hlavni cinnosti cinil od roku 2026 40 % prumerne mzdy. -/
+def mainMinimumPctBeforeAmendment : Nat := 40
+
+/-- Cl. III zakona c. 90/2026 Sb.: zakon nabyva ucinnosti prvnim dnem kalendarniho mesice po svem
+vyhlaseni. Podle manifestu je jeho zneni ucinne od 1. 7. 2026 (`sb-2026-90_2026-07-01`), prvnim
+mesicem noveho zneni je tedy cervenec. Poradove cislo mesice neni castkou ze zakona, proto
+deklarace nenese `law_rule` a kontrola hodnot se na ni nevztahuje. -/
+def amendmentMonth : Nat := 7
+
+/-- § 14 odst. 5 a 13: nejnizsi mesicni vymerovaci zaklad pro zalohu za kalendarni mesic roku 2026,
+zaokrouhleny na cele Kc nahoru. Cl. II bod 1 zakona c. 90/2026 Sb.: zalohy pri hlavni cinnosti za
+mesice pred ucinnosti zakona se stanovi podle dosavadniho zneni. -/
+def advanceMinimumBase (p : Params) (a : Activity) (month : Nat) : Int :=
+  match a with
+  | .main =>
+    if month < amendmentMonth then (percent mainMinimumPctBeforeAmendment p.averageWage).ceil
+    else monthlyMinimumBase p .main
+  | .secondary => monthlyMinimumBase p .secondary
+
+/-- § 14 odst. 1: zaloha cini 29,2 % z mesicniho vymerovaciho zakladu. -/
+-- MODEL: zalohu zaokrouhlujeme na cele Kc nahoru stejne jako pojistne (§ 7 odst. 3). Minimalni
+-- zalohy zverejnene CSSZ (5 720, 5 005 a 1 574 Kc) tomu odpovidaji.
+def advanceFor (monthlyBase : Int) : Int := (percent ratePct monthlyBase).ceil
+
+/-- § 13a odst. 1 a § 14 odst. 1 a 5: minimalni zaloha za kalendarni mesic roku 2026. -/
+-- MODEL: zalohu podle prehledu za predchozi rok (§ 14 odst. 2 a 4) model nepocita. Zda OSVC za dany
+-- mesic zalohu plati, prebira ze vstupu, u vedlejsi cinnosti tedy i ucast zalozenou prijmem
+-- predchoziho roku (§ 13a odst. 1 pism. b).
+def minimumAdvance (p : Params) (a : Activity) (month : Nat) : Int :=
+  advanceFor (advanceMinimumBase p a month)
+
+/-- Cl. II bod 2 zakona c. 90/2026 Sb.: za kalendarni mesic pred ucinnosti zakona vrati sprava na
+zadost podanou do 31. 12. 2026 rozdil mezi zaplacenou zalohou z dosavadniho minima a zalohou podle
+noveho zneni. -/
+-- MODEL: jen pro OSVC s hlavni cinnosti, ktera by i podle noveho zneni platila minimalni zalohu.
+-- Zalohu podle § 14 odst. 2 mezi obema minimy model nepocita.
+def refundOnRequest (p : Params) (month : Nat) : Int :=
+  if month < amendmentMonth then minimumAdvance p .main month - advanceFor (monthlyMinimumBase p .main)
+  else 0
+
+/-- § 14 odst. 11 a 12: doplatek (kladny) nebo preplatek (zaporny) po vyporadani rocniho pojistneho
+se zalohami zaplacenymi za rok. Cl. II bod 5 veta druha zakona c. 90/2026 Sb.: do uhrnu zaloh se
+nezahrne castka vracena na zadost podle bodu 2. -/
+def settlement (premium advancesPaid refunded : Int) : Int := premium - (advancesPaid - refunded)
 
 /-- Mezivysledky pro vypis: rozhodna castka (jen u vedlejsi cinnosti), ucast na pojisteni,
 55 % danoveho zakladu, minimalni a vysledny vymerovaci zaklad a pojistne. -/
@@ -151,5 +202,6 @@ attribute [law_rule]
   ratePct baseSharePct mainMinimumPct secondaryMinimumPct maximumMultiple decisiveMultiple
   decisiveParts annualDecisiveAmount decisiveTwelfth decisiveAmount participates
   monthlyMinimumBase minimumBase maximumBase assessmentBase premiumBase premiumFor premium
+  mainMinimumPctBeforeAmendment advanceMinimumBase advanceFor minimumAdvance refundOnRequest settlement
 
 end CzLaw.SocialniPojistne.Osvc

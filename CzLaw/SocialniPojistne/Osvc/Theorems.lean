@@ -6,7 +6,8 @@ import CzLaw.ZdravotniPojistne.Osvc.Theorems
 
 Obecne vety plati pro kazde obdobi modelu, oba druhy cinnosti, kazdy pocet mesicu a kazdy danovy
 zaklad, tedy i pro ztratu. Cast o roce 2026 overuje presnou hranici ucasti pri vedlejsi cinnosti,
-castky minimalniho a maximalniho pojistneho a synteticke varianty z `examples/`.
+castky minimalniho a maximalniho pojistneho, minimalni zalohy a jejich vyporadani podle zakona
+c. 90/2026 Sb. a synteticke varianty z `examples/`.
 -/
 
 namespace CzLaw.SocialniPojistne.Osvc
@@ -195,6 +196,12 @@ theorem premium_per_thousand {p : Params} {a : Activity} {m : Nat} {b b' : Rat} 
     grind
   omega
 
+/-- § 14 odst. 11: zalohy zaplacene za rok bez ucasti na pojisteni jsou cele preplatkem. -/
+theorem settlement_without_participation {p : Params} {a : Activity} {m : Nat} {b : Rat}
+    (h : participates p a m b = false) (paid refunded : Int) :
+    settlement (premiumFor p a m b) paid refunded = -(paid - refunded) := by
+  simp [settlement, premiumFor_of_not_participates h]
+
 /-- Zpusob vydaju, ktery da nizsi dilci zaklad § 7, neda vyssi pojistne. -/
 theorem premium_flat_le_actual (p : Params) (a : Activity) (m : Nat) (s : SelfEmployed)
     (h : s.actualExpenses ≤ s.flatExpenses) :
@@ -354,6 +361,51 @@ theorem premium_maximum_2026 :
   have lower := premiumFor_mono p2026 .main m h
   have := upper .main m b
   omega
+
+/-! ## Rok 2026: zalohy a vyporadani -/
+
+/-- Minimalni zalohy v jednotlivych mesicich roku 2026: pri hlavni cinnosti 5 720 Kc do cervna
+a 5 005 Kc od cervence, pri vedlejsi cinnosti 1 574 Kc. Stejne castky zverejnila CSSZ. -/
+theorem minimum_advances_2026 :
+    (List.range' 1 12).map (minimumAdvance p2026 .main) =
+      [5720, 5720, 5720, 5720, 5720, 5720, 5005, 5005, 5005, 5005, 5005, 5005] ∧
+    (List.range' 1 12).map (minimumAdvance p2026 .secondary) = List.replicate 12 1574 := by
+  decide +kernel
+
+/-- **Minimalni zalohy a rocni pojistne se v roce 2026 lisi.** OSVC s hlavni cinnosti po cely rok
+zaplati na minimalnich zalohach 64 350 Kc. Rocni pojistne z minima cini 60 056 Kc, protoze se za cely
+rok pocita z 35 % prumerne mzdy, takze vznikne preplatek 4 294 Kc. Na zadost podle zakona
+c. 90/2026 Sb. vrati sprava uz v roce 2026 rozdil 715 Kc za kazdy mesic do cervna, celkem 4 290 Kc.
+Vratka se do uhrnu zaloh nezapocte a po prehledu zbyva preplatek 4 Kc: o tolik prevysi dvanact
+zaokrouhlenych zaloh 5 005 Kc rocni pojistne. Plati pro kazdy dilci zaklad § 7 do 373 941 Kc. -/
+theorem minimum_advances_settlement_2026 {b : Rat} (h : b ≤ 373941) :
+    ((List.range' 1 12).map (minimumAdvance p2026 .main)).sum = 64350 ∧
+    ((List.range' 1 12).map (refundOnRequest p2026)).sum = 4290 ∧
+    settlement (premiumFor p2026 .main 12 b) 64350 0 = -4294 ∧
+    settlement (premiumFor p2026 .main 12 b) 64350 4290 = -4 ∧
+    12 * advanceFor (monthlyMinimumBase p2026 .main) - premiumFor p2026 .main 12 b = 4 := by
+  rw [premium_full_year_minimum_2026 h]
+  decide +kernel
+
+/-- **Novela usetri OSVC s minimem po cely rok 8 577 Kc**, stejne jako uvadi CSSZ. Podle dosavadniho
+zneni by se rocni pojistne pocitalo z 40 % prumerne mzdy, tedy z 12 × 19 587 Kc, a cinilo by
+68 633 Kc. Rozdil minimalnich zaloh za dvanact mesicu by cinil 8 580 Kc, rocni pojistne se ale
+zaokrouhluje jen jednou. -/
+theorem amendment_saving_2026 :
+    (percent mainMinimumPctBeforeAmendment p2026.averageWage).ceil = 19587 ∧
+    (percent ratePct (12 * (percent mainMinimumPctBeforeAmendment p2026.averageWage).ceil)).ceil = 68633 ∧
+    68633 - premiumFor p2026 .main 12 0 = 8577 ∧
+    12 * (minimumAdvance p2026 .main 1 - minimumAdvance p2026 .main amendmentMonth) = 8580 := by
+  decide +kernel
+
+/-- Pri vedlejsi cinnosti s ucasti po cely rok 2026 da dvanact minimalnich zaloh 1 574 Kc celkem
+18 888 Kc, o 11 Kc vic nez pojistne z minima 18 877 Kc. Zustane-li dilci zaklad pod rozhodnou
+castkou, ucast nevznikne a vsechny zalohy jsou preplatkem. -/
+theorem secondary_advances_settlement_2026 :
+    ((List.range' 1 12).map (minimumAdvance p2026 .secondary)).sum = 18888 ∧
+    settlement (premiumFor p2026 .secondary 12 117521) 18888 0 = -11 ∧
+    settlement (premiumFor p2026 .secondary 12 117520) 18888 0 = -18888 := by
+  decide +kernel
 
 /-! ## Synteticke varianty z `examples/varianty.json` -/
 
