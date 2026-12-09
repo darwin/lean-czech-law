@@ -132,6 +132,8 @@ structure Personal where
 structure Taxpayer where
   /-- § 6: prijmy ze zavisle cinnosti zahrnovane do zakladu dane. -/
   employment : Int := 0
+  /-- § 38b: z techto prijmu byla skutecne vybrana dan nebo zaloha srazkou. -/
+  withheld : Bool := false
   selfEmployed : SelfEmployed := {}
   rent : Rent := {}
   other : Other := {}
@@ -178,11 +180,15 @@ nepresahne limit, je osvobozen cely; jinak se zdani cely rozdil prijmu a vydaju.
 def exemptUpTo (limit proceeds cost : Int) : Int :=
   if proceeds ≤ limit then 0 else pos (proceeds - cost)
 
+/-- § 4 odst. 1 pism. t, zj: splneni hodnotoveho testu pro zpusobile prevody. -/
+def Transfers.withinLimit (s : Transfers) (limit : Int) : Bool :=
+  s.annualTotal.getD s.proceeds ≤ limit
+
 /-- § 4 odst. 1 pism. t, zj a § 10 odst. 4: po prekroceni rocniho limitu
 vstoupi do dilciho zakladu jen prevody bez jineho osvobozeni a jejich vydaje. -/
 -- MODEL: hrube prijmy pro osvobozeni museji byt vyjadritelne v celych Kc.
 def Transfers.gain (s : Transfers) (limit : Int) : Int :=
-  let ordinary := if s.annualTotal.getD s.proceeds ≤ limit then 0 else s.proceeds - s.cost
+  let ordinary := if s.withinLimit limit then 0 else s.proceeds - s.cost
   pos (ordinary + s.excludedProceeds - s.excludedCost)
 
 /-- § 10: dilci zaklad dane z vybranych druhu ostatnich prijmu.
@@ -266,6 +272,18 @@ def childrenBenefit : List Child → Int
 
 def childBenefit (x : Personal) : Int := childrenBenefit x.children
 
+/-- § 38b: celkove zdanitelne prijmy pred odectenim vydaju. -/
+def taxableIncome (t : Taxpayer) : Int :=
+  let proceeds (s : Transfers) (limit : Int) :=
+    s.excludedProceeds + (if s.withinLimit limit then 0 else s.proceeds)
+  partial6 t + t.selfEmployed.income + t.rent.income +
+    proceeds t.other.securities securitiesExemptLimit + proceeds t.other.crypto cryptoExemptLimit +
+    (if t.other.occasional ≤ otherIncomeExemptLimit then 0 else t.other.occasional)
+
+/-- § 38b: mala dan se nepredepise, s vyjimkou dane nebo zalohy vybrane srazkou. -/
+def assessedTax (withheld : Bool) (income tax : Int) : Int :=
+  if withheld then tax else if tax ≤ 200 ∨ income ≤ 50000 then 0 else tax
+
 /-! ## Vysledek -/
 
 /-- Mezivysledky a vysledek, v poradi radku priznani. -/
@@ -287,6 +305,8 @@ structure Result where
   /-- Danovy bonus podle § 35c odst. 3 a 4 (vyplaceny). -/
   bonus : Int
   /-- Dan poplatnika (§ 16ab odst. 1, bez § 16a). -/
+  taxComputed : Int
+  /-- § 38b: predepsana rocni dan pred zohlednenim plateb. -/
   taxDue : Int
   /-- Vysledne saldo vuci statu: dan minus bonus (zaporne = vyplata). -/
   net : Int
@@ -307,11 +327,12 @@ def compute (p : Params) (t : Taxpayer) : Result :=
   let cc := min cb after
   let raw := cb - cc
   let bonus := if bonusIncomeThreshold p ≤ bonusIncome t ∧ bonusMin ≤ raw then raw else 0
-  let due := after - cc
+  let calculated := after - cc
+  let due := assessedTax t.withheld (taxableIncome t) calculated
   { partial6 := partial6 t, partial7 := partial7 t, partial9 := partial9 t,
     partial10 := partial10 t, taxBase := taxBase t, deductions := deductions t p,
     reducedBase := rb, tax16 := d16, credits35ba := c, taxAfterCredits := after,
-    childBenefit := cb, childCredit := cc, bonus := bonus, taxDue := due,
+    childBenefit := cb, childCredit := cc, bonus := bonus, taxComputed := calculated, taxDue := due,
     net := due - bonus }
 
 /-- Penize, ktere poplatnikovi zustanou: prijmy minus skutecne naklady (porizovaci

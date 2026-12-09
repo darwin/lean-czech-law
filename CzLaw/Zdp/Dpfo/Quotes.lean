@@ -122,7 +122,9 @@ def quotes : List Quote := [
   ⟨"SelfEmployed.flatExpenses", "sb-2009-280_2026-01-01", "norma/cast_3/hlava_4/dil_3/par_146/odst_3",
     "Postupné zaokrouhlování ve dvou nebo více stupních je nepřípustné."⟩,
   ⟨"Rent.expenses", "sb-1992-586_2026-08-01", "norma/cast_1/par_9/odst_4",
-    "ve výši 30 % z příjmů podle odstavce 1"⟩
+    "ve výši 30 % z příjmů podle odstavce 1"⟩,
+  ⟨"assessedTax", "sb-1992-586_2026-08-01", "norma/cast_3/par_38b/frag_2459243",
+    "Daň nebo penále se nepředepíše a neplatí, nepřesáhne-li 200 Kč nebo celkové zdanitelné příjmy nečiní u fyzické osoby více než 50 000 Kč. To neplatí, byla-li z těchto příjmů vybrána daň nebo záloha na daň srážkou."⟩
 ]
 
 end CzLaw.Zdp.Dpfo

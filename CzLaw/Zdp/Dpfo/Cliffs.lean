@@ -129,4 +129,9 @@ theorem combined_business_and_rent :
     let t : Taxpayer := { employment := 300097, selfEmployed := { trade := 4 }, rent := { income := 2 } }
     partial7 t = 8/5 ∧ partial9 t = 7/5 ∧ reducedBase t = 300100 := by decide +kernel
 
+theorem small_rent_tax :
+    let t : Taxpayer := { rent := { income := 205700, mode := .actual } }
+    (compute p2026 t).taxComputed = 15 ∧ (compute p2026 t).taxDue = 0 ∧
+    (compute p2026 { t with withheld := true }).taxDue = 15 := by decide +kernel
+
 end CzLaw.Zdp.Dpfo

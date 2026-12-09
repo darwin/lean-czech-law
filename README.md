@@ -59,6 +59,7 @@ děti v pořadí 1, 2, 3…; objekt `{"poradi": n, "ztpp": b}` určí pořadí d
 o částce i tehdy, když si rodiče děti rozdělí (§ 35c odst. 1).
 Každé přidělené pořadí musí být kladné a v seznamu jedinečné. Samotné druhé či třetí dítě lze zadat objektem.
 Paušály i další mezivýsledky jsou přesné zlomky koruny. Celý snížený základ se zaokrouhlí na stovky dolů (§ 16 odst. 2).
+Daň podle § 16ab je roční vypočtená daň. Při dani do 200 Kč včetně nebo celkových zdanitelných příjmech do 50 000 Kč včetně se podle § 38b daň nepředepíše. Pole `vybranoSrazkou: true` označuje výjimku, kdy byla z těchto příjmů skutečně vybrána daň nebo záloha srážkou.
 Hrubé příjmy, výdaje a odpočty se zadávají nezáporně, počet měsíců je 0 až 12. Ztráta může vzniknout až rozdílem příjmů a uznatelných výdajů. Vratky vyžadující záporný vstup jsou mimo rozsah výpočtu.
 Soubor se skutečnými částkami držte mimo repozitář.
 

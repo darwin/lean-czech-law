@@ -99,6 +99,7 @@ def parseTaxpayer (j : InputObj) : Except String Taxpayer := do
       throw s!"{p.path}.deti[{i}].poradi: poradi {child.order.val} je pouzito dvakrat"
     seen := seen.insert child.order.val
   pure {
+    withheld := ← flag j "vybranoSrazkou"
     employment := (← num j "zamestnani")
     selfEmployed := {
       craft := (← num o "remeslo")
@@ -164,7 +165,8 @@ def rows : List (String × (Params → Taxpayer → Rat)) := [
   ("zvyhodneni § 35c", fun p t => (compute p t).childBenefit),
   ("  z toho sleva", fun p t => (compute p t).childCredit),
   ("  z toho bonus", fun p t => (compute p t).bonus),
-  ("DAN POPLATNIKA", fun p t => (compute p t).taxDue),
+  ("dan poplatnika § 16ab", fun p t => (compute p t).taxComputed),
+  ("predepsana dan § 38b", fun p t => (compute p t).taxDue),
   ("SALDO (dan - bonus)", fun p t => (compute p t).net),
   ("ZUSTANE PO NAKLADECH A DANI", fun p t => cash p t)]
 
@@ -181,7 +183,7 @@ def parseVariants (value : Json) : Except String (List (String × Taxpayer)) := 
     unless v.getStr?.isOk do throw "$.popis musi byt text"
   let some (.arr vs) := root.fields.get? "varianty" | throw "$.varianty musi byt seznam"
   vs.toList.zipIdx.mapM fun (value, i) => do
-    let j ← inputObj s!"$.varianty[{i}]" value ["nazev", "zamestnani", "osvc", "najem", "ostatni", "odpocty", "osobni"]
+    let j ← inputObj s!"$.varianty[{i}]" value ["nazev", "zamestnani", "vybranoSrazkou", "osvc", "najem", "ostatni", "odpocty", "osobni"]
     let .str name := j.field "nazev" (.str s!"varianta {i + 1}")
       | throw s!"{j.path}.nazev musi byt text"
     return (name, ← parseTaxpayer j)

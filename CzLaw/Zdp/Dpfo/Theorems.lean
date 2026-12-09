@@ -39,8 +39,8 @@ theorem tax16_exact_hundreds (p : Params) (n : Int) (h : 100 * n ≤ rateThresho
 
 /-! ## Zamestnanec bez deti -/
 
-/-- Poplatnik jen s prijmy ze zavisle cinnosti a danymi osobnimi udaji. -/
-def employee (e : Int) (x : Personal := {}) : Taxpayer := { employment := e, personal := x }
+/-- Zamestnanec se skutecne srazenou zalohou (§ 38b), jen s prijmy ze zavisle cinnosti a danymi osobnimi udaji. -/
+def employee (e : Int) (x : Personal := {}) : Taxpayer := { employment := e, personal := x, withheld := true }
 
 theorem childrenBenefit_nonneg : ∀ (cs : List Child), 0 ≤ childrenBenefit cs
   | [] => by simp [childrenBenefit]
@@ -93,6 +93,7 @@ theorem employee_net (e : Int) (x : Personal) (hx : x.children = []) :
   simp only [compute, hb, employee_reducedBase]
   have hp : (employee e x).personal = x := rfl
   rw [hp]
+  simp only [show (employee e x).withheld = true from rfl, assessedTax, ite_true]
   split <;> simp only [pos, bonusMin] at * <;> omega
 
 /-- Penize zamestnance bez deti: hruby prijem minus saldo. -/
@@ -164,7 +165,8 @@ theorem result_bounds (p : Params) (t : Taxpayer) :
     (compute p t).bonus ≤ (compute p t).childBenefit := by
   have := childBenefit_nonneg t.personal
   simp only [compute]
-  refine ⟨?_, ?_, ?_⟩ <;> (try split) <;> simp only [pos, bonusMin] at * <;> omega
+  refine ⟨?_, ?_, ?_⟩ <;> (try unfold assessedTax) <;> repeat' split
+  all_goals simp only [pos, bonusMin] at * <;> omega
 
 /-! ## § 7 — pausalni vydaje -/
 
