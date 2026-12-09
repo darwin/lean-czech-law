@@ -36,9 +36,10 @@ GFŘ řadí soukromý převod kryptoměny mimo podnikání mezi úplatné převo
 
 ## 6. Které znění platí pro rok 2026
 
-Model vychází ze znění od 1. 8. 2026; v části první se během roku 2026 měnil jen § 15b. Znění od 1. 1. 2027
-přidává slevy v § 35ba odst. 1 písm. f) až h) a mění § 16ab a § 35c odst. 4. Zda se některé z těchto změn
-použijí už za zdaňovací období 2026, určují přechodná ustanovení novely, která konsolidovaný text neobsahuje.
+Vyřešeno 9. 12. 2026 pro kalendářní rok 2026.
+
+- Zákon č. 180/2026 Sb. mění mimo jiné § 16ab a přidává slevy podle § 35ba odst. 1 písm. f) až h). Účinnost těchto změn nastává 1. 1. 2027. Podle § 31 bodu 1 se na dříve započaté období použije dosavadní znění. Výpočet za rok 2026 proto používá původní slevy. [Přechodné ustanovení a § 36](../sources/esbirka/sb-2026-180/2027-01-01.md)
+- Změnu § 35c odst. 4 přináší zákon č. 360/2025 Sb., čl. VI bod 33. Čl. XXXIV písm. f) váže tento bod na 1. 1. 2027. Pro příjmový test bonusu za rok 2026 platí dosavadní výjimka pro postup podle § 36 odst. 6 nebo 7. [Novelizační bod a účinnost](../sources/esbirka/sb-2025-360/2027-01-01.md)
 
 ## 7. Osiřelý odkaz v § 35c odst. 7
 

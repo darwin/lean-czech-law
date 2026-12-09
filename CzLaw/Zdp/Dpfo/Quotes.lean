@@ -170,7 +170,15 @@ def quotes : List Quote := [
   ⟨"Other.occasional", "sb-1992-586_2026-08-01", "norma/cast_1/par_10/odst_4",
     "částka 1 000 Kč na jedno včelstvo"⟩,
   ⟨"partial10", "sb-1992-586_2026-08-01", "norma/cast_1/par_10/odst_1/pism_b/bod_3",
-    "jiné věci"⟩
+    "jiné věci"⟩,
+  ⟨"p2026", "sb-2026-180_2027-01-01", "novela/cast_2/par_31/bod_1",
+    "za zdaňovací období započaté přede dnem nabytí účinnosti tohoto zákona"⟩,
+  ⟨"p2026", "sb-2026-180_2027-01-01", "novela/cast_6/par_36/frag_1249406083",
+    "Tento zákon nabývá účinnosti dnem 1. ledna 2027"⟩,
+  ⟨"bonusIncome", "sb-2025-360_2027-01-01", "novela/cast_4/cl_6/bod_33",
+    "V § 35c odst. 4 větě poslední se slova „6 nebo 7“ nahrazují"⟩,
+  ⟨"bonusIncome", "sb-2025-360_2027-01-01", "novela/cast_25/cl_34/pism_f",
+    "f) čl. VI bodů 1, 2, 7, 10, 17, 18, 33 až 37, 43, 44, 46, 50, 51, 54 až 57, 59, 61 až 63, 65 až 73, 75 až 78, 80 až 82 a 93, čl. VII bodů 6, 9 a 10, čl. VIII bodů 9 až 11, čl. IX bodů 7 až 9, čl. XV, čl. XVIII bodů 1, 3 až 7, 9, 17 až 19 a 25, čl. XIX bodu 3, čl. XXIII, čl. XXVI, čl. XXX bodů 4, 5 a 7, čl. XXXI a čl. XXXIII, která nabývají účinnosti dnem 1. ledna 2027,"⟩
 ]
 
 end CzLaw.Zdp.Dpfo
