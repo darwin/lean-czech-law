@@ -109,6 +109,8 @@ def quotes : List Quote := [
     "s výjimkou elektronického peněžního tokenu"⟩,
   ⟨.input, [``Transfers.excludedProceeds], "sb-1992-586_2026-08-01", "norma/cast_1/par_4/odst_1/pism_t",
     "které jsou nebo byly zahrnuty do obchodního majetku"⟩,
+  ⟨.excluded, [``Transfers.withinLimit], "sb-1992-586_2026-08-01", "norma/cast_1/par_4/odst_1/pism_t",
+    "příjem z podílů připadajících na podílové listy při zrušení podílového fondu, pokud výše tohoto příjmu nepřesáhne 100 000 Kč"⟩,
   ⟨.rule, [``Params.giftMaxPct, ``giftDeduction], "sb-2022-128_2025-02-11", "norma/par_1/odst_1",
     "(1) Za zdaňovací období let 2022 až 2026 lze podle § 15 odst. 1 zákona o daních z příjmů od základu daně odečíst hodnotu bezúplatného plnění v úhrnu nejvýše 30 % ze základu daně."⟩,
   ⟨.rule, [``legacyMortgageCap], "sb-1992-586_2020-11-03", "norma/cast_1/par_15/odst_4",

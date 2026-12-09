@@ -50,6 +50,8 @@ structure Rent where
   deriving Repr
 
 /-- § 4 odst. 1 pism. t a zj: hodnotovy test pred posouzenim doby drzby. -/
+-- MODEL: jen uplatne prevody. Prijem z podilu na podilove listy pri zruseni podiloveho fondu ma
+-- v pism. t) vlastni limit 100 000 Kc, model ho nepocita a do techto poli nepatri.
 structure Transfers where
   /-- Prijmy, ktere zbydou k posouzeni po casovem testu. -/
   proceeds : Int := 0
