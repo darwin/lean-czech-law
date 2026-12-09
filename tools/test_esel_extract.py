@@ -7,6 +7,7 @@ import unittest
 from pathlib import Path
 
 from esel_extract import extract, items
+from law_text import convert
 
 
 class ExportTest(unittest.TestCase):
@@ -37,6 +38,20 @@ class ExportTest(unittest.TestCase):
             data = prefix + space + number + ',"položky":[{}]}'
             with self.subTest(split=split):
                 self.assertEqual(list(items(self.write("number.gz", data))), [{}])
+
+    def test_formula_table_and_effective_date(self):
+        markup = '<table><tr><td>A</td><td><math><mfrac><mi>Y</mi><mi>W</mi></mfrac></math></td></tr></table>'
+        row = dict(type="Text", eli="/eli/cz/sb/2000/1/2001-01-01/dokument/norma",
+                   text=markup, effective="2001-06-01")
+        name = "sb-2000-1_2001-01-01"
+        (self.directory / (name + ".jsonl")).write_text(json.dumps(row), encoding="utf-8")
+        convert(self.directory, self.directory, name)
+        out = self.directory / "sb-2000-1"
+        record = json.loads((out / "2001-01-01.jsonl").read_text(encoding="utf-8"))
+        self.assertEqual(record["text"], "A | [MathML]")
+        self.assertEqual(record["markup"], markup)
+        self.assertEqual(record["effective"], "2001-06-01")
+        self.assertIn(markup, (out / "2001-01-01.md").read_text(encoding="utf-8"))
 
     def test_publish_only_complete(self):
         iri = "/eli/cz/sb/2000/1/2001-01-01/dokument"

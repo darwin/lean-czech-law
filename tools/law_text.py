@@ -11,6 +11,7 @@ Bez vyctu zneni prevede vsechna zneni z manifestu.
 """
 
 import html
+from html.parser import HTMLParser
 import json
 import os
 import re
@@ -33,15 +34,57 @@ def clean(text):
     return SPACE.sub(" ", html.unescape(TAG.sub("", text))).strip()
 
 
+class StructuredText(HTMLParser):
+    """Textovy nahled s oddelenymi bunkami. Presny obsah nese pole markup."""
+
+    def __init__(self):
+        super().__init__()
+        self.parts = []
+        self.in_math = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "math":
+            self.parts.append("[MathML]")
+            self.in_math = True
+        elif tag == "br" and not self.in_math:
+            self.parts.append(" ")
+
+    def handle_endtag(self, tag):
+        if tag == "math":
+            self.in_math = False
+        elif tag in ("td", "th"):
+            self.parts.append(" | ")
+        elif tag == "tr":
+            self.parts.append("\n")
+
+    def handle_data(self, data):
+        if not self.in_math:
+            self.parts.append(data)
+
+    def lines(self):
+        return "\n".join(SPACE.sub(" ", line).strip().removesuffix(" |")
+                         for line in "".join(self.parts).strip().splitlines())
+
+
 def convert(src_dir, dst_dir, name, effective=None):
-    rows = [json.loads(line) for line in open(os.path.join(src_dir, name + ".jsonl"), encoding="utf-8")]
+    with (Path(src_dir) / (name + ".jsonl")).open(encoding="utf-8") as file:
+        rows = [json.loads(line) for line in file]
     out = []
     for r in rows:
         if r["type"] in SKIP_TYPES:
             continue
         eli = r["eli"] or ""
         path = eli.split("/dokument/", 1)[1] if "/dokument/" in eli else ""
-        out.append({"path": path, "type": r["type"], "text": clean(r["text"])})
+        row = {"path": path, "type": r["type"], "text": clean(r["text"])}
+        markup = r["text"] or ""
+        if re.search(r"<(?:math|table)\b", markup, re.I):
+            parser = StructuredText()
+            parser.feed(markup)
+            parser.close()
+            row.update(text=parser.lines(), markup=markup)
+        if r["effective"]:
+            row["effective"] = r["effective"]
+        out.append(row)
     act, version = name.split("_", 1)
     version = effective or version
     act_dir = os.path.join(dst_dir, act)
@@ -52,6 +95,11 @@ def convert(src_dir, dst_dir, name, effective=None):
     with open(os.path.join(act_dir, version + ".md"), "w", encoding="utf-8") as f:
         f.write(f"<!-- vygenerovano tools/law_text.py z otevrenych dat e-Sbirky, needitovat -->\n\n")
         for o in out:
+            if "effective" in o:
+                f.write(f"`{o['path']}` · Odlišná účinnost: {o['effective']}\n\n")
+            if "markup" in o:
+                f.write(f"`{o['path']}`\n\n{o['markup']}\n\n")
+                continue
             if not o["text"]:
                 continue
             if o["type"] == "Paragraf":
