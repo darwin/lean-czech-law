@@ -234,26 +234,32 @@ def parsePremiums (j : InputObj) : Except String Premiums := do
     | none, none => pure none
   return { health := ← months "zdravotniMinimumMesicu", pension }
 
-/-- Pausalni rezim: zvolene pasmo a pocet kalendarnich mesicu v pausalnim rezimu (§ 7a odst. 6 ZDP).
-Bez klice `pausalniRezim` se varianta dani bezne. -/
-def parseFlatRegime (j : InputObj) : Except String (Option (Zdp.PausalniRezim.Band × Nat)) := do
+/-- § 7a odst. 6 ZDP: zvolene pasmo pro zalohy, pocet mesicu a pripadne pasmo z oznameni za tento rok. -/
+structure FlatRegime where
+  chosen : Zdp.PausalniRezim.Band
+  months : Nat
+  notified : Option Zdp.PausalniRezim.Band
+
+def parseFlatRegime (j : InputObj) : Except String (Option FlatRegime) := do
   if (j.fields.get? "pausalniRezim").isNone then return none
-  let o ← j.object "pausalniRezim" ["pasmo", "mesicu"]
-  let band ← match natValue (o.field "pasmo" .null) with
+  let o ← j.object "pausalniRezim" ["pasmo", "mesicu", "oznamenePasmo"]
+  let band (key : String) : Except String Zdp.PausalniRezim.Band := match natValue (o.field key .null) with
     | some 1 => pure Zdp.PausalniRezim.Band.first
     | some 2 => pure .second
     | some 3 => pure .third
-    | _ => throw s!"{o.path}.pasmo musi byt 1, 2 nebo 3"
+    | _ => throw s!"{o.path}.{key} musi byt 1, 2 nebo 3"
+  let chosen ← band "pasmo"
+  let notified ← if (o.fields.get? "oznamenePasmo").isSome then some <$> band "oznamenePasmo" else pure none
   let some months := (natValue (o.field "mesicu" (toJson 12))).filter (fun m => 1 ≤ m && m ≤ 12)
     | throw s!"{o.path}.mesicu musi byt pocet mesicu 1 az 12"
-  return some (band, months)
+  return some { chosen, months, notified }
 
 structure Variant where
   name : String
   taxpayer : Taxpayer
   flow : Option CashFlow
   premiums : Premiums
-  flat : Option (Zdp.PausalniRezim.Band × Nat)
+  flat : Option FlatRegime
 
 def Variant.health (v : Variant) : Option ZdravotniPojistne.Osvc.Result :=
   v.premiums.health.map (ZdravotniPojistne.Osvc.compute p2026 · v.taxpayer)
@@ -266,10 +272,7 @@ def Variant.annualPremiums (v : Variant) : List Int :=
   (v.health.map (·.premium)).toList ++ (v.pension.map (·.premium)).toList
 
 def Variant.flatResult (v : Variant) : Option Zdp.PausalniRezim.Result :=
-  v.flat.map fun (band, months) => Zdp.PausalniRezim.compute p2026 band months v.taxpayer
-
-/-- Dan rovna pausalni dani a pausalni pojistna. Bez nich se varianta dani bezne. -/
-def Variant.flatAmounts (v : Variant) : Option Zdp.PausalniRezim.Amounts := v.flatResult.bind (·.amounts)
+  v.flat.map fun f => Zdp.PausalniRezim.compute p2026 f.chosen f.months v.taxpayer f.notified
 
 def rows : List (String × (Result → Rat)) := [
   ("dilci zaklad § 6", fun r => r.partial6),
@@ -318,27 +321,28 @@ def bandList (bands : List Zdp.PausalniRezim.Band) : String :=
 
 /-- Radky pausalniho rezimu. Neni-li dan rovna pausalni dani, uvede radek § 7a/1 nesplnene pismeno
 a radky rocnich castek maji pomlcku. -/
-def flatRows : List (String × (Zdp.PausalniRezim.Band → Nat → Zdp.PausalniRezim.Result → String)) :=
+def flatRows : List (String × (FlatRegime → Zdp.PausalniRezim.Result → String)) :=
   let amount (field : Zdp.PausalniRezim.Amounts → String) (r : Zdp.PausalniRezim.Result) :=
     (r.amounts.map field).getD "-"
-  [("pausalni: rozhodne prijmy § 2a/5", fun _ _ r => fmt r.income),
-   ("pausalni: pripustna pasma § 2a/5", fun _ _ r => bandList r.admissible),
-   ("pausalni: zvolene pasmo § 2a/1", fun b _ _ => toString b.number),
-   ("pausalni: mesicu v rezimu § 7a/6", fun _ months _ => toString months),
-   ("pausalni: mesicni zaloha § 38lk", fun _ _ r => fmt r.monthlyAdvance),
-   ("pausalni: uhrn zaloh § 38lk", fun _ _ r => fmt r.advances),
-   ("pausalni: dan rovna pausalni § 7a/1", fun _ _ r =>
+  [("pausalni: rozhodne prijmy § 2a/5", fun _ r => fmt r.income),
+   ("pausalni: pripustna pasma § 2a/5", fun _ r => bandList r.admissible),
+   ("pausalni: zvolene pasmo § 2a/1", fun f _ => toString f.chosen.number),
+   ("pausalni: oznamene pasmo § 38ldb", fun f _ => (f.notified.map (toString ·.number)).getD "-"),
+   ("pausalni: mesicu v rezimu § 7a/6", fun f _ => toString f.months),
+   ("pausalni: mesicni zaloha § 38lk", fun _ r => fmt r.monthlyAdvance),
+   ("pausalni: uhrn zaloh § 38lk", fun _ r => fmt r.advances),
+   ("pausalni: dan rovna pausalni § 7a/1", fun _ r =>
      if r.amounts.isSome then "ano" else if r.onlyMinorOtherIncome then "ne (pism. a)" else "ne (pism. b)"),
-   ("pausalni: pasmo pausalni dane § 7a/6", fun _ _ => amount fun a => toString a.band.number),
-   ("pausalni: pausalni dan § 7a/6", fun _ _ => amount fun a => fmt a.tax),
-   ("pausalni: duchodove pojistne § 5b/3", fun _ _ => amount fun a => fmt a.pension),
-   ("pausalni: zdravotni pojistne § 3a/5", fun _ _ => amount fun a => fmt a.health),
-   ("pausalni: dan a pojistne za rok", fun _ _ => amount fun a => fmt a.total),
-   ("pausalni: doplatek/preplatek § 38ll", fun _ _ r => (r.settlement.map fmt).getD "-")]
+   ("pausalni: pasmo pausalni dane § 7a/6", fun _ => amount fun a => toString a.band.number),
+   ("pausalni: pausalni dan § 7a/6", fun _ => amount fun a => fmt a.tax),
+   ("pausalni: duchodove pojistne § 5b/3", fun _ => amount fun a => fmt a.pension),
+   ("pausalni: zdravotni pojistne § 3a/5", fun _ => amount fun a => fmt a.health),
+   ("pausalni: dan a pojistne za rok", fun _ => amount fun a => fmt a.total),
+   ("pausalni: doplatek/preplatek § 38ll", fun _ r => (r.settlement.map fmt).getD "-")]
 
 /-- Radky pojistneho a penezniho toku se zobrazi, jen kdyz je aspon jedna varianta zada.
 Varianta bez udaje ma v takovem radku pomlcku. Penezni tok po pojistnem odecita ta pojistna,
-o ktera varianta zada. Je-li dan varianty rovna pausalni dani, nemaji radky bezne DPFO pomlcku
+o ktera varianta zada. Je-li dan varianty rovna pausalni dani, maji radky bezne DPFO pomlcku
 a penezni tok odecita pausalni dan a pausalni pojistna. -/
 def table (vs : List Variant) : String := Id.run do
   let showFlow := vs.any (·.flow.isSome)
@@ -356,25 +360,27 @@ def table (vs : List Variant) : String := Id.run do
   let mut lines := labels.map (padR (width labels))
   for (v, i) in vs.zipIdx do
     let result := compute p2026 v.taxpayer
-    let values := rows.map fun (_, field) => if v.flatAmounts.isSome then "-" else fmtAmount (field result)
+    let flatResult := v.flatResult
+    let flatAmounts := flatResult.bind (·.amounts)
+    let values := rows.map fun (_, field) => if flatAmounts.isSome then "-" else fmtAmount (field result)
     let health := if !showHealth then [] else match v.premiums.health, v.health with
       | some months, some premium => toString months :: healthRows.map fun (_, field) => fmtAmount (field premium)
       | _, _ => List.replicate (healthRows.length + 1) "-"
     let pension := if !showPension then [] else match v.premiums.pension, v.pension with
       | some (activity, months), some premium => pensionRows.map fun (_, cell) => cell activity months premium
       | _, _ => pensionRows.map fun _ => "-"
-    let flat := if !showFlat then [] else match v.flat, v.flatResult with
-      | some (band, months), some r => flatRows.map fun (_, cell) => cell band months r
+    let flat := if !showFlat then [] else match v.flat, flatResult with
+      | some regime, some r => flatRows.map fun (_, cell) => cell regime r
       | _, _ => flatRows.map fun _ => "-"
     let flow := if showFlow then
-      [(v.flow.map fun f => fmt (match v.flatAmounts with
+      [(v.flow.map fun f => fmt (match flatAmounts with
         | some a => Zdp.PausalniRezim.cashAfterTax f a
         | none => f.afterTax result)).getD "-"]
       else []
     let net := if showNet then
       [(do
         let f ← v.flow
-        if let some a := v.flatAmounts then return fmt (Zdp.PausalniRezim.cash f a)
+        if let some a := flatAmounts then return fmt (Zdp.PausalniRezim.cash f a)
         if v.annualPremiums.isEmpty then none
         pure (fmt (cashAfterPremiums p2026 v.taxpayer f v.annualPremiums))).getD "-"]
       else []

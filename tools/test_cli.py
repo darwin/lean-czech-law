@@ -262,8 +262,10 @@ class CommandLineTests(unittest.TestCase):
                           "$.varianty[0].pojistne: duchodoveHlavniMesicu a duchodoveVedlejsiMesicu nelze uvest soucasne")
 
     def test_flat_regime(self):
-        def flat(band, osvc, **fields):
+        def flat(band, osvc, notified=None, **fields):
             regime = {"pasmo": band}
+            if notified is not None:
+                regime["oznamenePasmo"] = notified
             if "mesicu" in fields:
                 regime["mesicu"] = fields.pop("mesicu")
             return dict(fields, osvc=osvc, pausalniRezim=regime)
@@ -271,10 +273,10 @@ class CommandLineTests(unittest.TestCase):
         result = self.calculate({"varianty": [
             flat(1, {"zivnost": 1500000, "vydaje": "skutecne", "skutecneVydaje": 1000000},
                  tok={"prijato": 1500000, "zaplaceno": 1000000}),
-            flat(1, {"zivnost": 1500001}, tok={"prijato": 1500001, "zaplaceno": 1000000}),
+            flat(1, {"zivnost": 1500001}, notified=2, tok={"prijato": 1500001, "zaplaceno": 1000000}),
             flat(2, {"zivnost": 1500000}),
             flat(3, {"remeslo": 1500000, "jine": 500000}, mesicu=6.0),
-            flat(1, {"remeslo": 1499999, "jine": 500001}),
+            flat(1, {"remeslo": 1499999, "jine": 500001}, notified=3),
             flat(1, {"zivnost": 800000}, zamestnani=100000, tok={"prijato": 900000, "zaplaceno": 0}),
             flat(1, {"zivnost": 800000}, najem={"prijmy": 50001}),
             flat(1, {"zivnost": 800000}, najem={"prijmy": 50000}, tok={"prijato": 850000, "zaplaceno": 0}),
@@ -312,11 +314,31 @@ class CommandLineTests(unittest.TestCase):
                          ["498 800", "440 445", "-", "-", "-", "867 840", "-", "848 800", "540 840"])
         self.assertEqual(rows["penezni tok po DPFO a pojistnem"], ["390 072", "299 065"] + ["-"] * 5 + ["740 072", "-"])
 
+    def test_flat_regime_notification(self):
+        def variant(income, chosen, notified=None):
+            regime = {"pasmo": chosen}
+            if notified is not None:
+                regime["oznamenePasmo"] = notified
+            return {"osvc": {"zivnost": income}, "pausalniRezim": regime}
+
+        rows = self.table(variant(1500001, 1), variant(1500001, 1, 3), variant(1500000, 2, 1),
+                          variant(1500001, 2, 1), variant(2000001, 1, 3),
+                          dict(variant(1500000, 2, 1), zamestnani=100))
+        self.assertEqual(rows["pausalni: oznamene pasmo § 38ldb"], ["-", "3", "1", "1", "3", "1"])
+        self.assertEqual(rows["pausalni: dan rovna pausalni § 7a/1"],
+                         ["ne (pism. a)", "ano", "ano", "ano", "ne (pism. a)", "ne (pism. b)"])
+        self.assertEqual(rows["pausalni: pasmo pausalni dane § 7a/6"], ["-", "3", "1", "2", "-", "-"])
+        self.assertEqual(rows["pausalni: uhrn zaloh § 38lk"][:4], ["109 944", "109 944", "200 940", "200 940"])
+        self.assertEqual(rows["pausalni: dan a pojistne za rok"][:4], ["-", "325 666", "109 928", "200 936"])
+        self.assertEqual(rows["predepsana dan § 38b"][0], "59 160")
+
     def test_flat_regime_input(self):
         for invalid in (0, 4, 1.5, "1", True, None):
             with self.subTest(pasmo=invalid):
                 result = self.calculate({"varianty": [{"pausalniRezim": {"pasmo": invalid}}]})
                 self.assert_error(result, 1, "$.varianty[0].pausalniRezim.pasmo musi byt 1, 2 nebo 3")
+                result = self.calculate({"varianty": [{"pausalniRezim": {"pasmo": 1, "oznamenePasmo": invalid}}]})
+                self.assert_error(result, 1, "$.varianty[0].pausalniRezim.oznamenePasmo musi byt 1, 2 nebo 3")
         self.assert_error(self.calculate({"varianty": [{"pausalniRezim": {}}]}), 1,
                           "$.varianty[0].pausalniRezim.pasmo musi byt 1, 2 nebo 3")
         for invalid in (0, 13, -1, 6.5, "12", None):

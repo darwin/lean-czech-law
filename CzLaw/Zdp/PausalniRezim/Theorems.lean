@@ -47,34 +47,35 @@ theorem craft_limits (s : SelfEmployed) (h : 0 ≤ s.trade) (c : mostly s s.craf
 
 /-! ## Pausalni dan -/
 
-/-- § 7a odst. 1 pism. a) bod 1: nepresahl-li poplatnik rozhodne prijmy zvoleneho pasma, urcuje
-pausalni dan zvolene pasmo. -/
+/-- § 7a odst. 1 pism. a) bod 1: bez oznameni urcuje dan zvolene pasmo, jehoz limit poplatnik splnil. -/
 theorem flatTaxBand_chosen {t : Taxpayer} {b : Band} (h : onlyMinorOtherIncome t = true)
     (w : withinBand t.selfEmployed b = true) : flatTaxBand t b = some b := by
-  cases b <;> simp_all [flatTaxBand, Band.andAbove, Band.all, Band.number]
+  simp [flatTaxBand, h, w]
 
-/-- § 7a odst. 1 pism. a) a odst. 6: pasmo urcujici pausalni dan neni nizsi nez zvolene pasmo
-a jeho rozhodne prijmy poplatnik nepresahl. -/
-theorem flatTaxBand_spec {t : Taxpayer} {chosen b : Band} (h : flatTaxBand t chosen = some b) :
-    chosen.number ≤ b.number ∧ withinBand t.selfEmployed b = true := by
+/-- § 7a odst. 1 pism. a) a odst. 6: dan muze urcit jen zvolene nebo oznamene pasmo, jehoz
+rozhodne prijmy poplatnik nepresahl. -/
+theorem flatTaxBand_spec {t : Taxpayer} {chosen b : Band} {notified : Option Band}
+    (h : flatTaxBand t chosen notified = some b) :
+    (notified = some b ∨ b = chosen) ∧ withinBand t.selfEmployed b = true := by
   unfold flatTaxBand at h
   split at h
   · have mem := List.mem_of_find?_eq_some h
-    simp only [Band.andAbove, List.mem_filter, decide_eq_true_eq] at mem
-    exact ⟨mem.2, List.find?_some h⟩
+    exact ⟨by simpa using mem, List.find?_some h⟩
   · contradiction
 
 /-- § 7a odst. 1 pism. b): s prijmy ze zamestnani zahrnovanymi do zakladu dane neni dan rovna
 pausalni dani v zadnem pasmu. -/
-theorem flatTaxBand_employment {t : Taxpayer} (h : 0 < t.employment) (b : Band) : flatTaxBand t b = none := by
+theorem flatTaxBand_employment {t : Taxpayer} (h : 0 < t.employment) (b : Band) (notified : Option Band := none) :
+    flatTaxBand t b notified = none := by
   have : partial6 t ≠ 0 := by simp only [partial6, pos]; omega
   simp [flatTaxBand, onlyMinorOtherIncome, this]
 
 /-- **Pausalni dan a pojistne nezavisi na vydajich.** Zpusob uplatneni vydaju ani jejich vyse
 vysledek pausalniho rezimu nemeni. -/
-theorem compute_expenses (p : Params) (b : Band) (m : Nat) (t : Taxpayer) (mode : ExpenseMode) (e : Int) :
-    compute p b m { t with selfEmployed := { t.selfEmployed with mode, actualExpenses := e } } =
-      compute p b m t := rfl
+theorem compute_expenses (p : Params) (b : Band) (m : Nat) (t : Taxpayer) (mode : ExpenseMode) (e : Int)
+    (notified : Option Band := none) :
+    compute p b m { t with selfEmployed := { t.selfEmployed with mode, actualExpenses := e } } notified =
+      compute p b m t notified := rfl
 
 /-! ## Zalohy a vyporadani -/
 
@@ -174,7 +175,8 @@ na 200 936 Kc, tedy o 91 008 Kc. -/
 theorem first_band_cliff_2026 :
     admissibleBands { trade := 1500000 } = [.first, .second, .third] ∧
     admissibleBands { trade := 1500001 } = [.second, .third] ∧
-    flatTaxBand { selfEmployed := { trade := 1500001 } } .first = some .second ∧
+    flatTaxBand { selfEmployed := { trade := 1500001 } } .first = none ∧
+    flatTaxBand { selfEmployed := { trade := 1500001 } } .first (some .second) = some .second ∧
     annualAmount p2026 .second 12 - annualAmount p2026 .first 12 = 91008 := by
   decide +kernel
 

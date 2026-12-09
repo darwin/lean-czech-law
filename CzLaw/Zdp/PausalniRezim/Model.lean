@@ -92,16 +92,15 @@ nejsou predmetem dane, prijmy zdanene srazkou a prijmy z najmu a ostatni prijmy 
 def onlyMinorOtherIncome (t : Taxpayer) : Bool :=
   decide (partial6 t = 0 ∧ otherTaxableIncome t ≤ otherIncomeLimit)
 
-/-- § 7a odst. 1 a odst. 6: pasmo, podle ktereho se urci pausalni dan, nebo `none`, kdyz dan neni
-rovna pausalni dani. Nepresahl-li poplatnik rozhodne prijmy zvoleneho pasma, je to zvolene pasmo.
-Jinak je to nejnizsi vyssi pasmo, jehoz rozhodne prijmy nepresahl. -/
+/-- § 7a odst. 1 a 6: pasmo urcujici pausalni dan. Prednost ma pasmo z oznameni o jine vysi dane,
+pokud jeho limit poplatnik splnuje. Jinak se posoudi zvolene pasmo. -/
 -- MODEL: poplatnik byl v pausalnim rezimu ke konci roku a splnil podminky vstupu (§ 2a odst. 1
 -- pism. a, c a d). Neni platcem DPH ani spolecnikem (§ 7a odst. 1 pism. c a d) a nevylucuje dvoji
 -- zdaneni (§ 7a odst. 5).
--- MODEL: pri prekroceni rozhodnych prijmu zvoleneho pasma predpokladame oznameni o jine vysi
--- pausalni dane (§ 7a odst. 1 pism. a bod 2). Bez nej by se dan pocitala bezne.
-def flatTaxBand (t : Taxpayer) (chosen : Band) : Option Band :=
-  if onlyMinorOtherIncome t then chosen.andAbove.find? (withinBand t.selfEmployed) else none
+-- MODEL: vstupem je pasmo z vcasne podaneho oznameni (§ 38ldb odst. 1 az 3). Bez takoveho
+-- oznameni lze pouzit jen zvolene pasmo. Lhutu model sam nepocita.
+def flatTaxBand (t : Taxpayer) (chosen : Band) (notified : Option Band := none) : Option Band :=
+  if onlyMinorOtherIncome t then (notified.toList ++ [chosen]).find? (withinBand t.selfEmployed) else none
 
 /-- § 7a odst. 6: pausalni dan je soucin poctu mesicu v pausalnim rezimu a zalohy na dan pasma. -/
 def flatTax (b : Band) (months : Nat) : Int := (min months 12 : Nat) * taxAdvance b
@@ -157,9 +156,9 @@ structure Result where
   settlement : Option Int
   deriving Repr
 
-def compute (p : Params) (chosen : Band) (months : Nat) (t : Taxpayer) : Result :=
+def compute (p : Params) (chosen : Band) (months : Nat) (t : Taxpayer) (notified : Option Band := none) : Result :=
   let advances := advancesTotal p chosen months
-  let amounts := (flatTaxBand t chosen).map fun b =>
+  let amounts := (flatTaxBand t chosen notified).map fun b =>
     { band := b, tax := flatTax b months, pension := SocialniPojistne.Osvc.flatPremium p b months,
       health := ZdravotniPojistne.Osvc.flatPremium p b months, total := annualAmount p b months }
   { income := t.selfEmployed.income, admissible := admissibleBands t.selfEmployed,
