@@ -44,13 +44,60 @@ theorem occasional_cliff :
     cash p2026 (occasionalIncome 50001) ⟨600000 + 50001, 0⟩ + 7499 = cash p2026 (occasionalIncome 50000) ⟨600000 + 50000, 0⟩ := by
   decide +kernel
 
+def securitiesCash (p : Int) : Int :=
+  cash p2026 (securitiesSale p) ⟨600000 + p, 0⟩
+
+private theorem below_break_even {p : Int} (lo : 100000 < p) (hi : p < 108820) :
+    securitiesCash p < securitiesCash 100000 := by
+  let t := securitiesSale p
+  have limit : t.other.securities.withinLimit securitiesExemptLimit = false := by
+    change decide (p ≤ 100000) = false
+    simp [show ¬ p ≤ 100000 by omega]
+  have gain : partial10 t = p - 50000 := by
+    change pos ((if t.other.securities.withinLimit securitiesExemptLimit then 0 else p - 50000) + 0 - 0) + 0 + 0 = _
+    rw [limit]
+    simp only [pos, Bool.false_eq_true, ite_false]
+    omega
+  have h7 : partial7 t = 0 := by change partial7 {} = 0; decide +kernel
+  have h9 : partial9 t = 0 := by change partial9 {} = 0; decide +kernel
+  have bp : taxBase t = ((550000 + p : Int) : Rat) := by
+    rw [taxBase, h7, h9, gain]
+    change (600000 : Rat) + max (0 + 0 + ((p - 50000 : Int) : Rat)) 0 = _
+    have hp : (100000 : Rat) < (p : Rat) := Rat.intCast_lt_intCast.mpr lo
+    simp only [Rat.intCast_add, Rat.intCast_sub]
+    grind
+  have hb : 0 ≤ taxBase t := by rw [bp]; exact Rat.intCast_nonneg.mpr (by omega)
+  have noDed : deductions t = 0 := by
+    change min (taxBase t) (giftDeduction (taxBase t) 0 + 0 + 0) = 0
+    rw [giftDeduction_zero hb]
+    grind
+  have rb : reducedBase t = 100 * ((550000 + p) / 100) := by
+    rw [reducedBase, noDed, bp]
+    rw [show (((550000 + p : Int) : Rat) - 0) = ((550000 + p : Int) : Rat) by grind, Rat.floor_intCast]
+    unfold roundDown100
+    omega
+  have rate := tax16_exact_hundreds p2026 ((550000 + p) / 100) (by rw [rateThreshold2026]; omega)
+  have gross : 50000 < taxableIncome t := by
+    change 50000 < 600000 + 0 + 0 + (0 + (if t.other.securities.withinLimit securitiesExemptLimit then 0 else p)) + 0 + 0
+    rw [limit]
+    simp
+    omega
+  have baseline : securitiesCash 100000 = 640840 := by decide +kernel
+  rw [baseline]
+  change 600000 + p - 0 - (compute p2026 t).annualNet < 640840
+  have credits : credits35ba t.personal = 30840 := rfl
+  have children : childBenefit t.personal = 0 := rfl
+  simp only [compute, rb, rate, credits, children, assessedTax, show t.withheld = false from rfl,
+    Bool.false_eq_true, ite_false, pos, bonusMin]
+  split <;> (try split) <;> omega
+
 /-- Kdo limit cennych papiru prekroci, musi prodat o 8 820 Kc vic, aby mu zustalo
 aspon tolik jako pri prodeji za 100 000 Kc (pri porizovaci cene 50 000 Kc). Pasmo
 100 001 az 108 819 Kc je tedy cele horsi nez prodej za 100 000 Kc. -/
 theorem securities_break_even :
-    cash p2026 (securitiesSale 108819) ⟨600000 + 108819, 0⟩ < cash p2026 (securitiesSale 100000) ⟨600000 + 100000, 0⟩ ∧
-    cash p2026 (securitiesSale 108820) ⟨600000 + 108820, 0⟩ = cash p2026 (securitiesSale 100000) ⟨600000 + 100000, 0⟩ := by
-  decide +kernel
+    (∀ p : Int, 100000 < p → p < 108820 → securitiesCash p < securitiesCash 100000) ∧
+    securitiesCash 108820 = securitiesCash 100000 := by
+  exact ⟨fun _ lo hi => below_break_even lo hi, by decide +kernel⟩
 
 /-! ## Sleva na manzela (§ 35bb) -/
 
@@ -75,6 +122,8 @@ def twoKids (e : Int) : Taxpayer := { employment := e, personal := { children :=
 /-- **Hranice bonusu:** pri prijmu 134 399 Kc (o korunu mene nez 6nasobek minimalni mzdy)
 nema rodic se dvema detmi narok na bonus; pri 134 400 Kc ma rocni narok na 37 524 Kc. -/
 theorem bonus_threshold_cliff :
+    (compute p2026 (twoKids 134399)).annualBonus = 0 ∧
+    (compute p2026 (twoKids 134400)).annualBonus = 37524 ∧
     cash p2026 (twoKids 134399) ⟨134399, 0⟩ + 37525 = cash p2026 (twoKids 134400) ⟨134400, 0⟩ := by decide +kernel
 
 /-- Zamestnanec s jednim ditetem a rocnim prijmem `e` Kc. -/
