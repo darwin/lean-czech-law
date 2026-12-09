@@ -213,8 +213,9 @@ private theorem mortgageCap_nonneg (m : Nat) (annual : Int) (h : 0 ≤ annual) :
 theorem interest_nonneg (d : Deductions) : 0 ≤ d.interest := by
   have hn := mortgageCap_nonneg d.mortgageMonths mortgageInterestCap (by decide)
   have ho := mortgageCap_nonneg d.legacyMonths legacyMortgageCap (by decide)
+  have hh := mortgageCap_nonneg (d.householdMonths.getD (max d.mortgageMonths d.legacyMonths))
+    legacyMortgageCap (by decide)
   dsimp only [Deductions.interest, pos]
-  have h : 0 ≤ legacyMortgageCap := by decide
   omega
 
 /-- § 15: nezdanitelne casti lze uplatnit pouze do vyse zakladu. -/

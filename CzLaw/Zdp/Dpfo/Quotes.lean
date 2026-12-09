@@ -112,6 +112,8 @@ def quotes : List Quote := [
     "obstarané před 1. lednem 2021 se použijí § 15 odst. 3 a 4"⟩,
   ⟨[``Deductions.interest], "sb-2020-386_2021-01-01", "novela/cast_2/cl_4/bod_4",
     "obstaraných před 1. lednem 2021 se použijí § 15 odst. 3 a 4"⟩,
+  ⟨[``Deductions.householdMonths, ``Deductions.interest], "sb-1992-586_2020-11-03", "norma/cast_1/par_15/odst_4",
+    "Při placení úroků jen po část roku nesmí uplatňovaná částka překročit jednu dvanáctinu této maximální částky za každý měsíc placení úroků."⟩,
   ⟨[``Deductions.allocatedInterest], "sb-1992-586_2026-08-01", "norma/cast_1/par_15/odst_4",
     "uplatní odpočet buď jedna z nich, anebo každá z nich, a to rovným dílem"⟩,
   ⟨[``Deductions.allocatedInterest], "sb-1992-586_2026-08-01", "norma/cast_1/par_15/odst_5",

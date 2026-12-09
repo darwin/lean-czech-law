@@ -68,13 +68,39 @@ def monthsPaid (d : InputObj) (key : String) : Except String Nat := do
   if m > 12 then throw s!"{d.path}.{key} musi byt pocet mesicu 0 az 12"
   return m
 
+/-- Uroky obou rezimu § 15 odst. 4. Pri soubehu jen po cast roku zavisi spolecny strop na prekryvu
+obou obdobi, proto ho uzivatel musi zadat. -/
+def parseInterest (d : InputObj) : Except String Deductions := do
+  let recent ← num d "uroky"
+  let recentMonths ← monthsPaid d "urokyMesicu"
+  let legacy ← num d "urokyStare"
+  let legacyMonths ← monthsPaid d "urokyStareMesicu"
+  let key := "urokyDomacnostMesicu"
+  let partYear (m : Nat) := 0 < m && m < 12
+  let household ← if (d.fields.get? key).isSome then do
+    let m ← monthsPaid d key
+    if (0 < recent && m < recentMonths) || (0 < legacy && m < legacyMonths) then
+      throw s!"{d.path}.{key} je mensi nez pocet mesicu uplatneneho rezimu"
+    if recentMonths + legacyMonths < m then
+      throw s!"{d.path}.{key} je vetsi nez soucet mesicu obou rezimu"
+    pure (some m)
+  else if 0 < recent && 0 < legacy && partYear recentMonths && partYear legacyMonths then
+    throw s!"{d.path}.{key} je povinne pri soubehu obou rezimu jen po cast roku"
+  else pure none
+  return {
+    mortgageInterest := recent, mortgageMonths := recentMonths
+    legacyInterest := legacy, legacyMonths := legacyMonths, householdMonths := household
+    allocatedInterest := ← optionalAmount d "urokyPodilPoLimitu" }
+
 def parseTaxpayer (j : InputObj) : Except String Taxpayer := do
   let o ← j.object "osvc" ["remeslo", "zivnost", "najemObchodni", "jine", "vydaje", "skutecneVydaje"]
   let rj ← j.object "najem" ["prijmy", "vydaje", "skutecneVydaje"]
   let x ← j.object "ostatni" ["cpPrijmy", "cpNaklady", "cpUhrn", "kryptoPrijmy", "kryptoNaklady", "kryptoUhrn",
     "cpBezTestu", "cpNakladyBezTestu", "kryptoBezTestu", "kryptoNakladyBezTestu",
     "prilezitostne", "prilezitostneNaklady"]
-  let d ← j.object "odpocty" ["dary", "uroky", "urokyMesicu", "urokyStare", "urokyStareMesicu", "urokyPodilPoLimitu", "sporeni"]
+  let d ← j.object "odpocty" ["dary", "uroky", "urokyMesicu", "urokyStare", "urokyStareMesicu",
+    "urokyDomacnostMesicu", "urokyPodilPoLimitu", "sporeni"]
+  let interest ← parseInterest d
   let p ← j.object "osobni" ["manzelSDitetemDo3", "prijemManzela", "manzelZtpp",
     "invalidita", "ztpp", "deti"]
   let inv ← match p.field "invalidita" (.str "zadna") with
@@ -117,13 +143,8 @@ def parseTaxpayer (j : InputObj) : Except String Taxpayer := do
       crypto := ← parseTransfers x "krypto"
       occasional := (← num x "prilezitostne")
       occasionalCost := (← num x "prilezitostneNaklady") }
-    deductions := {
+    deductions := { interest with
       gifts := (← num d "dary")
-      mortgageInterest := (← num d "uroky")
-      mortgageMonths := ← monthsPaid d "urokyMesicu"
-      legacyInterest := ← num d "urokyStare"
-      legacyMonths := ← monthsPaid d "urokyStareMesicu"
-      allocatedInterest := ← optionalAmount d "urokyPodilPoLimitu"
       retirement := (← num d "sporeni") }
     personal := {
       spouseWithToddler := (← flag p "manzelSDitetemDo3")

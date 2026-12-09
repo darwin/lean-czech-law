@@ -83,6 +83,9 @@ structure Deductions where
   /-- Cl. IV body 3 a 4 zakona c. 386/2020 Sb.: vcetne prislusneho refinancovani. -/
   legacyInterest : Int := 0
   legacyMonths : Nat := 12
+  /-- § 15 odst. 4 ve zneni do konce roku 2020: pocet mesicu, ve kterych domacnost platila uroky
+  z kterehokoli uveru. Krati spolecny strop pri soubehu obou rezimu. -/
+  householdMonths : Option Nat := none
   /-- § 15 odst. 4 a 5: podil poplatnika po uplatneni limitu cele domacnosti. -/
   allocatedInterest : Option Int := none
   /-- § 15 odst. 6 a 7: dolozene zpusobile prispevky vcetne pojisteni dlouhodobe pece. -/
@@ -237,13 +240,18 @@ def giftDeduction (base : Rat) (gifts : Int) (p : Params := p2026) : Rat :=
 /-- § 15 odst. 4: limit uroku 150 000 Kc, pri placeni jen po cast roku 1/12 za kazdy mesic. -/
 def mortgageCap (months : Nat) (annual : Int := mortgageInterestCap) : Int := annual * (min months 12 : Nat) / 12
 
-/-- § 15 odst. 4 a cl. IV zakona c. 386/2020 Sb.: pri soubehu obou rezimu
-se mesicni limity urci pro kazdy rezim a celkovy odpocet je nejvyse 300 000 Kc. -/
+/-- § 15 odst. 4 a cl. IV zakona c. 386/2020 Sb.: mesicni limity se urci pro kazdy rezim zvlast,
+soucet obou rezimu omezuje strop dosavadniho rezimu. -/
+-- MODEL: soubeh obou rezimu prechodne ustanoveni vyslovne neresi. Podle metodiky Financni spravy
+-- se nove uvery uplatni do 150 000 Kc a soucet vsech uveru do 300 000 Kc.
+-- MODEL: spolecny strop kratime podle poctu mesicu, ve kterych domacnost platila jakekoli uroky.
+-- Bez tohoto udaje predpokladame uplny prekryv obou obdobi, tedy delsi z nich.
 -- MODEL: vstup jiz splnuje podminky bydleni, vlastnictvi a pripadneho pomerneho uziti podle § 15 odst. 3 az 5.
 def Deductions.interest (d : Deductions) : Int :=
   let recent := min (pos d.mortgageInterest) (mortgageCap d.mortgageMonths)
   let legacy := min (pos d.legacyInterest) (mortgageCap d.legacyMonths legacyMortgageCap)
-  let household := min (recent + legacy) legacyMortgageCap
+  let months := d.householdMonths.getD (max d.mortgageMonths d.legacyMonths)
+  let household := min (recent + legacy) (mortgageCap months legacyMortgageCap)
   min household (pos (d.allocatedInterest.getD household))
 
 /-- Uhrn nezdanitelnych casti, nejvyse do vyse zakladu dane.
@@ -379,7 +387,8 @@ def CashFlow.afterTax (flow : CashFlow) (r : Result) : Int :=
 def cash (p : Params) (t : Taxpayer) (flow : CashFlow) : Int := flow.afterTax (compute p t)
 
 attribute [law_rule]
-  CashFlow.afterTax Child Deductions.allocatedInterest Deductions.interest Deductions.retirement
+  CashFlow.afterTax Child Deductions.allocatedInterest Deductions.householdMonths Deductions.interest
+  Deductions.retirement
   Other Other.occasional Personal Personal.children Personal.invalidity Personal.spouseIncome
   Rent Rent.expenses Result.annualBonus Result.annualNet SelfEmployed SelfEmployed.expenses
   SelfEmployed.flatExpenses SelfEmployed.other Transfers.cost Transfers.excludedProceeds

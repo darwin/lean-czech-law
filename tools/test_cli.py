@@ -60,6 +60,17 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(rows["predepsana dan § 38b"], ["74 160", "14 160", "57 660"])
         self.assertEqual(rows["penezni tok po rocni DPFO"], ["-", "-", "532 340"])
 
+    def test_mixed_interest_months(self):
+        loans = {"uroky": 75000, "urokyMesicu": 6, "urokyStare": 150000, "urokyStareMesicu": 6}
+        rows = self.table(*({"zamestnani": 900000, "odpocty": dict(loans, urokyDomacnostMesicu=m)}
+                            for m in (6, 12)))
+        self.assertEqual(rows["nezdanitelne casti § 15"], ["150 000", "225 000"])
+        short = dict(loans, urokyMesicu=3, urokyStareMesicu=4, urokyDomacnostMesicu=8)
+        for invalid in (loans, dict(loans, urokyDomacnostMesicu=5), dict(loans, urokyDomacnostMesicu=13), short):
+            with self.subTest(invalid=invalid):
+                result = self.calculate({"varianty": [{"odpocty": invalid}]})
+                self.assert_error(result, 1, "$.varianty[0].odpocty.urokyDomacnostMesicu")
+
     def test_income_and_rounding(self):
         rows = self.table(
             {"ostatni": {"cpUhrn": 110000, "cpPrijmy": 20000, "cpNaklady": 12000}},

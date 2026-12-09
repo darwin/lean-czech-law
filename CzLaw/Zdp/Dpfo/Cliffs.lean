@@ -163,6 +163,14 @@ theorem mixed_interest_caps :
     ({ mortgageInterest := 200000, legacyInterest := 300000 } : Deductions).interest = 300000 ∧
     ({ mortgageInterest := 200000, mortgageMonths := 2, legacyInterest := 50000 } : Deductions).interest = 75000 := by decide +kernel
 
+/-- Soubeh obou rezimu jen po cast roku: spolecny strop se krati podle mesicu, ve kterych
+domacnost platila jakekoli uroky. Bez udaje plati uplny prekryv, tedy 300 000 Kc × 6/12. -/
+theorem mixed_interest_partial_year :
+    let loans : Deductions :=
+      { mortgageInterest := 75000, mortgageMonths := 6, legacyInterest := 150000, legacyMonths := 6 }
+    loans.interest = 150000 ∧ { loans with householdMonths := some 6 }.interest = 150000 ∧
+    { loans with householdMonths := some 12 }.interest = 225000 := by decide +kernel
+
 theorem shared_mortgage :
     ({ mortgageInterest := 200000, allocatedInterest := some 75000 } : Deductions).interest = 75000 := by decide +kernel
 
