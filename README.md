@@ -86,7 +86,7 @@ lze vynechat celé skupiny údajů. Pro vynechaná pole platí tyto výchozí ho
 | `nazev` | `varianta 1`, `varianta 2` atd. Zadaný název musí být neprázdný jednořádkový text. |
 | Částky a příznaky | 0 Kč a `false`, včetně `vybranoSrazkou`. |
 | `osvc.vydaje`, `najem.vydaje` | `pausal`. Při volbě `skutecne` je pole `skutecneVydaje` povinné. |
-| `urokyMesicu`, `urokyStareMesicu` | 12 měsíců v příslušném režimu. |
+| `urokyMesicu`, `urokyStareMesicu` | 12 měsíců při kladných úrocích v příslušném režimu, jinak 0. Při kladných úrocích lze zadat 1 až 12 měsíců. |
 | `urokyDomacnostMesicu` | Delší z obou období. Při souběhu obou režimů jen po část roku je pole povinné. |
 | `cpUhrn`, `kryptoUhrn` | Příjmy zadané v `cpPrijmy`, resp. `kryptoPrijmy`. |
 | `urokyPodilPoLimitu` | Celý uznatelný odpočet domácnosti připadá tomuto poplatníkovi. |

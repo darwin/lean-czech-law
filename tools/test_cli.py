@@ -98,6 +98,17 @@ class CommandLineTests(unittest.TestCase):
                 result = self.calculate({"varianty": [{"odpocty": invalid}]})
                 self.assert_error(result, 1, "$.varianty[0].odpocty.urokyDomacnostMesicu")
 
+    def test_single_loan_months(self):
+        for interest, months in (("uroky", "urokyMesicu"), ("urokyStare", "urokyStareMesicu")):
+            with self.subTest(interest=interest):
+                loan = {interest: 75000, months: 6}
+                rows = self.table(*({"zamestnani": 900000, "odpocty": d} for d in
+                                    (loan, dict(loan, urokyDomacnostMesicu=6), {"urokyDomacnostMesicu": 0})))
+                self.assertEqual(rows["nezdanitelne casti § 15"], ["75 000", "75 000", "0"])
+                for d, key in ((dict(loan, urokyDomacnostMesicu=7), "urokyDomacnostMesicu"),
+                               ({interest: 1, months: 0}, months)):
+                    self.assert_error(self.calculate({"varianty": [{"odpocty": d}]}), 1, f"$.varianty[0].odpocty.{key}")
+
     def test_expense_modes(self):
         business = {"zivnost": 1000000, "skutecneVydaje": 700000}
         rows = self.table({"osvc": business}, {"osvc": dict(business, vydaje="skutecne")},

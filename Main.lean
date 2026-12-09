@@ -92,24 +92,28 @@ def parseTransfers (o : InputObj) (prefixKey : String) : Except String Transfers
     excludedProceeds := ← num o (prefixKey ++ "BezTestu")
     excludedCost := ← num o (prefixKey ++ "NakladyBezTestu") }
 
-def monthsPaid (d : InputObj) (key : String) : Except String Nat := do
-  let some m := natValue (d.field key (toJson 12)) | throw s!"{d.path}.{key} musi byt pocet mesicu 0 az 12"
+def monthsPaid (d : InputObj) (key : String) (fallback : Nat := 12) : Except String Nat := do
+  let some m := natValue (d.field key (toJson fallback)) | throw s!"{d.path}.{key} musi byt pocet mesicu 0 az 12"
   if m > 12 then throw s!"{d.path}.{key} musi byt pocet mesicu 0 az 12"
   return m
 
 /-- Uroky obou rezimu § 15 odst. 4. Pri soubehu jen po cast roku zavisi spolecny strop na prekryvu
 obou obdobi, proto ho uzivatel musi zadat. -/
 def parseInterest (d : InputObj) : Except String Deductions := do
+  let interestMonths (key : String) (amount : Int) : Except String Nat := do
+    let m ← monthsPaid d key (if amount > 0 then 12 else 0)
+    if amount > 0 && m == 0 then throw s!"{d.path}.{key} musi byt pri kladnych urocich aspon 1"
+    return m
   let recent ← num d "uroky"
-  let recentMonths ← monthsPaid d "urokyMesicu"
+  let recentMonths ← interestMonths "urokyMesicu" recent
   let legacy ← num d "urokyStare"
-  let legacyMonths ← monthsPaid d "urokyStareMesicu"
+  let legacyMonths ← interestMonths "urokyStareMesicu" legacy
   let key := "urokyDomacnostMesicu"
   let partYear (m : Nat) := 0 < m && m < 12
   let household ← if (d.fields.get? key).isSome then do
     let m ← monthsPaid d key
-    if (0 < recent && m < recentMonths) || (0 < legacy && m < legacyMonths) then
-      throw s!"{d.path}.{key} je mensi nez pocet mesicu uplatneneho rezimu"
+    if m < max recentMonths legacyMonths then
+      throw s!"{d.path}.{key} je mensi nez pocet mesicu jednoho z rezimu"
     if recentMonths + legacyMonths < m then
       throw s!"{d.path}.{key} je vetsi nez soucet mesicu obou rezimu"
     pure (some m)
