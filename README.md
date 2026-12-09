@@ -8,7 +8,8 @@ Výpočet daně a pojistného za rok je spustitelná funkce, vlastnosti zákona 
 
 This Lean 4 model computes annual Czech personal income tax for 2026 and the annual public health insurance
 premium of a self-employed person. Its proofs cover selected rules and thresholds. A command-line tool compares
-JSON scenarios, and the build checks statutory quotations against the official e-Sbírka texts.
+JSON scenarios, and the build checks statutory quotations against the official e-Sbírka texts and reference
+scenarios against rows of the official tax return form.
 
 Projekt navazuje na úvahy o jazyce [Catala](https://catala-lang.org) (2023–2025) a na kanadský projekt
 [lean-canadian-law](https://github.com/richardsondx/lean-canadian-law), který v Leanu kontroluje křížové odkazy
@@ -27,6 +28,9 @@ federálních zákonů. Tady jde o krok dál: model zachycuje i výpočet, ne je
 - **Nález v textu zákona** (`tools/findings.py`): § 35c odst. 7 odkazuje na „maximální výši daňového bonusu
   podle odstavce 3“, kterou odstavec 3 od 1. 1. 2021 neobsahuje.
 - **Varianty ze souboru** (`lake exe dpfo <soubor.json>`): tabulka výpočtu pro několik variant vedle sebe.
+- **Porovnání s formulářem přiznání** (`examples/formulare/`): syntetické případy vyplněné do oficiálního
+  elektronického formuláře a řádky, které formulář dopočítal. `just check` je porovná s výpočtem modelu řádek
+  po řádku a každý rozdíl musí mít zapsaný důvod.
 
 ## Jak to spustit
 
@@ -98,6 +102,28 @@ Hrubé příjmy, výdaje a odpočty se zadávají nezáporně, počet měsíců 
 `zdravotniMinimumMesicu` je počet kalendářních měsíců roku, ve kterých pro OSVČ platil minimální vyměřovací základ (řádek 6 přehledu pro zdravotní pojišťovnu). Měsíc se nezapočte, pokud po celý kalendářní měsíc poplatník nebyl OSVČ, měl jako OSVČ nárok na nemocenské, peněžitou pomoc v mateřství nebo dlouhodobé ošetřovné, anebo pro něj platila výjimka z minima. Výjimku má zaměstnanec, který ze zaměstnání odvádí pojistné aspoň z minimálního vyměřovacího základu zaměstnance, osoba, za kterou platí pojistné stát, držitel průkazu ZTP nebo ZTP/P a osoba v důchodovém věku bez nároku na důchod (§ 3a odst. 3 a 4 zákona č. 592/1992 Sb.). Hodnota 12 tedy znamená činnost po celý rok bez výjimky, hodnota 0 výjimku po celý rok. Tabulka pak přidá roční pojistné a při zadaném objektu `tok` také peněžní tok po dani i pojistném.
 Soubor se skutečnými částkami držte mimo repozitář.
 
+### Porovnání s formuláři
+
+[`examples/formulare/dpfdp7.json`](examples/formulare/dpfdp7.json) uchovává řádky elektronického formuláře přiznání
+k dani z příjmů fyzických osob pro syntetické případy. `just check` každý případ spočítá příkazem `dpfo` a porovná
+řádky, které počítá formulář i model.
+
+| Pole | Význam |
+| --- | --- |
+| `formular` | Název formuláře, označení a verze jeho struktury a adresa. |
+| `radky` | Řádky formuláře podle čísla. `model` je název řádku tabulky `dpfo`, se kterým se hodnota porovnává. Řádky bez něj se jen uchovávají. |
+| `priklady[].varianta` | Syntetický vstup ve [formátu variant](#formát-variant). |
+| `priklady[].obdobi`, `overeno` | Zdaňovací období nastavené ve formuláři a den, kdy byl formulář vyplněn. |
+| `priklady[].obdobiModelu`, `srovnatelnost` | Rok, za který počítá model. Liší-li se od období formuláře, `srovnatelnost` uvádí, proč lze příklad přesto porovnat. |
+| `priklady[].zadano` | Řádky zapsané do prázdného formuláře. |
+| `priklady[].hodnoty` | Všechny odečtené řádky. Kromě zadaných je dopočítal formulář. |
+| `priklady[].odchylky` | Hodnoty modelu na řádcích, kde se od formuláře liší (`model`), a důvod rozdílu (`duvod`). |
+
+Kontrola neprojde, pokud se porovnávaný řádek liší bez zapsané odchylky nebo pokud zapsaná odchylka už neplatí.
+První dva příklady zachycují dar nad 30% stropem při mzdě 300 142 Kč. Formulář strop nepočítá a řádek 46 přijme
+v celých Kč tak, jak ho poplatník zapíše. S 90 043 Kč vyjde daň stejně jako v modelu, s 90 042 Kč o 15 Kč vyšší
+([otázka 9](doc/otazky.md#9-přesnost-mezivýsledků-před-zaokrouhlením-základu--16-odst-2)).
+
 ## Struktura
 
 | cesta | obsah |
@@ -115,7 +141,8 @@ Soubor se skutečnými částkami držte mimo repozitář.
 | `CzLaw/ZdravotniPojistne/Osvc/Quotes.lean` | zdravotní pojistné OSVČ: doslovné citace ustanovení |
 | `Main.lean` | CLI `dpfo` pro varianty daně a pojistného |
 | `sources/esbirka/<předpis>/<znění>` | text znění vygenerovaný z otevřených dat e-Sbírky (needitovat, otisky hlídá `just check`) |
-| `tools/` | extrakce z e-Sbírky, kontrola citací, ověření nálezu |
+| `tools/` | extrakce z e-Sbírky, kontrola citací, ověření nálezu, testy příkazů a shody s formuláři |
+| `examples/` | syntetické varianty s očekávaným výstupem a řádky oficiálních formulářů k porovnání s modelem |
 | `doc/otazky.md` | otevřené otázky a vyřešená výkladová rozhodnutí |
 
 ### Jak přidat další předpis
@@ -162,7 +189,7 @@ Předpoklady jednotlivých funkcí označuje v kódu komentář `-- MODEL:`.
 
 ### Nezdanitelné části základu
 
-- Za rok 2026 lze u darů odečíst až 30 % základu podle § 1 odst. 1 zákona č. 128/2022 Sb. Do `dary` patří doložená hodnota po ověření příjemce, účelu, ocenění a podílu poplatníka na společném daru (§ 15 odst. 1). Model ponechává procentní strop přesný až do zaokrouhlení sníženého základu podle § 16 odst. 2. Při základu 300 142 Kč je 30 % přesně 90 042,60 Kč. Po maximálním odpočtu se zdaní 210 000 Kč. Přiznání v celých Kč unese na řádku 46 nejvýše 90 042 Kč, základ pak vyjde 210 100 Kč a daň o 15 Kč vyšší ([otázka 9](doc/otazky.md#9-přesnost-mezivýsledků-před-zaokrouhlením-základu--16-odst-2)).
+- Za rok 2026 lze u darů odečíst až 30 % základu podle § 1 odst. 1 zákona č. 128/2022 Sb. Do `dary` patří doložená hodnota po ověření příjemce, účelu, ocenění a podílu poplatníka na společném daru (§ 15 odst. 1). Model ponechává procentní strop přesný až do zaokrouhlení sníženého základu podle § 16 odst. 2. Při základu 300 142 Kč je 30 % přesně 90 042,60 Kč. Po maximálním odpočtu se zdaní 210 000 Kč. Řádek 46 přiznání je v celých Kč a elektronický formulář strop sám nepočítá ani jeho překročení při zápisu nehlásí. S 90 042 Kč vyjde základ 210 100 Kč a daň o 15 Kč vyšší než v modelu, s 90 043 Kč vyjde daň stejně ([otázka 9](doc/otazky.md#9-přesnost-mezivýsledků-před-zaokrouhlením-základu--16-odst-2), [řádky formuláře](examples/formulare/dpfdp7.json)).
 - `uroky` a `urokyMesicu` jsou úroky a měsíce placení pro bytové potřeby obstarané od 1. 1. 2021 (150 000 Kč ročně). U dříve obstarané bytové potřeby a jejího kvalifikovaného refinancování zadejte `urokyStare` a `urokyStareMesicu` (300 000 Kč ročně). Každý limit se krátí na dvanáctiny. Při souběhu lze celkem uplatnit až 300 000 Kč za domácnost. [Metodika Finanční správy, příklady souběhu](https://financnisprava.gov.cz/assets/cs/prilohy/d-seznam-dani/Informace-ke-zmene-vyse-limitu-uhrnne-castky-uroku.pdf)
 - Společný strop 300 000 Kč model krátí podle `urokyDomacnostMesicu`, počtu měsíců, ve kterých domácnost platila úroky z kteréhokoli úvěru. Při šesti měsících nového úvěru s úroky 75 000 Kč a šesti měsících starého s úroky 150 000 Kč lze uplatnit 150 000 Kč, pokud se měsíce kryjí (`"urokyDomacnostMesicu": 6`), a 225 000 Kč, pokud na sebe navazují (`"urokyDomacnostMesicu": 12`). Souběh zákon výslovně neřeší a krácení společného stropu je čtení modelu, viz [otázka 8](doc/otazky.md#8-souběh-starých-a-nových-úvěrů-na-bydlení--15-odst-4).
 - Před zadáním úroků ověřte financovanou bytovou potřebu, vlastnictví či členství a trvalé bydlení osob podle § 15 odst. 3 až 5. Při smíšeném užití zadejte poměrnou část připadající na bydlení. U úvěru bytového družstva patří do úhrnu částka zaplacená členem připadající na jeho podíl. Při spoluvlastnictví podílu nebo společném jmění uplatňuje odpočet jedna osoba nebo všechny stejným dílem.

@@ -102,7 +102,25 @@ k příloze č. 2. Směr zaokrouhlení jednotlivých řádků neurčují. [§ 16
 - **Čtení B (formulář):** každý řádek přiznání se uvede v celých Kč, tedy i výdaje procentem z příjmů a odpočet
   darů.
 - **Dopad:** snížený základ se může lišit o jednu stovku, daň podle § 16 tedy o 15 Kč (v horním pásmu o 23 Kč),
-  a to oběma směry. Při mzdě 300 142 Kč a daru 100 000 Kč odečte model 90 042,60 Kč a zdaní 210 000 Kč. Řádek 46
-  unese nejvýše 90 042 Kč, základ vyjde 210 100 Kč a daň o 15 Kč vyšší (věta `fractional_gift_cap`). Při mzdě
-  300 097 Kč, živnosti 4 Kč a nájmu 2 Kč dá model základ 300 100 Kč. S výdaji zaokrouhlenými na koruny nahoru
-  vyjde 300 000 Kč a daň o 15 Kč nižší (věta `combined_business_and_rent`).
+  a to oběma směry. Při mzdě 300 142 Kč a daru 100 000 Kč odečte model 90 042,60 Kč a zdaní 210 000 Kč. V celých
+  Kč strop dodrží nejvýše 90 042 Kč, základ pak vyjde 210 100 Kč a daň o 15 Kč vyšší (věta `fractional_gift_cap`).
+  Při mzdě 300 097 Kč, živnosti 4 Kč a nájmu 2 Kč dá model základ 300 100 Kč. S výdaji zaokrouhlenými na koruny
+  nahoru vyjde 300 000 Kč a daň o 15 Kč nižší (věta `combined_business_and_rent`).
+- **Elektronický formulář** (ověřeno 9. 12. 2026 na formuláři pro období 2025, formulář pro rok 2026 ještě není
+  zveřejněn): řádek 46 je podle popisu struktury celé číslo a zapisuje ho poplatník. Strop 30 % formulář sám
+  nepočítá. Dar 100 000 Kč zadaný do výpočtové tabulky k § 15 odst. 1 převzal na řádek 46 celý a zdanil základ
+  200 100 Kč, stejně jako průvodce vyplněním. Nápověda k řádku jen uvádí: „V úhrnu lze odečíst nejvýše 30 % ze
+  základu daně ř. 42.“ Překročení stropu formulář při zápisu nehlásí a protokol chyb ho nevede mezi kritickými
+  chybami. Mezi oběma čteními proto formulář nerozhoduje a zaokrouhlení stropu nechává na poplatníkovi. [Formulář](https://adisspr.mfcr.cz/pmd/epo/novy/DPF_DP7), [popis struktury DPFDP7](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPFDP7)
+
+  | řádek 46 | řádek 55 | řádek 56 | daň (řádek 60) | daň po slevě (řádek 71) | proti modelu |
+  | ---: | ---: | ---: | ---: | ---: | --- |
+  | 90 043 Kč | 210 099 Kč | 210 000 Kč | 31 500 Kč | 660 Kč | shodně |
+  | 90 042 Kč | 210 100 Kč | 210 100 Kč | 31 515 Kč | 675 Kč | o 15 Kč více |
+
+  Částka 90 043 Kč přesný strop o 40 haléřů překračuje, částka 90 042 Kč ho o 60 haléřů nevyužije. Oba běhy
+  formuláře uchovává [`examples/formulare/dpfdp7.json`](../examples/formulare/dpfdp7.json) a `just check` je
+  porovnává s modelem řádek po řádku.
+- **Zbývá ověřit:** zda formulář hlásí překročení stropu jako propustnou chybu. Tu protokol vypíše až po
+  odstranění kritických chyb, tedy po vyplnění finančního úřadu a identifikace poplatníka. Dále chování formuláře
+  pro rok 2026 a to, které zaokrouhlení řádku 46 přijímá správce daně.

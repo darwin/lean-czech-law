@@ -6,7 +6,7 @@ bulk := ".tmp/esel/.bulk"
 build:
     lake build
 
-# overi model, prilozene texty, citace, historicka zneni, extrakci zdroju a rozhrani prikazu
+# overi model, prilozene texty, citace, historicka zneni, extrakci zdroju, rozhrani prikazu a shodu s formulari
 check: build
     python3 -BEs tools/source_manifest.py verify
     python3 -BEs tools/check_quotes.py

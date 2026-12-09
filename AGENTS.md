@@ -24,6 +24,10 @@ hranice, drží [README.md](README.md).
 - **Interpretace a zjednodušení se nepřikrývají.** Kde model zákon zužuje nebo vykládá, stojí to v komentáři
   jako `-- MODEL:` a v README v sekci Hranice modelu. Otevřené výkladové otázky patří do `doc/otazky.md`.
 - **Parametry roku** (průměrná mzda, minimální mzda) mají vlastní citaci prováděcího předpisu.
+- **Řádky formulářů jsou záznam, ne odhad.** Do `examples/formulare/` patří jen hodnoty, které oficiální
+  formulář pro syntetický vstup skutečně zobrazil, s obdobím, dnem ověření a verzí formuláře. Kde se model liší,
+  zapiš jeho hodnotu a důvod do `odchylky`; hodnoty formuláře neupravuj. Do formuláře nezadávej osobní údaje
+  a nic neodesílej.
 - **Žádná osobní data v repu.** Repo je určené ke zveřejnění a nese jen syntetické scénáře. Soubor se
   skutečnými částkami drží uživatel mimo repo a nástroji ho předává cestou (`lake exe dpfo <soubor.json>`);
   do repa, commitů ani reportů se jeho obsah nepropisuje.
@@ -75,6 +79,7 @@ Scope je oblast repa, ne typ změny.
 ## Příkazy
 
 - `lake build` — sestaví model a ověří všechny věty.
-- `just check` — build + kontrola přiložených textů, citací a historických znění + testy nástrojů a CLI.
+- `just check` — build + kontrola přiložených textů, citací a historických znění + testy nástrojů a CLI
+  včetně shody s řádky formulářů v `examples/formulare/`.
 - `just fetch` — stáhne exporty e-Sbírky uvedené v manifestu do `.tmp/esel/.bulk` a ověří jejich velikost a SHA-256.
 - `just sources` — z ověřených exportů znovu vytvoří znění v `sources/esbirka/` a zapíše jejich otisky do manifestu (`tools/source_manifest.py build` a `record`).

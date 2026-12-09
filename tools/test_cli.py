@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Regrese vstupu, sloupcu, mezivysledku a navratovych kodu verejnych prikazu."""
+"""Regrese vstupu, sloupcu, mezivysledku a navratovych kodu verejnych prikazu a shoda s formulari."""
 
+from datetime import date
+from decimal import Decimal
 import json
 from pathlib import Path
 import subprocess
@@ -14,6 +16,8 @@ DPFO = ROOT / ".lake/build/bin/dpfo"
 EXAMPLES = ROOT / "examples"
 LAW_SHOW = [sys.executable, "-I", ROOT / "tools/law_show.py",
             ROOT / "sources/esbirka/sb-1992-586/2026-08-01.jsonl"]
+FORM_CASE_KEYS = {"nazev", "popis", "obdobi", "overeno", "obdobiModelu", "srovnatelnost", "varianta", "zadano",
+                  "hodnoty", "odchylky"}
 
 
 def invoke(*args):
@@ -24,6 +28,11 @@ def table_lines(output):
     """Radky tabulky za zahlavim, ktere konci prvnim prazdnym radkem."""
     lines = output.splitlines()
     return lines[lines.index("") + 1:]
+
+
+def amount(cell):
+    """Castka z bunky tabulky jako presne desetinne cislo."""
+    return Decimal(cell.replace(" ", "").replace(",", "."))
 
 
 def display_width(text):
@@ -165,6 +174,42 @@ class CommandLineTests(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 result = self.calculate({"varianty": [{"pojistne": {"zdravotniMinimumMesicu": invalid}}]})
                 self.assert_error(result, 1, "$.varianty[0].pojistne.zdravotniMinimumMesicu")
+
+    def test_official_forms(self):
+        paths = sorted((EXAMPLES / "formulare").glob("*.json"))
+        self.assertTrue(paths)
+        for path in paths:
+            form = json.loads(path.read_text(encoding="utf-8"), parse_float=Decimal)
+            self.assertEqual(set(form), {"formular", "radky", "priklady"})
+            self.assertLessEqual({"nazev", "struktura", "url"}, set(form["formular"]))
+            labels = {row: spec["model"] for row, spec in form["radky"].items() if "model" in spec}
+            for case in form["priklady"]:
+                with self.subTest(form=path.name, case=case["nazev"]):
+                    self.check_form_case(form["radky"], labels, case)
+
+    def check_form_case(self, known, labels, case):
+        """Radky, ktere formular i model pocitaji, se shoduji az na odchylky zapsane s duvodem."""
+        self.assertLessEqual(set(case), FORM_CASE_KEYS)
+        self.assertTrue(case["popis"].strip())
+        date.fromisoformat(case["overeno"])
+        self.assertEqual("srovnatelnost" in case, case["obdobi"] != case["obdobiModelu"])
+        values, deviations = case["hodnoty"], case.get("odchylky", {})
+        model = deviations.get("model", {})
+        if "odchylky" in case:
+            self.assertEqual(set(deviations), {"duvod", "model"})
+            self.assertTrue(deviations["duvod"].strip() and model)
+        compared = set(values) & set(labels)
+        self.assertTrue(compared)
+        self.assertLessEqual(set(values), set(known))
+        self.assertLessEqual(case["zadano"].items(), values.items())
+        self.assertLessEqual(set(model), compared)
+        result = self.calculate({"varianty": [case["varianta"]]})
+        rows = self.rows(result, 1)
+        self.assertIn(f"za rok {case['obdobiModelu']} ", result.stdout.splitlines()[0])
+        for row in sorted(compared):
+            with self.subTest(row=row):
+                self.assertNotEqual(model.get(row), values[row])
+                self.assertEqual(amount(rows[labels[row]][0]), model.get(row, values[row]))
 
     def test_wide_columns(self):
         names = ["Varianta se shodnym zacatkem A", "Varianta se shodnym zacatkem B"]
