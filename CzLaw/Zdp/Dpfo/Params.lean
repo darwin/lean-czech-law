@@ -11,7 +11,9 @@ Dve skupiny cisel:
   zneni zakona c. 586/1992 Sb. ucinne od 1. 8. 2026 (pro zdanovaci obdobi 2026).
 
 Parametry mezd a castky podle ZDP vychazeji z prislusnych ustanoveni. Doslovny text je v `CzLaw.Zdp.Dpfo.Quotes` a overuje
-ho `tools/check_quotes.py`.
+ho `tools/check_quotes.py`. Tentyz skript hlida, ze hodnota kazde ciselne deklarace `law_rule`
+v jeji citaci stoji. Deklarace odvozena z jinych (prumerna mzda, hranice sazby a bonusu) vlastni
+cislo nenese.
 -/
 
 namespace CzLaw.Zdp.Dpfo
@@ -27,19 +29,26 @@ def p2026 : Params := .tax2026
 def Params.year : Params → Nat
   | .tax2026 => 2026
 
-/-- § 21g odst. 2 a § 23b odst. 4 zakona c. 589/1992 Sb., k 1. lednu 2026. -/
-def Params.averageWage : Params → Int
-  | .tax2026 => 48967
+/-- § 1 odst. 1 narizeni vlady c. 365/2025 Sb.: vseobecny vymerovaci zaklad za kalendarni rok,
+ktery o dva roky predchazi zdanovacimu obdobi. -/
+def Params.assessmentBase : Params → Int
+  | .tax2026 => 46278
+
+/-- § 1 odst. 2 narizeni vlady c. 365/2025 Sb.: prepocitaci koeficient pro upravu tohoto zakladu. -/
+def Params.conversionCoefficient : Params → Rat
+  | .tax2026 => 10581 / 10000
+
+/-- § 21g odst. 2 ZDP a § 23b odst. 4 zakona c. 589/1992 Sb.: soucin vseobecneho vymerovaciho
+zakladu a prepocitaciho koeficientu, zaokrouhleny na cele Kc nahoru. -/
+def Params.averageWage (p : Params) : Int := (p.assessmentBase * p.conversionCoefficient).ceil
 
 /-- § 21g odst. 1 a sdeleni MPSV c. 356/2025 Sb. k pocatku obdobi. -/
 def Params.minimumWage : Params → Int
   | .tax2026 => 22400
 
-/-- Kontrola odvozeni prumerne mzdy pro rok 2026 podle § 23b odst. 4 zakona
-c. 589/1992 Sb.: vseobecny vymerovaci zaklad za rok 2024 (46 278 Kc) × prepocitaci
-koeficient (1,0581) = 48 966,7518, zaokrouhleno na cele Kc nahoru. -/
-theorem averageWage2026_derivation :
-    (46278 * 10581 + 9999) / 10000 = p2026.averageWage := by decide
+/-- Prumerna mzda pro rok 2026 podle § 23b odst. 4 zakona c. 589/1992 Sb.: 46 278 Kc × 1,0581
+= 48 966,7518 Kc, po zaokrouhleni na cele Kc nahoru 48 967 Kc. -/
+theorem averageWage2026 : p2026.averageWage = 48967 := by decide +kernel
 
 /-! ## § 16 — sazby -/
 
@@ -53,7 +62,7 @@ def rateHigh : Int := 23
 /-- Hranice 23% pasma pro dane obdobi. -/
 def rateThreshold (p : Params) : Int := rateThresholdMultiple * p.averageWage
 
-theorem rateThreshold2026 : rateThreshold p2026 = 1762812 := by decide
+theorem rateThreshold2026 : rateThreshold p2026 = 1762812 := by decide +kernel
 
 /-! ## § 7 odst. 7 a § 9 odst. 4 — pausalni vydaje -/
 
@@ -140,8 +149,16 @@ def bonusIncomeThreshold (p : Params) : Int := bonusIncomeMultiple * p.minimumWa
 
 theorem bonusIncomeThreshold2026 : bonusIncomeThreshold p2026 = 134400 := by decide
 
+/-! ## § 38b — minimalni vyse dane -/
+
+/-- § 38b: dan se nepredepise, nepresahne-li 200 Kc. -/
+def unassessedTaxLimit : Int := 200
+/-- § 38b: dan se nepredepise ani pri celkovych zdanitelnych prijmech nejvyse 50 000 Kc. -/
+def unassessedIncomeLimit : Int := 50000
+
 attribute [law_rule]
-  Params.averageWage Params.giftMaxPct Params.minimumWage averageWage2026_derivation
+  Params.assessmentBase Params.averageWage Params.conversionCoefficient Params.giftMaxPct
+  Params.minimumWage averageWage2026 unassessedIncomeLimit unassessedTaxLimit
   bonusIncomeMultiple bonusMin childFirst creditInvalidity12 creditInvalidity3 creditSpouse
   creditTaxpayer creditZtpp cryptoExemptLimit flatBizRentPct flatCraftPct flatOtherPct
   flatRentPct flatTradePct legacyMortgageCap mortgageInterestCap otherIncomeExemptLimit p2026

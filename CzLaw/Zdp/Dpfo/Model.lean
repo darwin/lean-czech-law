@@ -316,7 +316,7 @@ def taxableIncome (t : Taxpayer) : Int :=
 
 /-- § 38b: mala dan se nepredepise, s vyjimkou dane nebo zalohy vybrane srazkou. -/
 def assessedTax (withheld : Bool) (income tax : Int) : Int :=
-  if withheld then tax else if tax ≤ 200 ∨ income ≤ 50000 then 0 else tax
+  if withheld then tax else if tax ≤ unassessedTaxLimit ∨ income ≤ unassessedIncomeLimit then 0 else tax
 
 /-! ## Vysledek -/
 

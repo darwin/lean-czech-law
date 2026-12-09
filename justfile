@@ -9,6 +9,7 @@ build:
 # overi model, citace, historicka zneni, extrakci zdroju a rozhrani prikazu
 check: build
     python3 -I tools/check_quotes.py
+    python3 -BEs tools/test_check_quotes.py
     python3 -BEs tools/test_esel_extract.py
     python3 -BEs tools/findings.py
     python3 -I tools/test_cli.py

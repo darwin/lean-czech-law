@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Regrese hledani ciselnych hodnot v citacich."""
+
+from fractions import Fraction
+import unittest
+
+from check_quotes import stated_values, value_errors
+
+
+class StatedValuesTests(unittest.TestCase):
+    def test_amounts_percentages_and_multiples(self):
+        cases = [
+            ("základní slevu ve výši 30 840 Kč na poplatníka", {30840}),
+            ("nejvýše lze však uplatnit výdaje do částky 1 600 000 Kč", {1600000}),
+            ("přesáhne 2 % ze základu daně anebo činí alespoň 1000 Kč.", {2, 1000}),
+            ("15 % pro část základu daně do 36násobku průměrné mzdy", {15, 36}),
+            ("příjem podle § 6 nebo 7 alespoň ve výši šestinásobku minimální mzdy", {6}),
+            ("základu za rok 2024 činí 46 278 Kč.", {46278}),
+            ("za rok 2024 činí 1,0581.", {Fraction(10581, 10000)}),
+            ("činí 22\u00a0400\u00a0Kč", {22400}),
+        ]
+        for text, expected in cases:
+            with self.subTest(text=text):
+                self.assertEqual(stated_values(text), expected)
+
+    def test_references_are_not_values(self):
+        for text in ("příjem podle § 6 nebo 7", "se použijí § 15 odst. 3 a 4", "let 2022 až 2026",
+                     "bodů 1, 2, 7, 10, 17", "přesáhne dobu 3 let"):
+            with self.subTest(text=text):
+                self.assertEqual(stated_values(text), set())
+
+    def test_value_must_stand_in_own_quote(self):
+        quotes = [{"ids": ["credit"], "text": "slevu ve výši 30 840 Kč"},
+                  {"ids": ["limit"], "text": "nepřesáhne 68 000 Kč"}]
+        self.assertEqual(value_errors(quotes, {"credit": ["30840"], "limit": ["68000"]}), [])
+        for values in ({"credit": ["30480"]}, {"credit": ["68000"]}, {"credit": ["840"]}, {"missing": ["1"]}):
+            with self.subTest(values=values):
+                self.assertEqual(len(value_errors(quotes, values)), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

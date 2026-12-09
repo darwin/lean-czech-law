@@ -1,18 +1,53 @@
 #!/usr/bin/env python3
-"""Overi skutecnou hodnotu seznamu citaci z Leanu proti textum e-Sbirky."""
+"""Overi citace z Leanu proti textum e-Sbirky a hodnoty ciselnych deklaraci proti citacim."""
 
+from fractions import Fraction
 import json
+import re
 import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# Cislo plati za hodnotu jen jako castka v Kc, procento, nasobek nebo desetinne cislo.
+# Cisla paragrafu, odstavcu a roku se tak za hodnotu nepocitaji.
+STATED = re.compile(r"(?<![\d,])(?:(\d{1,3}(?: \d{3})+|\d+)(?= ?Kč| ?%|násob)|(\d+,\d+)(?![\d,]))")
+# Nasobky, ktere predpis pise slovem.
+WORDS = {"šestinásob": 6}
+
+
+def normalized(text):
+    return " ".join(text.split())
+
+
+def stated_values(text):
+    """Vrati cisla, ktera text uvadi jako castku, procento, nasobek nebo desetinne cislo."""
+    text = normalized(text)
+    values = {Fraction(number) for word, number in WORDS.items() if word in text}
+    for whole, decimal in STATED.findall(text):
+        values.add(Fraction((whole or decimal).replace(" ", "").replace(",", ".")))
+    return values
+
+
+def value_errors(quotes, values):
+    """Kazda hodnota ciselne deklarace musi stat aspon v jedne citaci teto deklarace."""
+    errors = []
+    for name, numbers in sorted(values.items()):
+        stated = set()
+        for quote in quotes:
+            if name in quote["ids"]:
+                stated |= stated_values(quote["text"])
+        for number in numbers:
+            if Fraction(number) not in stated:
+                errors.append(f"{name}: hodnota {number} nestoji v zadne citaci teto deklarace")
+    return errors
+
 
 def main():
-    data = subprocess.check_output(["lake", "exe", "lawQuotes"], cwd=ROOT, text=True)
-    entries = json.loads(data)
-    if not entries:
-        raise SystemExit("V modelu chybi citace")
+    data = json.loads(subprocess.check_output(["lake", "exe", "lawQuotes"], cwd=ROOT, text=True))
+    entries, values = data["quotes"], data["values"]
+    if not entries or not values:
+        raise SystemExit("V modelu chybi citace nebo ciselne hodnoty")
     laws = {}
     errors = []
     for q in entries:
@@ -21,15 +56,17 @@ def main():
             act, version = source.split("_")
             path = ROOT / "sources" / "esbirka" / act / (version + ".jsonl")
             with path.open(encoding="utf-8") as file:
-                laws[source] = {r["path"]: " ".join(r["text"].split()) for r in map(json.loads, file)}
+                laws[source] = {r["path"]: normalized(r["text"]) for r in map(json.loads, file)}
         node = laws[source].get(q["path"])
-        excerpt = " ".join(q["text"].split())
+        excerpt = normalized(q["text"])
         if not excerpt or node is None or excerpt not in node:
             errors.append(f"{q['ids']}: {source} {q['path']} — {q['text']}")
+    errors += value_errors(entries, values)
     if errors:
         raise SystemExit("\n".join(errors))
     declarations = {name for q in entries for name in q["ids"]}
-    print(f"Overeno {len(entries)} citaci pro {len(declarations)} deklaraci.")
+    amounts = sum(len(numbers) for numbers in values.values())
+    print(f"Overeno {len(entries)} citaci pro {len(declarations)} deklaraci a {amounts} ciselnych hodnot.")
 
 
 if __name__ == "__main__":

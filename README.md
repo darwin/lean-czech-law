@@ -3,8 +3,8 @@
 České právo jako formální model v [Lean 4](https://lean-lang.org). První předpis: daň z příjmů fyzických osob
 (zákon č. 586/1992 Sb.).
 Výpočet daně za rok je spustitelná funkce, vlastnosti zákona jsou věty ověřené jádrem Leanu a každá částka
-v modelu má doslovnou citaci ustanovení, kterou skript ověřuje proti otevřeným datům
-[e-Sbírky](https://opendata.eselpoint.cz/).
+v modelu má doslovnou citaci ustanovení. Skript ověří citaci proti otevřeným datům
+[e-Sbírky](https://opendata.eselpoint.cz/) a hodnotu částky proti citaci.
 
 This Lean 4 model computes annual Czech personal income tax for 2026. Its proofs cover selected tax rules and
 thresholds. A command-line tool compares JSON scenarios, and the build checks statutory quotations against the
@@ -22,7 +22,7 @@ federálních zákonů. Tady jde o krok dál: model zachycuje i výpočet, ne je
   a § 35bb, daňové zvýhodnění a bonus § 35c a předepsanou daň podle § 38b.
 - **Věty o změně příjmu** (`CzLaw/Zdp/Dpfo/Theorems.lean`). Každých dalších 100 Kč základu zvýší daň podle § 16 nejvýše o 23 Kč. U zaměstnance bez dětí se sraženou zálohou připadne uvnitř jedné stovky celý přírůstek mzdy do modelovaného toku po dani. Přechodem přes stovku může tok klesnout nejvýše o 22 Kč. Této meze dosáhne zvýšení mzdy z 2 000 099 na 2 000 100 Kč.
 - **Skoky.** Při zvýšení ceny cenných papírů ze 100 000 na 100 001 Kč může roční tok po dani klesnout o 7 499 Kč. Modul `Cliffs.lean` dokazuje i celé pásmo cen do bodu zvratu pro tento scénář.
-- **Citace.** Příkaz `just check` ověří každý úryvek z modulů `Quotes.lean` proti příslušnému uzlu znění v `sources/esbirka/` a vypíše počet citací a pokrytých deklarací.
+- **Citace.** Příkaz `just check` ověří každý úryvek z modulů `Quotes.lean` proti příslušnému uzlu znění v `sources/esbirka/` a vypíše počet citací, pokrytých deklarací a číselných hodnot. Hodnota každé číselné konstanty musí v její citaci stát jako částka v Kč, procento, násobek nebo desetinné číslo. Průměrná mzda a hranice sazby a bonusu se z takto ověřených konstant počítají.
 - **Nález v textu zákona** (`tools/findings.py`): § 35c odst. 7 odkazuje na „maximální výši daňového bonusu
   podle odstavce 3“, kterou odstavec 3 od 1. 1. 2021 neobsahuje.
 - **Varianty ze souboru** (`lake exe dpfo <soubor.json>`): tabulka výpočtu pro několik variant vedle sebe.
@@ -98,7 +98,7 @@ Soubor se skutečnými částkami držte mimo repozitář.
 | cesta | obsah |
 | --- | --- |
 | `CzLaw/Basic.lean` | vstupy a výsledná daň v celých Kč, přesné racionální mezivýsledky a společné zaokrouhlení |
-| `CzLaw/Quote.lean` | struktura citace (společná) |
+| `CzLaw/Quote.lean` | struktura citace a export číselných hodnot ke kontrole (společné) |
 | `CzLaw/DanovyRad/Rounding/` | pravidla a citace, zákon č. 280/2009 Sb.: zaokrouhlení daně (§ 146) |
 | `CzLaw/Zdp/Dpfo/Params.lean` | DPFO: parametry roku 2026 a částky ze zákona |
 | `CzLaw/Zdp/Dpfo/Model.lean` | DPFO: výpočet (`compute`) a peníze po dani (`cash`) |
@@ -117,7 +117,7 @@ zažitou zkratkou (`Zdp` = zákon o daních z příjmů, `DanovyRad`, do budoucn
 pod ním téma, protože jeden zákon může nést víc samostatných výpočtů (`Zdp/Dpfo`, `Zdp/Dppo`).
 
 1. Přidejte znění do `sources/manifest.json` a obnovte přiložené texty příkazem `just sources`.
-2. Přidejte modul s pravidly a modul `Quotes.lean` ve stejném tématu. Právně významné deklarace označte atributem `law_rule`. V citaci uveďte jména deklarací, znění, cestu ELI a doslovný úryvek.
+2. Přidejte modul s pravidly a modul `Quotes.lean` ve stejném tématu. Právně významné deklarace označte atributem `law_rule`. V citaci uveďte jména deklarací, znění, cestu ELI a doslovný úryvek. Částku ze zákona zaveďte jako samostatnou číselnou konstantu `law_rule`, její citace musí částku obsahovat.
 3. Přidejte importy nových modulů (včetně vět) do kořene `CzLaw.lean` a seznam citací tématu do `CzLaw.allQuotes`. Tím Lake téma při sestavení zpracuje a exportér předá všechny jeho citace ke kontrole.
 4. Spusťte `just check`. Samostatné téma s pravidly a citacemi ukazuje `CzLaw/DanovyRad/Rounding/`.
 

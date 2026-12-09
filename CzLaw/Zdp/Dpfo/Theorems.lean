@@ -163,7 +163,7 @@ theorem employee_zero_tax {e : Int} (h0 : 0 ≤ e) (h : e < 205700) :
   rw [employee_net e {} rfl]
   have he : pos e = e := by simp only [pos]; omega
   rw [he]
-  simp only [tax16, DanovyRad.Rounding.roundUpFromHalere, rateThreshold, rateThresholdMultiple, rateBasic, rateHigh, Params.averageWage,
+  simp only [tax16, DanovyRad.Rounding.roundUpFromHalere, rateThreshold2026, rateBasic, rateHigh,
     credits35ba, spouseCredit, creditTaxpayer, creditSpouse, spouseIncomeLimit, pos,
     roundDown100]
   simp
@@ -176,7 +176,7 @@ theorem employee_first_tax : (compute p2026 (employee 205700)).annualNet = 15 :=
 theorem employee_pays_from {e : Int} (h : 205700 ≤ e) :
     0 < (compute p2026 (employee e)).taxComputed := by
   have lower := tax16_mono p2026 (roundDown100_mono (show 205700 ≤ pos e by unfold pos; omega))
-  change 30855 ≤ tax16 p2026 (roundDown100 (pos e)) at lower
+  rw [show tax16 p2026 (roundDown100 205700) = 30855 by decide +kernel] at lower
   simp only [compute, employee_reducedBase]
   change 0 < pos (tax16 p2026 (roundDown100 (pos e)) - 30840) -
     min 0 (pos (tax16 p2026 (roundDown100 (pos e)) - 30840))

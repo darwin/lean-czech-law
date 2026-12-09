@@ -8,7 +8,8 @@ Kazda konstanta a pravidlo modelu ma tu doslovny usek textu predpisu: predpis
 a zneni (`source` = `<predpis>_<zneni>`, soubor `sources/esbirka/<predpis>/<zneni>.jsonl`), ELI cestu uzlu (`path`) a citaci (`text`).
 Struktura `Quote` je v `CzLaw.Quote`. `tools/check_quotes.py` overi, ze citace v danem uzlu opravdu stoji; jinak build
 (`just check`) selze. Citace jsou s diakritikou, protoze se porovnavaji s oficialnim
-textem.
+textem. Hodnota ciselne konstanty musi stat aspon v jedne jeji citaci jako castka v Kc,
+procento, nasobek nebo desetinne cislo.
 -/
 
 namespace CzLaw.Zdp.Dpfo
@@ -88,13 +89,13 @@ def quotes : List Quote := [
     "účinná k prvnímu dni příslušného zdaňovacího období"⟩,
   ⟨[``Params.averageWage], "sb-1992-586_2026-08-01", "norma/cast_3/par_21g/odst_2",
     "Průměrnou mzdou se pro účely daní z příjmů rozumí průměrná mzda stanovená podle zákona upravujícího pojistné na sociální zabezpečení."⟩,
-  ⟨[``averageWage2026_derivation, ``Params.averageWage], "sb-1992-589_2026-01-01", "norma/par_23b/odst_4",
+  ⟨[``averageWage2026, ``Params.averageWage], "sb-1992-589_2026-01-01", "norma/par_23b/odst_4",
     "součin všeobecného vyměřovacího základu za kalendářní rok, který o 2 roky předchází kalendářnímu roku, pro který se průměrná mzda zjišťuje, a přepočítacího koeficientu"⟩,
-  ⟨[``averageWage2026_derivation, ``Params.averageWage], "sb-1992-589_2026-01-01", "norma/par_23b/odst_4",
+  ⟨[``averageWage2026, ``Params.averageWage], "sb-1992-589_2026-01-01", "norma/par_23b/odst_4",
     "vypočtená částka se zaokrouhluje na celé koruny nahoru"⟩,
-  ⟨[``p2026], "sb-2025-365_2026-01-01", "norma/par_1/odst_1",
+  ⟨[``p2026, ``Params.assessmentBase], "sb-2025-365_2026-01-01", "norma/par_1/odst_1",
     "Výše všeobecného vyměřovacího základu za rok 2024 činí 46 278 Kč."⟩,
-  ⟨[``p2026], "sb-2025-365_2026-01-01", "norma/par_1/odst_2",
+  ⟨[``p2026, ``Params.conversionCoefficient], "sb-2025-365_2026-01-01", "norma/par_1/odst_2",
     "Výše přepočítacího koeficientu pro úpravu všeobecného vyměřovacího základu za rok 2024 činí 1,0581."⟩,
   ⟨[``p2026, ``Params.minimumWage], "sb-2025-356_2025-09-24", "norma/bod_1",
     "Pro stanovenou týdenní pracovní dobu 40 hodin činí měsíční minimální mzda 22 400 Kč"⟩,
@@ -120,7 +121,7 @@ def quotes : List Quote := [
     "uplatní odpočet jeden z nich, nebo každý z nich, a to rovným dílem"⟩,
   ⟨[``Rent.expenses], "sb-1992-586_2026-08-01", "norma/cast_1/par_9/odst_4",
     "ve výši 30 % z příjmů podle odstavce 1"⟩,
-  ⟨[``assessedTax, ``taxableIncome, ``Result.taxDue], "sb-1992-586_2026-08-01", "norma/cast_3/par_38b/frag_2459243",
+  ⟨[``assessedTax, ``taxableIncome, ``Result.taxDue, ``unassessedTaxLimit, ``unassessedIncomeLimit], "sb-1992-586_2026-08-01", "norma/cast_3/par_38b/frag_2459243",
     "Daň nebo penále se nepředepíše a neplatí, nepřesáhne-li 200 Kč nebo celkové zdanitelné příjmy nečiní u fyzické osoby více než 50 000 Kč. To neplatí, byla-li z těchto příjmů vybrána daň nebo záloha na daň srážkou."⟩,
   ⟨[``Result.annualBonus], "sb-1992-586_2026-08-01", "norma/cast_3/par_35c/odst_11",
     "požádá místně příslušného správce daně o jeho vyplacení"⟩,

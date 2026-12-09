@@ -12,6 +12,9 @@ namespace CzLaw
 
 def allQuotes : List Quote := DanovyRad.Rounding.quotes ++ Zdp.Dpfo.quotes
 
+/-- Hodnoty ciselnych deklaraci `law_rule`, ktere `tools/check_quotes.py` hleda v jejich citacich. -/
+def lawValues : List (String × List String) := law_values%
+
 run_cmd do
   let env ← Lean.getEnv
   let mut covered : Lean.NameSet := {}

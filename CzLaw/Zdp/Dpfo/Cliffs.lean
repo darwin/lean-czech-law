@@ -84,8 +84,8 @@ private theorem below_break_even {p : Int} (lo : 100000 < p) (hi : p < 108820) :
   change 600000 + p - 0 - (compute p2026 t).annualNet < 640840
   have credits : credits35ba t.personal = 30840 := rfl
   have children : childBenefit t.personal = 0 := rfl
-  simp only [compute, rb, rate, credits, children, assessedTax, show t.withheld = false from rfl,
-    Bool.false_eq_true, ite_false, pos, bonusMin]
+  simp only [compute, rb, rate, credits, children, assessedTax, unassessedTaxLimit, unassessedIncomeLimit,
+    show t.withheld = false from rfl, Bool.false_eq_true, ite_false, pos, bonusMin]
   split <;> (try split) <;> omega
 
 /-- Kdo limit cennych papiru prekroci, musi prodat o 8 820 Kc vic, aby mu zustalo
@@ -228,5 +228,30 @@ theorem deduction_boundaries :
 
 theorem spouse_income_boundary :
     spouseCredit (spouseCase 68000).personal = 24840 ∧ spouseCredit (spouseCase 68001).personal = 0 := by decide +kernel
+
+/-- Pausalni vydaje pod stropem a nad nim: § 7 odst. 7 pism. a), c) a d) a § 9 odst. 4. -/
+theorem flat_expense_rates_and_caps :
+    ({ craft := 1000000 } : SelfEmployed).flatExpenses = 800000 ∧
+    ({ craft := 3000000 } : SelfEmployed).flatExpenses = 1600000 ∧
+    ({ bizRent := 1000000 } : SelfEmployed).flatExpenses = 300000 ∧
+    ({ bizRent := 3000000 } : SelfEmployed).flatExpenses = 600000 ∧
+    ({ other := 1000000 } : SelfEmployed).flatExpenses = 400000 ∧
+    ({ other := 3000000 } : SelfEmployed).flatExpenses = 800000 ∧
+    ({ income := 1000000 } : Rent).expenses = 300000 ∧
+    ({ income := 3000000 } : Rent).expenses = 600000 := by decide +kernel
+
+/-- Slevy § 35ba odst. 1 pism. c) az e) vedle zakladni slevy 30 840 Kc a zvyhodneni na tri deti
+a na ctvrte dite s prukazem ZTP/P (§ 35c odst. 1 a 7). -/
+theorem personal_credit_amounts :
+    credits35ba { invalidity := .firstOrSecond } = 33360 ∧
+    credits35ba { invalidity := .third } = 35880 ∧
+    credits35ba { ztpp := true } = 46980 ∧
+    childBenefit { children := kids [false, false, false] } = 65364 ∧
+    childBenefit { children := kids [false, false, false, true] } = 121044 := by decide +kernel
+
+/-- § 38b: dan do 200 Kc ani dan pri prijmech do 50 000 Kc se nepredepise, po srazce ano. -/
+theorem assessment_boundaries :
+    assessedTax false 50001 200 = 0 ∧ assessedTax false 50001 201 = 201 ∧
+    assessedTax false 50000 201 = 0 ∧ assessedTax true 50000 200 = 200 := by decide +kernel
 
 end CzLaw.Zdp.Dpfo

@@ -13,6 +13,9 @@ kontrolované proti otevřeným datům e-Sbírky. Co projekt umí a kde jsou hra
 - **Každé ustanovení v modelu nese citaci.** Definice má v doc-komentáři odkaz na paragraf (`§ 16 odst. 1`)
   a v `Quotes.lean` svého tématu doslovný úryvek; `tools/check_quotes.py` ho ověří proti textu
   znění v `sources/esbirka/`. Úryvek, který v textu není, je chyba buildu (`just check`).
+- **Částka ze zákona je pojmenovaná konstanta `law_rule`**, ne číslo uvnitř pravidla. Kontrola hledá její
+  hodnotu v citaci jako částku v Kč, procento nebo násobek. Hodnotu odvozenou výpočtem (průměrná mzda) definuj
+  z takových konstant bez vlastního čísla.
 - **Interpretace a zjednodušení se nepřikrývají.** Kde model zákon zužuje nebo vykládá, stojí to v komentáři
   jako `-- MODEL:` a v README v sekci Hranice modelu. Otevřené výkladové otázky patří do `doc/otazky.md`.
 - **Parametry roku** (průměrná mzda, minimální mzda) mají vlastní citaci prováděcího předpisu.
