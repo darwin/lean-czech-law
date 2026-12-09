@@ -36,4 +36,8 @@ theorem pos_mono {x y : Int} (h : x ≤ y) : pos x ≤ pos y := by
 theorem pos_nonneg (x : Int) : 0 ≤ pos x := by
   unfold pos; omega
 
+/-- Zaokrouhleni na cele Kc nahoru zachovava poradi castek. -/
+theorem ceil_mono {a b : Rat} (h : a ≤ b) : a.ceil ≤ b.ceil :=
+  Rat.ceil_le_iff.mpr (Rat.le_trans h Rat.le_ceil)
+
 end CzLaw

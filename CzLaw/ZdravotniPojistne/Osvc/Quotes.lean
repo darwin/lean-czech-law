@@ -64,11 +64,11 @@ def quotes : List Quote := [
     "jejíž daň z příjmů je rovna paušální dani pro zvolené pásmo paušálního režimu"⟩,
   ⟨.excluded, [``premium], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_3/odst_4",
     "Pojistné za zaměstnance se stanoví z vyměřovacího základu podle odstavců 1 až 3"⟩,
-  ⟨.input, [``premium, ``cashAfterPremium], "sb-1992-586_2026-08-01", "norma/cast_3/par_25/odst_1/pism_g",
+  ⟨.input, [``premium], "sb-1992-586_2026-08-01", "norma/cast_3/par_25/odst_1/pism_g",
     "pojistné na veřejné zdravotní pojištění hrazené veřejnou obchodní společností za společníky této obchodní společnosti, komanditní společností za komplementáře, poplatníkem majícím příjmy ze samostatné činnosti"⟩,
-  ⟨.excluded, [``cashAfterPremium], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_7/odst_1",
+  ⟨.excluded, [``premium], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_7/odst_1",
     "Osoby samostatně výdělečně činné platí pojistné formou záloh na pojistné a doplatku pojistného"⟩,
-  ⟨.excluded, [``cashAfterPremium], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_8/odst_5",
+  ⟨.excluded, [``premium], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_8/odst_5",
     "Doplatek rozdílu mezi zálohami a skutečnou výší pojistného vypočteného podle § 3a"⟩
 ]
 

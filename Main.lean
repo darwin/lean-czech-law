@@ -16,7 +16,7 @@ Soubor se skutecnymi castkami patri mimo repozitar (viz AGENTS.md).
 -/
 
 open Lean CzLaw.Zdp.Dpfo
-open CzLaw.ZdravotniPojistne (Osvc.Result Osvc.compute Osvc.cashAfterPremium)
+open CzLaw.ZdravotniPojistne (Osvc.Result Osvc.compute)
 
 /-- Objekt varianty spolu s cestou pro diagnostiku. -/
 structure InputObj where
@@ -274,7 +274,7 @@ def table (vs : List Variant) : String := Id.run do
       [(do
         let months ← v.health
         let f ← v.flow
-        pure (fmt (Osvc.cashAfterPremium p2026 months v.taxpayer f))).getD "-"]
+        pure (fmt (cashAfterPremiums p2026 v.taxpayer f [(Osvc.compute p2026 months v.taxpayer).premium]))).getD "-"]
       else []
     let cells := [s!"{i + 1}. {v.name}"] ++ values ++ health ++ flow ++ net
     let padded := cells.map (padL (width cells))

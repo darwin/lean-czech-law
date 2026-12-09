@@ -19,7 +19,7 @@ Co model zamerne vynechava, je oznaceno `-- MODEL:` a shrnuto v README.
 
 namespace CzLaw.ZdravotniPojistne.Osvc
 
-open CzLaw.Zdp.Dpfo (Params Taxpayer CashFlow partial7 cash)
+open CzLaw.Zdp.Dpfo (Params Taxpayer partial7)
 
 /-! ## Castky ze zakona -/
 
@@ -72,6 +72,8 @@ def premiumFor (p : Params) (months : Nat) (taxBase : Rat) : Int :=
 -- presny vcetne zlomku koruny (doc/otazky.md, otazka 9). Pojistne ze zamestnani (§ 3) nepocitame.
 -- MODEL: skutecne vydaje v dilcim zakladu neobsahuji pojistne OSVC (§ 25 odst. 1 pism. g ZDP),
 -- pojistne proto dilci zaklad zpetne nemeni.
+-- MODEL: pojistne priradime roku, za ktery se plati. Zalohy, doplatek a preplatek (§ 7 a § 8)
+-- nepocitame.
 def premium (p : Params) (months : Nat) (t : Taxpayer) : Int := premiumFor p months (partial7 t)
 
 /-! ## Vysledek -/
@@ -92,13 +94,7 @@ def compute (p : Params) (months : Nat) (t : Taxpayer) : Result :=
   { assessmentBase := assessmentBase (partial7 t), minimumBase := minimumBase p months,
     premiumBase := premiumBase p months (partial7 t), premium := premium p months t }
 
-/-- Konstrukce modelu: penezni tok po rocni DPFO a po rocnim pojistnem OSVC.
--- MODEL: pojistne priradime roku, za ktery se plati. Zalohy, doplatek a preplatek (§ 7 a § 8)
-nepocitame a `flow.payments` je nesmi obsahovat. -/
-def cashAfterPremium (p : Params) (months : Nat) (t : Taxpayer) (flow : CashFlow) : Int :=
-  cash p t flow - premium p months t
-
--- `Result`, `compute` a `cashAfterPremium` jen skladaji vysledky, proto bez `law_rule`.
+-- `Result` a `compute` jen skladaji vysledky, proto bez `law_rule`.
 attribute [law_rule]
   ratePct baseSharePct minimumMultiple minimumWagePct averageWage annualMinimumBase minimumBase
   assessmentBase premiumBase premiumFor premium

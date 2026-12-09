@@ -11,7 +11,8 @@ variantam z `examples/`.
 
 namespace CzLaw.ZdravotniPojistne.Osvc
 
-open CzLaw.Zdp.Dpfo (Params Taxpayer SelfEmployed p2026 partial7 cash partial7_flat_le_actual_iff)
+open CzLaw.Zdp.Dpfo (Params Taxpayer SelfEmployed p2026 partial7 cash cashAfterPremiums
+  partial7_flat_le_actual_iff)
 
 /-! ## Prumerna mzda -/
 
@@ -20,9 +21,6 @@ na ktery odkazuje § 21g odst. 2 ZDP. Obe castky se proto v kazdem obdobi shoduj
 theorem averageWage_eq (p : Params) : averageWage p = p.averageWage := rfl
 
 /-! ## Minimalni vymerovaci zaklad podle mesicu -/
-
-private theorem ceil_mono {a b : Rat} (h : a ≤ b) : a.ceil ≤ b.ceil :=
-  Rat.ceil_le_iff.mpr (Rat.le_trans h Rat.le_ceil)
 
 private theorem annualMinimumBase_nonneg (p : Params) : 0 ≤ annualMinimumBase p := by
   cases p
@@ -243,9 +241,9 @@ z prijmu usetri skutecne vydaje 15 000 Kc, po zapocteni pojistneho s minimem po 
 15 836 Kc. Bez minima zbude po dani a pojistnem o dalsich 5 914 Kc vic. -/
 theorem flat_vs_actual_cash_2026 :
     cash p2026 tradeActual ⟨1500000, 1000000⟩ - cash p2026 tradeFlat ⟨1500000, 1000000⟩ = 15000 ∧
-    cashAfterPremium p2026 12 tradeFlat ⟨1500000, 1000000⟩ = 400340 ∧
-    cashAfterPremium p2026 12 tradeActual ⟨1500000, 1000000⟩ = 416176 ∧
-    cashAfterPremium p2026 0 tradeActual ⟨1500000, 1000000⟩ = 422090 := by
+    cashAfterPremiums p2026 tradeFlat ⟨1500000, 1000000⟩ [premium p2026 12 tradeFlat] = 400340 ∧
+    cashAfterPremiums p2026 tradeActual ⟨1500000, 1000000⟩ [premium p2026 12 tradeActual] = 416176 ∧
+    cashAfterPremiums p2026 tradeActual ⟨1500000, 1000000⟩ [premium p2026 0 tradeActual] = 422090 := by
   decide +kernel
 
 end CzLaw.ZdravotniPojistne.Osvc

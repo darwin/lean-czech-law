@@ -384,14 +384,21 @@ structure CashFlow where
 
 /-- Konstrukce modelu: penezni tok po rocni DPFO. Prijem podle § 3 odst. 2 zahrnuje i nepenezni plneni.
 -- MODEL: penezni vstupy jsou samostatne, dan a bonus se priradi roku naroku.
-Pojistne zde nepocitame. Rocni zdravotni pojistne OSVC odecita
-`ZdravotniPojistne.Osvc.cashAfterPremium`. -/
+Pojistne zde nepocitame, odecita ho `cashAfterPremiums`. -/
 def CashFlow.afterTax (flow : CashFlow) (r : Result) : Int :=
   flow.receipts - flow.payments - r.annualNet
 
 def cash (p : Params) (t : Taxpayer) (flow : CashFlow) : Int := flow.afterTax (compute p t)
 
--- `Result.annualNet` a `CashFlow.afterTax` jsou konstrukce modelu bez opory v predpisu, proto bez `law_rule`.
+/-- Konstrukce modelu: penezni tok po rocni DPFO a po rocnich pojistnych OSVC, ktera pocitaji
+navazujici modely.
+-- MODEL: pojistne priradime roku, za ktery se plati. Zalohy, doplatek a preplatek nepocitame
+a `flow.payments` je nesmi obsahovat. -/
+def cashAfterPremiums (p : Params) (t : Taxpayer) (flow : CashFlow) (premiums : List Int) : Int :=
+  cash p t flow - premiums.sum
+
+-- `Result.annualNet`, `CashFlow.afterTax` a `cashAfterPremiums` jsou konstrukce modelu bez opory
+-- v predpisu, proto bez `law_rule`.
 attribute [law_rule]
   Child Deductions.allocatedInterest Deductions.householdMonths Deductions.interest
   Deductions.retirement
