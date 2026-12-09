@@ -1,5 +1,5 @@
 import CzLaw.Basic
-import CzLaw.DanovyRad
+import CzLaw.DanovyRad.Rounding.Model
 import CzLaw.Zdp.Dpfo.Params
 
 /-!
@@ -256,7 +256,7 @@ def reducedBase (t : Taxpayer) (p : Params := p2026) : Int := roundDown100 (taxB
 /-- § 16: 15 % do hranice, 23 % nad ni; vysledek zaokrouhlen na cele Kc nahoru
 (§ 146 odst. 1 danoveho radu). Pocita se v halerich, takze je presny. -/
 def tax16 (p : Params) (b : Int) : Int :=
-  DanovyRad.roundUpFromHalere
+  DanovyRad.Rounding.roundUpFromHalere
     (rateBasic * min b (rateThreshold p) + rateHigh * pos (b - rateThreshold p))
 
 /-! ## Slevy § 35ba a zvyhodneni § 35c -/

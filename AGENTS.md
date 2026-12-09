@@ -42,7 +42,7 @@ Scope je oblast repa, ne typ změny.
   | scope | oblast |
   | --- | --- |
   | `dpfo` | model DPFO v `CzLaw/Zdp/Dpfo/` (pravidla, věty, skoky, citace) |
-  | `danovy-rad` | `CzLaw/DanovyRad.lean` |
+  | `danovy-rad` | témata v `CzLaw/DanovyRad/` |
   | `czlaw` | společné moduly `CzLaw/Basic.lean`, `CzLaw/Quote.lean`, kořen `CzLaw.lean` |
   | `cli` | uživatelské rozhraní příkazu `dpfo`, vstup, diagnostika a výstup |
   | `tools` | skripty v `tools/` (nebo přímo název skriptu, např. `check-quotes`) |

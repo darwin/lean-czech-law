@@ -15,20 +15,20 @@ namespace CzLaw.Zdp.Dpfo
 /-- Dan § 16 je neklesajici v zakladu dane. -/
 theorem tax16_mono (p : Params) {b b' : Int} (h : b ≤ b') :
     tax16 p b ≤ tax16 p b' := by
-  simp only [tax16, DanovyRad.roundUpFromHalere, rateThreshold, rateThresholdMultiple, rateBasic, rateHigh, pos]
+  simp only [tax16, DanovyRad.Rounding.roundUpFromHalere, rateThreshold, rateThresholdMultiple, rateBasic, rateHigh, pos]
   omega
 
 /-- Mezni sazba nikdy neprekroci 23 %: kazdych 100 Kc zakladu navic zvysi dan nejvys
 o 23 Kc (plus 1 Kc ze zaokrouhleni nahoru). -/
 theorem tax16_marginal (p : Params) {b b' : Int} (h : b ≤ b') :
     tax16 p b' - tax16 p b ≤ 23 * (b' - b) / 100 + 1 := by
-  simp only [tax16, DanovyRad.roundUpFromHalere, rateThreshold, rateThresholdMultiple, rateBasic, rateHigh, pos]
+  simp only [tax16, DanovyRad.Rounding.roundUpFromHalere, rateThreshold, rateThresholdMultiple, rateBasic, rateHigh, pos]
   omega
 
 /-- Do hranice 36nasobku prumerne mzdy je dan presne 15 % (zaokrouhleno nahoru). -/
 theorem tax16_below (p : Params) {b : Int} (h : b ≤ rateThreshold p) :
     tax16 p b = (15 * b + 99) / 100 := by
-  simp only [tax16, DanovyRad.roundUpFromHalere, rateBasic, rateHigh, pos]
+  simp only [tax16, DanovyRad.Rounding.roundUpFromHalere, rateBasic, rateHigh, pos]
   omega
 
 /-- Na zakladu zaokrouhlenem na stovky (§ 16 odst. 2) vychazi 15 % vzdy presne,
@@ -151,7 +151,7 @@ theorem employee_zero_tax {e : Int} (h0 : 0 ≤ e) (h : e < 205700) :
   rw [employee_net e {} rfl]
   have he : pos e = e := by simp only [pos]; omega
   rw [he]
-  simp only [tax16, DanovyRad.roundUpFromHalere, rateThreshold, rateThresholdMultiple, rateBasic, rateHigh, Params.averageWage,
+  simp only [tax16, DanovyRad.Rounding.roundUpFromHalere, rateThreshold, rateThresholdMultiple, rateBasic, rateHigh, Params.averageWage,
     credits35ba, spouseCredit, creditTaxpayer, creditSpouse, spouseIncomeLimit, pos,
     roundDown100]
   simp

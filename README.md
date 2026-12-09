@@ -68,7 +68,7 @@ Soubor se skutečnými částkami držte mimo repozitář.
 | --- | --- |
 | `CzLaw/Basic.lean` | peníze v celých Kč, zaokrouhlení (společné) |
 | `CzLaw/Quote.lean` | struktura citace (společná) |
-| `CzLaw/DanovyRad.lean` | zákon č. 280/2009 Sb.: zaokrouhlení daně (§ 146) |
+| `CzLaw/DanovyRad/Rounding/` | pravidla a citace, zákon č. 280/2009 Sb.: zaokrouhlení daně (§ 146) |
 | `CzLaw/Zdp/Dpfo/Params.lean` | DPFO: parametry roku 2026 a částky ze zákona |
 | `CzLaw/Zdp/Dpfo/Model.lean` | DPFO: výpočet (`compute`) a peníze po dani (`cash`) |
 | `CzLaw/Zdp/Dpfo/Theorems.lean` | DPFO: obecné věty |
@@ -83,9 +83,12 @@ Soubor se skutečnými částkami držte mimo repozitář.
 
 Struktura je `CzLaw/<předpis>/<téma>/` a jmenný prostor ji kopíruje (`CzLaw.Zdp.Dpfo`). Předpis se jmenuje
 zažitou zkratkou (`Zdp` = zákon o daních z příjmů, `DanovyRad`, do budoucna třeba `Pojistne` nebo `Dph`);
-pod ním téma, protože jeden zákon může nést víc samostatných výpočtů (`Zdp/Dpfo`, `Zdp/Dppo`). Text nového
-předpisu přidáte do `sources/esbirka/` přes `just sources` (seznam aktů v `justfile`, znění v `tools/law_text.py`) a citace
-do `Quotes.lean` svého tématu; `tools/check_quotes.py` je najde sám.
+pod ním téma, protože jeden zákon může nést víc samostatných výpočtů (`Zdp/Dpfo`, `Zdp/Dppo`).
+
+1. Přidejte znění do `sources/manifest.json` a obnovte přiložené texty příkazem `just sources`.
+2. Přidejte modul s pravidly a modul `Quotes.lean` ve stejném tématu. Právně významné deklarace označte atributem `law_rule`. V citaci uveďte jména deklarací, znění, cestu ELI a doslovný úryvek.
+3. Přidejte importy nových modulů (včetně vět) do kořene `CzLaw.lean` a seznam citací tématu do `CzLaw.allQuotes`. Tím Lake téma při sestavení zpracuje a exportér předá všechny jeho citace ke kontrole.
+4. Spusťte `just check`. Samostatné téma s pravidly a citacemi ukazuje `CzLaw/DanovyRad/Rounding/`.
 
 ## Zdroj dat
 

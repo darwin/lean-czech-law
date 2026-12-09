@@ -1,5 +1,6 @@
 import CzLaw.Basic
 import CzLaw.Quote
+import CzLaw.DanovyRad.Rounding.Quotes
 import CzLaw.DanovyRad
 import CzLaw.Zdp.Dpfo.Params
 import CzLaw.Zdp.Dpfo.Model
@@ -9,7 +10,7 @@ import CzLaw.Zdp.Dpfo.Quotes
 
 namespace CzLaw
 
-def allQuotes : List Quote := Zdp.Dpfo.quotes
+def allQuotes : List Quote := DanovyRad.Rounding.quotes ++ Zdp.Dpfo.quotes
 
 run_cmd do
   let env ← Lean.getEnv
