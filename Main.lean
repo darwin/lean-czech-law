@@ -34,7 +34,7 @@ def InputObj.object (o : InputObj) (key : String) (keys : List String) : Except 
 
 def num (o : InputObj) (key : String) : Except String Int := do
   let .ok i := (o.field key (toJson (0 : Nat))).getNat?
-    | throw s!"{o.path}.{key} musi byt nezaporne cele cislo"
+    | throw s!"{o.path}.{key} musi byt nezaporne cele cislo (castky v celych Kc)"
   return i
 
 def flag (o : InputObj) (key : String) : Except String Bool := do

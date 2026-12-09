@@ -111,6 +111,7 @@ Model je záměrně úzký. Co nedělá (v kódu značka `-- MODEL:`):
 Knihovna i CLI podporují pouze zdaňovací období 2026. Typ `Params` vybírá sadu právních pravidel a mezd platnou pro daný rok.
 - Úroky zadávejte v uznatelné výši za celou domácnost. Při jediném uplatňujícím se použije celý přípustný odpočet. Při dělení zadejte také `urokyPodilPoLimitu`, svůj podíl po omezení za domácnost. U jedné smlouvy uplatňuje odpočet jediný zletilý účastník nebo všichni rovným dílem. Při 200 000 Kč úroků z nového úvěru a dvou účastnících s rovným dílem uvede každý `{"uroky":200000,"urokyPodilPoLimitu":75000}`.
 - Před zadáním úroků ověřte financovanou bytovou potřebu, vlastnictví či členství a trvalé bydlení osob podle § 15 odst. 3 až 5. Při smíšeném užití zadejte poměrnou část připadající na bydlení. U úvěru bytového družstva patří do úhrnu částka zaplacená členem připadající na jeho podíl. Při spoluvlastnictví podílu nebo společném jmění uplatňuje odpočet jedna osoba nebo všechny stejným dílem.
+- Vstupní částky musí být přesně vyjádřitelné v celých Kč. Prodej za 100 000,01 Kč překračuje hodnotový limit, ale CLI jej neumí zadat. Zaokrouhlení na 100 000 Kč by osvobodilo celý příjem. Varianty s haléřovými vstupy jsou proto mimo rozsah modelu.
 
 Výkladová rozhodnutí modelu (např. „příjem podle § 6 nebo 7“ jako součet) jsou v
 [`doc/otazky.md`](doc/otazky.md).

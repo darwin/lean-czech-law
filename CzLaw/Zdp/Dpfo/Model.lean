@@ -180,6 +180,7 @@ def exemptUpTo (limit proceeds cost : Int) : Int :=
 
 /-- § 4 odst. 1 pism. t, zj a § 10 odst. 4: po prekroceni rocniho limitu
 vstoupi do dilciho zakladu jen prevody bez jineho osvobozeni a jejich vydaje. -/
+-- MODEL: hrube prijmy pro osvobozeni museji byt vyjadritelne v celych Kc.
 def Transfers.gain (s : Transfers) (limit : Int) : Int :=
   let ordinary := if s.annualTotal.getD s.proceeds ≤ limit then 0 else s.proceeds - s.cost
   pos (ordinary + s.excludedProceeds - s.excludedCost)
