@@ -1,0 +1,379 @@
+import CzLaw.SocialniPojistne.Osvc.Model
+import CzLaw.ZdravotniPojistne.Osvc.Theorems
+
+/-!
+# CzLaw.SocialniPojistne.Osvc.Theorems — vlastnosti duchodoveho pojistneho OSVC
+
+Obecne vety plati pro kazde obdobi modelu, oba druhy cinnosti, kazdy pocet mesicu a kazdy danovy
+zaklad, tedy i pro ztratu. Cast o roce 2026 overuje presnou hranici ucasti pri vedlejsi cinnosti,
+castky minimalniho a maximalniho pojistneho a synteticke varianty z `examples/`.
+-/
+
+namespace CzLaw.SocialniPojistne.Osvc
+
+open CzLaw.Zdp.Dpfo (Params Taxpayer SelfEmployed p2026 partial7 cashAfterPremiums
+  partial7_flat_le_actual_iff)
+open CzLaw.ZdravotniPojistne.Osvc (tradeFlat tradeActual)
+
+/-! ## Minimalni a maximalni vymerovaci zaklad -/
+
+private theorem monthlyMinimumBase_nonneg (p : Params) (a : Activity) : 0 ≤ monthlyMinimumBase p a := by
+  cases p <;> cases a <;> decide +kernel
+
+private theorem maximumBase_nonneg (p : Params) : 0 ≤ maximumBase p := by
+  cases p
+  decide +kernel
+
+private theorem decisiveTwelfth_nonneg (p : Params) : 0 ≤ decisiveTwelfth p := by
+  cases p
+  decide +kernel
+
+theorem minimumBase_nonneg (p : Params) (a : Activity) (m : Nat) : 0 ≤ minimumBase p a m :=
+  Int.mul_nonneg (Int.natCast_nonneg _) (monthlyMinimumBase_nonneg p a)
+
+/-- § 5b odst. 2: na kazdy zapocteny mesic pripada nejnizsi mesicni vymerovaci zaklad. -/
+theorem minimumBase_monthly (p : Params) (a : Activity) {m : Nat} (h : m ≤ 12) :
+    minimumBase p a m = m * monthlyMinimumBase p a := by
+  simp only [minimumBase, Nat.min_eq_left h]
+
+/-- Bez zapocteneho mesice je minimalni vymerovaci zaklad nulovy. -/
+theorem minimumBase_zero (p : Params) (a : Activity) : minimumBase p a 0 = 0 := by
+  simp [minimumBase]
+
+/-- Vic nez dvanact mesicu kalendarni rok nema, vyssi pocet proto minimum nezvysi. -/
+theorem minimumBase_capped (p : Params) (a : Activity) {m : Nat} (h : 12 ≤ m) :
+    minimumBase p a m = minimumBase p a 12 := by
+  simp only [minimumBase, Nat.min_eq_right h, Nat.min_self]
+
+/-- Kazdy dalsi mesic cinnosti minimalni vymerovaci zaklad nesnizi. -/
+theorem minimumBase_mono (p : Params) (a : Activity) {m m' : Nat} (h : m ≤ m') :
+    minimumBase p a m ≤ minimumBase p a m' := by
+  unfold minimumBase
+  exact Int.mul_le_mul_of_nonneg_right (by omega) (monthlyMinimumBase_nonneg p a)
+
+/-! ## Ucast na pojisteni -/
+
+/-- § 10 odst. 1 zakona c. 155/1995 Sb.: hlavni cinnost zaklada ucast pri kazdem zakladu. -/
+theorem participates_main (p : Params) (m : Nat) (b : Rat) : participates p .main m b = true := rfl
+
+/-- § 10 odst. 2 zakona c. 155/1995 Sb.: vedlejsi cinnost zaklada ucast, prave kdyz danovy zaklad
+dosahne aspon rozhodne castky. -/
+theorem participates_secondary_iff (p : Params) (m : Nat) (b : Rat) :
+    participates p .secondary m b = true ↔ (decisiveAmount p m : Rat) ≤ b := by
+  simp [participates]
+
+/-- Vyssi danovy zaklad ucast na pojisteni nezrusi. -/
+theorem participates_mono (p : Params) (a : Activity) (m : Nat) {b b' : Rat} (h : b ≤ b')
+    (hp : participates p a m b = true) : participates p a m b' = true := by
+  cases a with
+  | main => rfl
+  | secondary =>
+    exact (participates_secondary_iff p m b').mpr
+      (Rat.le_trans ((participates_secondary_iff p m b).mp hp) h)
+
+/-- § 10 odst. 3 zakona c. 155/1995 Sb.: za cely rok vedlejsi cinnosti se rozhodna castka nesnizuje. -/
+theorem decisiveAmount_full_year (p : Params) : decisiveAmount p 12 = annualDecisiveAmount p := by
+  simp [decisiveAmount, decisiveParts]
+
+/-- Kazdy dalsi mesic vedlejsi cinnosti rozhodnou castku nesnizi. -/
+theorem decisiveAmount_mono (p : Params) {m m' : Nat} (h : m ≤ m') :
+    decisiveAmount p m ≤ decisiveAmount p m' := by
+  have step : ((12 - min m' 12 : Nat) : Int) * decisiveTwelfth p ≤ ((12 - min m 12 : Nat) : Int) * decisiveTwelfth p :=
+    Int.mul_le_mul_of_nonneg_right (by omega) (decisiveTwelfth_nonneg p)
+  simp only [decisiveAmount, decisiveParts]
+  omega
+
+/-! ## Vymerovaci zaklad a pojistne -/
+
+theorem premiumBase_of_participates {p : Params} {a : Activity} {m : Nat} {b : Rat}
+    (h : participates p a m b = true) :
+    premiumBase p a m b = min (max (assessmentBase b) (minimumBase p a m)) (maximumBase p) := by
+  simp [premiumBase, h]
+
+/-- Bez ucasti na pojisteni se pojistne neplati. -/
+theorem premiumFor_of_not_participates {p : Params} {a : Activity} {m : Nat} {b : Rat}
+    (h : participates p a m b = false) : premiumFor p a m b = 0 := by
+  simp only [premiumFor, premiumBase, h, Bool.false_eq_true, ↓reduceIte]
+  decide +kernel
+
+theorem premiumBase_nonneg (p : Params) (a : Activity) (m : Nat) (b : Rat) : 0 ≤ premiumBase p a m b := by
+  have minimum : (0 : Rat) ≤ minimumBase p a m := Rat.intCast_nonneg.mpr (minimumBase_nonneg p a m)
+  have maximum : (0 : Rat) ≤ maximumBase p := Rat.intCast_nonneg.mpr (maximumBase_nonneg p)
+  unfold premiumBase
+  split <;> grind
+
+/-- § 15a odst. 5: vymerovaci zaklad neprekroci maximalni vymerovaci zaklad. -/
+theorem premiumBase_le_maximum (p : Params) (a : Activity) (m : Nat) (b : Rat) :
+    premiumBase p a m b ≤ maximumBase p := by
+  have maximum : (0 : Rat) ≤ maximumBase p := Rat.intCast_nonneg.mpr (maximumBase_nonneg p)
+  unfold premiumBase
+  split <;> grind
+
+theorem premiumFor_nonneg (p : Params) (a : Activity) (m : Nat) (b : Rat) : 0 ≤ premiumFor p a m b := by
+  have base := premiumBase_nonneg p a m b
+  have upper := @Rat.le_ceil (percent ratePct (premiumBase p a m b))
+  apply Rat.intCast_nonneg.mp
+  simp only [premiumFor, percent, ratePct] at *
+  grind
+
+/-- Pojistne neprekroci pojistne z maximalniho vymerovaciho zakladu. -/
+theorem premiumFor_le_maximum (p : Params) (a : Activity) (m : Nat) (b : Rat) :
+    premiumFor p a m b ≤ (percent ratePct (maximumBase p)).ceil := by
+  have base := premiumBase_le_maximum p a m b
+  apply ceil_mono
+  simp only [percent, ratePct]
+  grind
+
+/-- Ucastnik neplati mene nez z minimalniho vymerovaciho zakladu. -/
+theorem premiumFor_ge_minimum {p : Params} {a : Activity} {m : Nat} {b : Rat}
+    (hp : participates p a m b = true) (hle : minimumBase p a m ≤ maximumBase p) :
+    (percent ratePct (minimumBase p a m)).ceil ≤ premiumFor p a m b := by
+  have cap : (minimumBase p a m : Rat) ≤ maximumBase p := Rat.intCast_le_intCast.mpr hle
+  apply ceil_mono
+  simp only [premiumBase_of_participates hp, percent, ratePct]
+  grind
+
+/-- **Pod hranici minima uz nizsi zaklad pojistne nesnizi.** Dva ucastnici se stejnym poctem
+mesicu, jejichz 55 % danoveho zakladu nepresahne minimalni vymerovaci zaklad, plati stejne. -/
+theorem premiumFor_const_below_minimum {p : Params} {a : Activity} {m : Nat} {b b' : Rat}
+    (hp : participates p a m b = true) (hp' : participates p a m b' = true)
+    (h : assessmentBase b ≤ minimumBase p a m) (h' : assessmentBase b' ≤ minimumBase p a m) :
+    premiumFor p a m b = premiumFor p a m b' := by
+  have base : premiumBase p a m b = premiumBase p a m b' := by
+    rw [premiumBase_of_participates hp, premiumBase_of_participates hp']
+    grind
+  simp only [premiumFor, base]
+
+/-- **Pojistne je neklesajici v danovem zakladu**, a to i pres hranici ucasti pri vedlejsi cinnosti. -/
+theorem premiumFor_mono (p : Params) (a : Activity) (m : Nat) {b b' : Rat} (h : b ≤ b') :
+    premiumFor p a m b ≤ premiumFor p a m b' := by
+  cases hb : participates p a m b with
+  | false =>
+    rw [premiumFor_of_not_participates hb]
+    exact premiumFor_nonneg p a m b'
+  | true =>
+    have hb' := participates_mono p a m h hb
+    apply ceil_mono
+    simp only [premiumBase_of_participates hb, premiumBase_of_participates hb', assessmentBase, percent,
+      ratePct, baseSharePct]
+    grind
+
+/-- Pri hlavni cinnosti dalsi zapocteny mesic pojistne nesnizi. -/
+theorem premiumFor_mono_months (p : Params) {m m' : Nat} (h : m ≤ m') (b : Rat) :
+    premiumFor p .main m b ≤ premiumFor p .main m' b := by
+  have months : (minimumBase p .main m : Rat) ≤ minimumBase p .main m' :=
+    Rat.intCast_le_intCast.mpr (minimumBase_mono p .main h)
+  apply ceil_mono
+  simp only [premiumBase_of_participates (participates_main p _ b), percent, ratePct]
+  grind
+
+/-- U ucastnika neprekroci prirustek pojistneho 29,2 % z 55 % prirustku danoveho zakladu,
+zaokrouhleno na cele koruny nahoru. -/
+theorem premiumFor_marginal {p : Params} {a : Activity} {m : Nat} {b b' : Rat} (h : b ≤ b')
+    (hp : participates p a m b = true) :
+    premiumFor p a m b' - premiumFor p a m b ≤ (percent ratePct (assessmentBase (b' - b))).ceil := by
+  have hp' := participates_mono p a m h hp
+  have upper := @Rat.le_ceil (percent ratePct (premiumBase p a m b))
+  have step := @Rat.le_ceil (percent ratePct (assessmentBase (b' - b)))
+  have bound : premiumFor p a m b' ≤ premiumFor p a m b + (percent ratePct (assessmentBase (b' - b))).ceil := by
+    apply Rat.ceil_le_iff.mpr
+    rw [Rat.intCast_add]
+    simp only [premiumFor, premiumBase_of_participates hp, premiumBase_of_participates hp', assessmentBase,
+      percent, ratePct, baseSharePct] at *
+    grind
+  omega
+
+/-- Kazdych dalsich 1 000 Kc dilciho zakladu § 7 zvysi ucastnikovi pojistne nejvyse o 161 Kc
+(16,06 %). -/
+theorem premium_per_thousand {p : Params} {a : Activity} {m : Nat} {b b' : Rat} (h : b ≤ b')
+    (h' : b' ≤ b + 1000) (hp : participates p a m b = true) :
+    premiumFor p a m b' - premiumFor p a m b ≤ 161 := by
+  have step := premiumFor_marginal h hp
+  have cap : (percent ratePct (assessmentBase (b' - b))).ceil ≤ 161 := by
+    apply Rat.ceil_le_iff.mpr
+    simp only [assessmentBase, percent, ratePct, baseSharePct]
+    grind
+  omega
+
+/-- Zpusob vydaju, ktery da nizsi dilci zaklad § 7, neda vyssi pojistne. -/
+theorem premium_flat_le_actual (p : Params) (a : Activity) (m : Nat) (s : SelfEmployed)
+    (h : s.actualExpenses ≤ s.flatExpenses) :
+    premium p a m { selfEmployed := { s with mode := .flat } } ≤
+    premium p a m { selfEmployed := { s with mode := .actual } } :=
+  premiumFor_mono p a m ((partial7_flat_le_actual_iff s).mpr h)
+
+/-! ## Rok 2026: ucast pri vedlejsi cinnosti -/
+
+/-- Rozhodna castka pro rok 2026: 2,4 × 46 278 Kc × 1,0581 = 117 520,20 Kc, po zaokrouhleni na
+cele Kc nahoru 117 521 Kc. Jeji dvanactina cini po zaokrouhleni 9 794 Kc. Obe castky se shoduji
+s udaji, ktere pro rok 2026 zverejnila CSSZ. -/
+theorem decisiveAmount2026 : annualDecisiveAmount p2026 = 117521 ∧ decisiveTwelfth p2026 = 9794 := by
+  decide +kernel
+
+/-- Rozhodna castka v roce 2026 podle poctu mesicu vedlejsi cinnosti, od zadneho po vsech dvanact.
+Dvanact zaokrouhlenych dvanactin da o 7 Kc vic nez cela castka. -/
+theorem decisiveAmount_by_months_2026 :
+    (List.range 13).map (decisiveAmount p2026) =
+      [-7, 9787, 19581, 29375, 39169, 48963, 58757, 68551, 78345, 88139, 97933, 107727, 117521] := by
+  decide +kernel
+
+/-- **Presna hranice povinne ucasti pri celorocni vedlejsi cinnosti v roce 2026.** Bez prihlasky
+vznika ucast na duchodovem pojisteni prave od dilciho zakladu § 7 ve vysi 117 521 Kc. -/
+theorem secondary_participation_iff_2026 (b : Rat) :
+    participates p2026 .secondary 12 b = true ↔ 117521 ≤ b := by
+  have amount : decisiveAmount p2026 12 = 117521 := by decide +kernel
+  rw [participates_secondary_iff, amount]
+  rfl
+
+/-- Pri dilcim zakladu 117 520 Kc ucast nevznika, pri 117 521 Kc uz ano. -/
+theorem secondary_participation_threshold_2026 :
+    participates p2026 .secondary 12 117520 = false ∧ participates p2026 .secondary 12 117521 = true := by
+  decide +kernel
+
+/-- **Skok na hranici ucasti.** Pod rozhodnou castkou se pri celorocni vedlejsi cinnosti neplati nic.
+Od ni se plati aspon 18 877 Kc, tedy pojistne z minimalniho vymerovaciho zakladu 64 644 Kc. -/
+theorem secondary_participation_cliff_2026 :
+    (∀ b : Rat, b < 117521 → premiumFor p2026 .secondary 12 b = 0) ∧
+    (∀ b : Rat, 117521 ≤ b → 18877 ≤ premiumFor p2026 .secondary 12 b) ∧
+    premiumFor p2026 .secondary 12 117521 = 18877 := by
+  have top : premiumFor p2026 .secondary 12 117521 = 18877 := by decide +kernel
+  refine ⟨fun b h => ?_, fun b h => ?_, top⟩
+  · apply premiumFor_of_not_participates
+    cases hp : participates p2026 .secondary 12 b with
+    | false => rfl
+    | true =>
+      have := (secondary_participation_iff_2026 b).mp hp
+      grind
+  · have := premiumFor_mono p2026 .secondary 12 h
+    omega
+
+/-- Hranice ucasti je citliva na zaokrouhleni dilciho zakladu (doc/otazky.md, otazka 9). Zivnost
+s prijmy 293 801 Kc a pausalem 60 % ma presny dilci zaklad 117 520,40 Kc, ucast nevznika a neplati
+se nic. S vydaji zaokrouhlenymi na cele Kc dolu by zaklad cinil 117 521 Kc a pojistne 18 877 Kc. -/
+theorem fractional_base_below_threshold_2026 :
+    partial7 { selfEmployed := { trade := 293801 } } = 117520.4 ∧
+    premium p2026 .secondary 12 { selfEmployed := { trade := 293801 } } = 0 ∧
+    premiumFor p2026 .secondary 12 117521 = 18877 := by
+  decide +kernel
+
+/-- Bez jedineho zapocteneho mesice vyjde rozhodna castka za rok 2026 zaporna, -7 Kc. Na pojistne to
+vliv nema: minimalni vymerovaci zaklad je nulovy a pojistne se rovna pojistnemu pri hlavni cinnosti
+bez zapocteneho mesice, tedy 29,2 % z 55 % kladneho danoveho zakladu. -/
+theorem secondary_without_months_2026 (b : Rat) :
+    premiumFor p2026 .secondary 0 b = premiumFor p2026 .main 0 b := by
+  cases hp : participates p2026 .secondary 0 b with
+  | true =>
+    simp only [premiumFor, premiumBase_of_participates hp,
+      premiumBase_of_participates (participates_main p2026 0 b), minimumBase_zero]
+  | false =>
+    have amount : decisiveAmount p2026 0 = -7 := by decide +kernel
+    have maximum : maximumBase p2026 = 2350416 := by decide +kernel
+    have below : ¬ ((decisiveAmount p2026 0 : Rat) ≤ b) := fun h => by
+      have := (participates_secondary_iff p2026 0 b).mpr h
+      simp [hp] at this
+    have base : premiumBase p2026 .main 0 b = 0 := by
+      rw [premiumBase_of_participates (participates_main p2026 0 b)]
+      simp only [amount, minimumBase_zero, maximum, assessmentBase, percent, baseSharePct] at *
+      grind
+    rw [premiumFor_of_not_participates hp]
+    simp only [premiumFor, base]
+    decide +kernel
+
+/-! ## Rok 2026: minimalni a maximalni pojistne -/
+
+/-- Nejnizsi mesicni vymerovaci zaklad pro rocni pojistne za rok 2026: pri hlavni cinnosti 35 %
+z 48 967 Kc, tedy 17 139 Kc, pri vedlejsi 11 %, tedy 5 387 Kc. Obe castky zverejnila CSSZ, prvni
+jako zaklad pro zalohy od cervence 2026. -/
+theorem monthlyMinimumBase2026 :
+    monthlyMinimumBase p2026 .main = 17139 ∧ monthlyMinimumBase p2026 .secondary = 5387 := by
+  decide +kernel
+
+/-- Minimalni vymerovaci zaklad za cely rok 2026: 205 668 Kc pri hlavni a 64 644 Kc pri vedlejsi
+cinnosti. Maximalni vymerovaci zaklad je 2 350 416 Kc, stejne ho uvadi CSSZ. -/
+theorem annualBases2026 :
+    minimumBase p2026 .main 12 = 205668 ∧ minimumBase p2026 .secondary 12 = 64644 ∧
+    maximumBase p2026 = 2350416 := by
+  decide +kernel
+
+/-- Pojistne z minima pri hlavni cinnosti v roce 2026 podle poctu mesicu, od zadneho po vsech
+dvanact. -/
+theorem minimum_premium_by_months_2026 :
+    (List.range 13).map (premiumFor p2026 .main · 0) =
+      [0, 5005, 10010, 15014, 20019, 25023, 30028, 35033, 40037, 45042, 50046, 55051, 60056] := by
+  decide +kernel
+
+/-- **Pojistne z minima za cely rok 2026 pri hlavni cinnosti cini 60 056 Kc** pro kazdy dilci
+zaklad § 7 do 373 941 Kc vcetne ztraty. -/
+theorem premium_full_year_minimum_2026 {b : Rat} (h : b ≤ 373941) : premiumFor p2026 .main 12 b = 60056 := by
+  have zero : premiumFor p2026 .main 12 0 = 60056 := by decide +kernel
+  have minimum : minimumBase p2026 .main 12 = 205668 := by decide +kernel
+  rw [← zero]
+  apply premiumFor_const_below_minimum (participates_main ..) (participates_main ..) <;>
+    simp only [minimum, assessmentBase, percent, baseSharePct] <;> grind
+
+/-- Rocni pojistne pri celorocni hlavni cinnosti v roce 2026 neklesne pod 60 056 Kc. -/
+theorem premium_lower_bound_2026 (b : Rat) : 60056 ≤ premiumFor p2026 .main 12 b := by
+  have minimum : (percent ratePct (minimumBase p2026 .main 12)).ceil = 60056 := by decide +kernel
+  have := premiumFor_ge_minimum (participates_main p2026 12 b) (by decide +kernel)
+  omega
+
+/-- Zaokrouhleni nahoru drzi pojistne 60 056 Kc jeste do dilciho zakladu 373 947 Kc. Prvni vyssi
+pojistne vychazi pri 373 948 Kc. -/
+theorem premium_first_increase_2026 :
+    (∀ b : Rat, b ≤ 373947 → premiumFor p2026 .main 12 b = 60056) ∧
+    premiumFor p2026 .main 12 373948 = 60057 := by
+  refine ⟨fun b h => ?_, by decide +kernel⟩
+  have top : premiumFor p2026 .main 12 373947 = 60056 := by decide +kernel
+  have upper := premiumFor_mono p2026 .main 12 h
+  have lower := premium_lower_bound_2026 b
+  omega
+
+/-- **Nejvyssi rocni pojistne v roce 2026 cini 686 322 Kc.** Zadny druh cinnosti, pocet mesicu ani
+danovy zaklad ho neprekroci a hlavni cinnost ho dosahne od dilciho zakladu 4 273 484 Kc. -/
+theorem premium_maximum_2026 :
+    (∀ (a : Activity) (m : Nat) (b : Rat), premiumFor p2026 a m b ≤ 686322) ∧
+    (∀ (m : Nat) (b : Rat), 4273484 ≤ b → premiumFor p2026 .main m b = 686322) := by
+  have cap : (percent ratePct (maximumBase p2026)).ceil = 686322 := by decide +kernel
+  have upper : ∀ (a : Activity) (m : Nat) (b : Rat), premiumFor p2026 a m b ≤ 686322 := fun a m b => by
+    have := premiumFor_le_maximum p2026 a m b
+    omega
+  refine ⟨upper, fun m b h => ?_⟩
+  have top : premiumFor p2026 .main m 4273484 = 686322 := by
+    have maximum : maximumBase p2026 = 2350416 := by decide +kernel
+    have base : premiumBase p2026 .main m 4273484 = 2350416 := by
+      have minimum : (minimumBase p2026 .main m : Rat) ≤ maximumBase p2026 := by
+        have months := minimumBase_mono p2026 .main (Nat.le_max_left m 12)
+        have capped := minimumBase_capped p2026 .main (Nat.le_max_right m 12)
+        have full : minimumBase p2026 .main 12 = 205668 := by decide +kernel
+        exact Rat.intCast_le_intCast.mpr (by omega)
+      rw [premiumBase_of_participates (participates_main ..)]
+      simp only [maximum, assessmentBase, percent, baseSharePct] at *
+      grind
+    simp only [premiumFor, base]
+    decide +kernel
+  have lower := premiumFor_mono p2026 .main m h
+  have := upper .main m b
+  omega
+
+/-! ## Synteticke varianty z `examples/varianty.json` -/
+
+/-- **Skutecne vydaje snizi duchodove pojistne zivnosti o 16 060 Kc.** S pausalem cini vymerovaci
+zaklad 330 000 Kc a pojistne 96 360 Kc, se skutecnymi vydaji 275 000 Kc a 80 300 Kc. Oba zaklady
+lezi nad minimem 205 668 Kc, rozdil 100 000 Kc dilciho zakladu se proto projevi cely. -/
+theorem flat_vs_actual_2026 :
+    (compute p2026 .main 12 tradeFlat).premiumBase = 330000 ∧ premium p2026 .main 12 tradeFlat = 96360 ∧
+    (compute p2026 .main 12 tradeActual).premiumBase = 275000 ∧ premium p2026 .main 12 tradeActual = 80300 := by
+  decide +kernel
+
+/-- Varianty z `examples/` s peneznim tokem 1 500 000 Kc prijmu a 1 000 000 Kc plateb. Po dani
+a po zdravotnim i duchodovem pojistnem zbude s pausalem 303 980 Kc a se skutecnymi vydaji
+335 876 Kc. Skutecne vydaje tak usetri 15 000 Kc na dani, 836 Kc na zdravotnim a 16 060 Kc na
+duchodovem pojistnem, celkem 31 896 Kc. -/
+theorem flat_vs_actual_cash_2026 :
+    cashAfterPremiums p2026 tradeFlat ⟨1500000, 1000000⟩
+      [ZdravotniPojistne.Osvc.premium p2026 12 tradeFlat, premium p2026 .main 12 tradeFlat] = 303980 ∧
+    cashAfterPremiums p2026 tradeActual ⟨1500000, 1000000⟩
+      [ZdravotniPojistne.Osvc.premium p2026 12 tradeActual, premium p2026 .main 12 tradeActual] = 335876 := by
+  decide +kernel
+
+end CzLaw.SocialniPojistne.Osvc

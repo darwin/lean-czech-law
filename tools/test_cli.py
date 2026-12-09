@@ -175,6 +175,85 @@ class CommandLineTests(unittest.TestCase):
                 result = self.calculate({"varianty": [{"pojistne": {"zdravotniMinimumMesicu": invalid}}]})
                 self.assert_error(result, 1, "$.varianty[0].pojistne.zdravotniMinimumMesicu")
 
+    def test_pension_premium(self):
+        business = {"zivnost": 1500000, "skutecneVydaje": 1000000}
+        insured = {"pojistne": {"duchodoveHlavniMesicu": 12}, "tok": {"prijato": 1500000, "zaplaceno": 1000000}}
+        result = self.calculate({"varianty": [
+            dict(insured, osvc=business), dict(insured, osvc=dict(business, vydaje="skutecne")),
+            {"osvc": dict(business, vydaje="skutecne", skutecneVydaje=1600000), "pojistne": {"duchodoveHlavniMesicu": 12}},
+            {"osvc": {"zivnost": 12000000, "vydaje": "skutecne", "skutecneVydaje": 0},
+             "pojistne": {"duchodoveHlavniMesicu": 6.0}},
+            {"zamestnani": 600000, "pojistne": {}}]})
+        header = result.stdout.splitlines()
+        self.assertIn("zakony c. 589/1992 Sb. a c. 155/1995 Sb.", header[1])
+        self.assertEqual(header[2], "")
+        rows = self.rows(result, 5)
+        self.assertEqual(rows["dilci zaklad § 7"], ["600 000", "500 000", "-100 000", "12 000 000", "0"])
+        self.assertEqual(rows["duchodove: druh cinnosti § 9"], ["hlavni"] * 4 + ["-"])
+        self.assertEqual(rows["duchodove: mesicu cinnosti § 5b"], ["12", "12", "12", "6", "-"])
+        self.assertEqual(rows["duchodove: rozhodna castka § 10"], ["-"] * 5)
+        self.assertEqual(rows["duchodove: ucast na pojisteni § 10"], ["ano"] * 4 + ["-"])
+        self.assertEqual(rows["duchodove: 55 % zakladu § 7"], ["330 000", "275 000", "-55 000", "6 600 000", "-"])
+        self.assertEqual(rows["duchodove: minimalni zaklad § 5b"], ["205 668"] * 3 + ["102 834", "-"])
+        self.assertEqual(rows["duchodove: vymerovaci zaklad § 5b"], ["330 000", "275 000", "205 668", "2 350 416", "-"])
+        self.assertEqual(rows["duchodove: pojistne OSVC § 7/1"], ["96 360", "80 300", "60 056", "686 322", "-"])
+        self.assertEqual(rows["penezni tok po rocni DPFO"], ["440 840", "455 840", "-", "-", "-"])
+        self.assertEqual(rows["penezni tok po DPFO a pojistnem"], ["344 480", "375 540", "-", "-", "-"])
+        self.assertFalse([label for label in rows if "zdravotni" in label])
+
+    def test_pension_participation_threshold(self):
+        def secondary(income, months, **fields):
+            return dict(fields, osvc={"zivnost": income, "vydaje": "skutecne", "skutecneVydaje": 0},
+                        pojistne={"duchodoveVedlejsiMesicu": months})
+
+        result = self.calculate({"varianty": [
+            secondary(117520, 12, tok={"prijato": 117520, "zaplaceno": 0}),
+            secondary(117521, 12, tok={"prijato": 117521, "zaplaceno": 0}),
+            secondary(58756, 6), secondary(58757, 6), secondary(500000, 12), secondary(100000, 0)]})
+        rows = self.rows(result, 6)
+        self.assertEqual(rows["duchodove: druh cinnosti § 9"], ["vedlejsi"] * 6)
+        self.assertEqual(rows["duchodove: mesicu cinnosti § 5b"], ["12", "12", "6", "6", "12", "0"])
+        self.assertEqual(rows["duchodove: rozhodna castka § 10"], ["117 521"] * 2 + ["58 757"] * 2 + ["117 521", "-7"])
+        self.assertEqual(rows["duchodove: ucast na pojisteni § 10"], ["ne", "ano", "ne", "ano", "ano", "ano"])
+        self.assertEqual(rows["duchodove: 55 % zakladu § 7"],
+                         ["64 636", "64 636,55", "32 315,8", "32 316,35", "275 000", "55 000"])
+        self.assertEqual(rows["duchodove: minimalni zaklad § 5b"], ["-", "64 644", "-", "32 322", "64 644", "0"])
+        self.assertEqual(rows["duchodove: vymerovaci zaklad § 5b"], ["0", "64 644", "0", "32 322", "275 000", "55 000"])
+        self.assertEqual(rows["duchodove: pojistne OSVC § 7/1"], ["0", "18 877", "0", "9 439", "80 300", "16 060"])
+        self.assertEqual(rows["penezni tok po DPFO a pojistnem"], ["117 520", "98 644", "-", "-", "-", "-"])
+
+    def test_both_premiums(self):
+        business = {"zivnost": 1500000, "vydaje": "skutecne", "skutecneVydaje": 1000000}
+        flow = {"prijato": 1500000, "zaplaceno": 1000000}
+        result = self.calculate({"varianty": [
+            {"osvc": business, "tok": flow, "pojistne": {"zdravotniMinimumMesicu": 12, "duchodoveHlavniMesicu": 12}},
+            {"osvc": business, "tok": flow, "pojistne": {"zdravotniMinimumMesicu": 12}},
+            {"osvc": business, "tok": flow, "pojistne": {"duchodoveVedlejsiMesicu": 12}},
+            {"osvc": business, "tok": flow},
+            {"osvc": business, "pojistne": {"zdravotniMinimumMesicu": 12, "duchodoveHlavniMesicu": 12}}]})
+        header = result.stdout.splitlines()
+        self.assertIn("zakon c. 592/1992 Sb.", header[1])
+        self.assertIn("zakony c. 589/1992 Sb. a c. 155/1995 Sb.", header[2])
+        self.assertEqual(header[3], "")
+        rows = self.rows(result, 5)
+        self.assertEqual(rows["zdravotni: pojistne OSVC § 2"], ["39 664", "39 664", "-", "-", "39 664"])
+        self.assertEqual(rows["duchodove: pojistne OSVC § 7/1"], ["80 300", "-", "80 300", "-", "80 300"])
+        self.assertEqual(rows["penezni tok po rocni DPFO"], ["455 840"] * 4 + ["-"])
+        self.assertEqual(rows["penezni tok po DPFO a pojistnem"], ["335 876", "416 176", "375 540", "-", "-"])
+
+    def test_pension_premium_only_on_request(self):
+        result = self.calculate({"varianty": [{"osvc": {"zivnost": 1500000}, "pojistne": {"zdravotniMinimumMesicu": 12}}]})
+        self.assertEqual(result.stdout.splitlines()[2], "")
+        self.assertFalse([label for label in self.rows(result, 1) if "duchodove" in label])
+        for key in ("duchodoveHlavniMesicu", "duchodoveVedlejsiMesicu"):
+            for invalid in (13, 12.5, -1, "12", True, None):
+                with self.subTest(key=key, invalid=invalid):
+                    result = self.calculate({"varianty": [{"pojistne": {key: invalid}}]})
+                    self.assert_error(result, 1, f"$.varianty[0].pojistne.{key}")
+        mixed = {"pojistne": {"duchodoveHlavniMesicu": 6, "duchodoveVedlejsiMesicu": 6}}
+        self.assert_error(self.calculate({"varianty": [mixed]}), 1,
+                          "$.varianty[0].pojistne: duchodoveHlavniMesicu a duchodoveVedlejsiMesicu nelze uvest soucasne")
+
     def test_official_forms(self):
         paths = sorted((EXAMPLES / "formulare").glob("*.json"))
         self.assertTrue(paths)

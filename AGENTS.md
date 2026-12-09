@@ -1,15 +1,16 @@
 # AGENTS.md — lean-czech-law
 
-České právo jako formální model v Lean 4, zatím daň z příjmů fyzických osob (zákon č. 586/1992 Sb.) a zdravotní
-pojistné OSVČ (zákon č. 592/1992 Sb.): výpočet jako spustitelná funkce, vlastnosti zákona jako věty ověřené jádrem
-Leanu a doslovné citace ustanovení strojově kontrolované proti otevřeným datům e-Sbírky. Co projekt umí a kde jsou
-hranice, drží [README.md](README.md).
+České právo jako formální model v Lean 4, zatím daň z příjmů fyzických osob (zákon č. 586/1992 Sb.), zdravotní
+pojistné OSVČ (zákon č. 592/1992 Sb.) a důchodové pojistné OSVČ (zákon č. 589/1992 Sb.): výpočet jako spustitelná
+funkce, vlastnosti zákona jako věty ověřené jádrem Leanu a doslovné citace ustanovení strojově kontrolované proti
+otevřeným datům e-Sbírky. Co projekt umí a kde jsou hranice, drží [README.md](README.md).
 
 ## Pravidla
 
 - **Struktura `CzLaw/<předpis>/<téma>/`.** Kořen `CzLaw` je české právo, pod ním předpis podle zažité
   zkratky nebo krátkého názvu (`Zdp` = 586/1992 Sb., `DanovyRad` = 280/2009 Sb., `ZdravotniPojistne` =
-  592/1992 Sb.) a pod ním téma (`Zdp/Dpfo`, `ZdravotniPojistne/Osvc`). Jmenný prostor
+  592/1992 Sb., `SocialniPojistne` = 589/1992 Sb.) a pod ním téma (`Zdp/Dpfo`, `ZdravotniPojistne/Osvc`,
+  `SocialniPojistne/Osvc`). Jmenný prostor
   kopíruje cestu (`CzLaw.Zdp.Dpfo`); společné věci (peníze, citace) leží přímo v `CzLaw/`. Názvy modulů
   UpperCamelCase podle konvence Leanu.
 - **Každé ustanovení v modelu nese citaci.** Definice má v doc-komentáři odkaz na paragraf (`§ 16 odst. 1`)
@@ -19,8 +20,10 @@ hranice, drží [README.md](README.md).
   ze vstupu, a `.excluded` ustanovení, které model nepoužije. Počítající deklarace `law_rule` potřebuje aspoň
   jednu citaci `.rule`. Konstrukce modelu bez opory v předpisu atribut `law_rule` nenese.
 - **Částka ze zákona je pojmenovaná konstanta `law_rule`**, ne číslo uvnitř pravidla. Kontrola hledá její
-  hodnotu v citaci jako částku v Kč, procento nebo násobek. Hodnotu odvozenou výpočtem (průměrná mzda) definuj
+  hodnotu v citaci jako částku v Kč, procento, násobek nebo díl (dvanáctinu). Hodnotu odvozenou výpočtem (průměrná mzda) definuj
   z takových konstant bez vlastního čísla.
+- **Ustanovení změněné během období cituj v každé podobě**, která v období platila, a doplň přechodné
+  ustanovení, které mezi nimi rozhoduje (vzor: § 14 odst. 5 v `CzLaw/SocialniPojistne/Osvc/Quotes.lean`).
 - **Interpretace a zjednodušení se nepřikrývají.** Kde model zákon zužuje nebo vykládá, stojí to v komentáři
   jako `-- MODEL:` a v README v sekci Hranice modelu. Otevřené výkladové otázky patří do `doc/otazky.md`.
 - **Parametry roku** (průměrná mzda, minimální mzda) mají vlastní citaci prováděcího předpisu.
@@ -56,6 +59,7 @@ Scope je oblast repa, ne typ změny.
   | `dpfo` | model DPFO v `CzLaw/Zdp/Dpfo/` (pravidla, věty, skoky, citace) |
   | `danovy-rad` | témata v `CzLaw/DanovyRad/` |
   | `zdravotni-pojistne` | témata v `CzLaw/ZdravotniPojistne/` (pojistné OSVČ, věty, citace) |
+  | `socialni-pojistne` | témata v `CzLaw/SocialniPojistne/` (důchodové pojistné OSVČ, účast na pojištění, věty, citace) |
   | `czlaw` | společné moduly `CzLaw/Basic.lean`, `CzLaw/Quote.lean`, kořen `CzLaw.lean` |
   | `cli` | uživatelské rozhraní příkazu `dpfo`, vstup, diagnostika a výstup |
   | `tools` | skripty v `tools/` (nebo přímo název skriptu, např. `check-quotes`) |

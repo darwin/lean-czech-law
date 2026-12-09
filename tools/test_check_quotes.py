@@ -21,6 +21,10 @@ class StatedValuesTests(unittest.TestCase):
             ("činí 22\u00a0400\u00a0Kč", {22400}),
             ("Výše pojistného činí 13,5 % z vyměřovacího základu", {Fraction(27, 2)}),
             ("se rozumí dvanáctinásobek 50 % průměrné mzdy", {12, 50}),
+            ("je částka ve výši čtyřicetiosminásobku průměrné mzdy", {48}),
+            ("Rozhodná částka se sníží o jednu dvanáctinu za každý kalendářní měsíc", {12}),
+            ("rozhodná částka činí 2,4násobek částky", {Fraction(12, 5)}),
+            ("nejméně 50 % daňového základu před rokem 2024 a od roku 2024 55 % daňového základu", {50, 55}),
         ]
         for text, expected in cases:
             with self.subTest(text=text):

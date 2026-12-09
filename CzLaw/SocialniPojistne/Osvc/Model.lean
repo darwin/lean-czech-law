@@ -1,0 +1,155 @@
+import CzLaw.Zdp.Dpfo.Model
+
+/-!
+# CzLaw.SocialniPojistne.Osvc — duchodove pojistne OSVC (zakon c. 589/1992 Sb.)
+
+Rocni pojistne na duchodove pojisteni a prispevek na statni politiku zamestnanosti osoby
+samostatne vydelecne cinne. Ucast na pojisteni urcuje § 10 zakona c. 155/1995 Sb.: hlavni cinnost
+ji zaklada vzdy, vedlejsi az od rozhodne castky. Vymerovacim zakladem je 55 % dilciho zakladu § 7
+z modelu DPFO, nejmene minimalni a nejvyse maximalni vymerovaci zaklad.
+
+Zakon c. 90/2026 Sb. snizil od 1. 7. 2026 nejnizsi mesicni vymerovaci zaklad pri hlavni cinnosti
+ze 40 % na 35 % prumerne mzdy. Pro rocni pojistne za rok 2026 plati podle jeho prechodneho
+ustanoveni nizsi zaklad ve vsech mesicich.
+-/
+
+namespace CzLaw.SocialniPojistne.Osvc
+
+open CzLaw.Zdp.Dpfo (Params Taxpayer partial7)
+
+/-! ## Castky ze zakona -/
+
+/-- § 7 odst. 1 pism. e) bod 1: 29,2 % z vymerovaciho zakladu, z toho 28 % na duchodove pojisteni
+a 1,2 % na statni politiku zamestnanosti. -/
+def ratePct : Rat := 29.2
+
+/-- § 5b odst. 1: vymerovaci zaklad cini od roku 2024 nejmene 55 % danoveho zakladu. -/
+def baseSharePct : Nat := 55
+
+/-- § 14 odst. 5 veta prvni ve zneni od 1. 7. 2026: nejnizsi mesicni vymerovaci zaklad pri hlavni
+cinnosti je 35 % prumerne mzdy. -/
+def mainMinimumPct : Nat := 35
+
+/-- § 14 odst. 5 veta treti: pri vedlejsi cinnosti 11 % prumerne mzdy. -/
+def secondaryMinimumPct : Nat := 11
+
+/-- § 15a odst. 5: maximalni vymerovaci zaklad je 48nasobek prumerne mzdy. -/
+def maximumMultiple : Nat := 48
+
+/-- § 10 odst. 2 zakona c. 155/1995 Sb.: rozhodna castka je 2,4nasobek soucinu vseobecneho
+vymerovaciho zakladu a prepocitaciho koeficientu. -/
+def decisiveMultiple : Rat := 2.4
+
+/-- § 10 odst. 3 zakona c. 155/1995 Sb.: rozhodna castka se snizuje po dvanactinach. -/
+def decisiveParts : Nat := 12
+
+/-! ## Druh cinnosti a ucast na pojisteni -/
+
+/-- § 9 odst. 6 zakona c. 155/1995 Sb.: hlavni, nebo vedlejsi samostatna vydelecna cinnost. -/
+-- MODEL: druh cinnosti prebira model ze vstupu a po cely rok je stejny. Rok, ve kterem OSVC
+-- vykonavala hlavni i vedlejsi cinnost (§ 5b odst. 1 veta druha a odst. 2 pism. c), nepocitame.
+inductive Activity where
+  | main
+  | secondary
+  deriving Repr, DecidableEq
+
+/-- § 10 odst. 2 zakona c. 155/1995 Sb.: rozhodna castka za cely rok vedlejsi cinnosti,
+zaokrouhlena na cele Kc nahoru. Na rozdil od prumerne mzdy se soucin predem nezaokrouhluje. -/
+def annualDecisiveAmount (p : Params) : Int :=
+  (decisiveMultiple * (p.assessmentBase * p.conversionCoefficient)).ceil
+
+/-- § 10 odst. 3 zakona c. 155/1995 Sb.: dvanactina rozhodne castky, zaokrouhlena na cele Kc
+nahoru. -/
+def decisiveTwelfth (p : Params) : Int := ((annualDecisiveAmount p : Rat) / decisiveParts).ceil
+
+/-- § 10 odst. 3 zakona c. 155/1995 Sb.: rozhodna castka snizena o dvanactinu za kazdy kalendarni
+mesic, ktery se do vedlejsi cinnosti nepocita. Dvanact zaokrouhlenych dvanactin muze celou castku
+prevysit, bez jedineho zapocteneho mesice pak vyjde rozhodna castka zaporna. -/
+-- MODEL: pocet mesicu prebira model ze vstupu. Mesic se pocita, pokud v nem cinnost trvala aspon
+-- po cast mesice a OSVC nemela po cely mesic narok na nemocenske, penezitou pomoc v materstvi nebo
+-- dlouhodobe osetrovne z pojisteni OSVC. Stejny pocet urcuje minimalni vymerovaci zaklad, i kdyz
+-- § 10 odst. 3 pocita k naroku na nemocenske take prvnich 14 dnu docasne pracovni neschopnosti.
+def decisiveAmount (p : Params) (months : Nat) : Int :=
+  annualDecisiveAmount p - (decisiveParts - min months decisiveParts : Nat) * decisiveTwelfth p
+
+/-- § 10 odst. 1 az 3 zakona c. 155/1995 Sb.: ucast na duchodovem pojisteni v kalendarnim roce.
+Hlavni cinnost ji zaklada vzdy, vedlejsi jen kdyz danovy zaklad dosahne aspon rozhodne castky. -/
+-- MODEL: bez prihlasky k ucasti podle § 10 odst. 4 a mimo pausalni rezim (§ 10 odst. 7).
+def participates (p : Params) (a : Activity) (months : Nat) (taxBase : Rat) : Bool :=
+  match a with
+  | .main => true
+  | .secondary => decide ((decisiveAmount p months : Rat) ≤ taxBase)
+
+/-! ## Vymerovaci zaklad -/
+
+/-- § 14 odst. 5 a 13: nejnizsi mesicni vymerovaci zaklad, zaokrouhleny na cele Kc nahoru. -/
+-- MODEL: bez nizsiho zakladu 25 % prumerne mzdy pro zacinajici OSVC (§ 14 odst. 5 veta druha).
+def monthlyMinimumBase (p : Params) : Activity → Int
+  | .main => (percent mainMinimumPct p.averageWage).ceil
+  | .secondary => (percent secondaryMinimumPct p.averageWage).ceil
+
+/-- § 5b odst. 2 pism. a) a b): minimalni vymerovaci zaklad je soucin nejnizsiho mesicniho
+vymerovaciho zakladu a poctu mesicu cinnosti. Cl. II bod 5 zakona c. 90/2026 Sb.: za rok 2026 se
+pri hlavni cinnosti pouzije ve vsech mesicich zaklad podle zneni od 1. 7. 2026. -/
+def minimumBase (p : Params) (a : Activity) (months : Nat) : Int :=
+  (min months 12 : Nat) * monthlyMinimumBase p a
+
+/-- § 15a odst. 5: maximalni vymerovaci zaklad OSVC. -/
+def maximumBase (p : Params) : Int := maximumMultiple * p.averageWage
+
+/-- § 5b odst. 1: nejmene 55 % danoveho zakladu. -/
+def assessmentBase (taxBase : Rat) : Rat := percent baseSharePct taxBase
+
+/-- § 5b odst. 1 a 2, § 15a odst. 5: vymerovaci zaklad, ze ktereho se plati pojistne. Bez ucasti
+na pojisteni je nulovy. -/
+-- MODEL: OSVC si neurci vyssi vymerovaci zaklad, nez zakon vyzaduje.
+-- MODEL: bez soubehu se zamestnanim, ktery maximalni vymerovaci zaklad snizuje (§ 15a odst. 6).
+def premiumBase (p : Params) (a : Activity) (months : Nat) (taxBase : Rat) : Rat :=
+  if participates p a months taxBase then
+    min (max (assessmentBase taxBase) (minimumBase p a months)) (maximumBase p)
+  else 0
+
+/-! ## Pojistne -/
+
+/-- § 4, § 7 odst. 1 pism. e) bod 1 a odst. 3: pojistne za kalendarni rok z daneho danoveho
+zakladu, zaokrouhlene na cele Kc nahoru. -/
+-- MODEL: bez slevy pro OSVC se starobnim duchodem (§ 14bb) a bez nemocenskeho pojisteni OSVC.
+def premiumFor (p : Params) (a : Activity) (months : Nat) (taxBase : Rat) : Int :=
+  (percent ratePct (premiumBase p a months taxBase)).ceil
+
+/-- § 5b odst. 1 a § 6 odst. 2: pojistne za kalendarni rok. Danovym zakladem je dilci zaklad dane
+z prijmu ze samostatne cinnosti. -/
+-- MODEL: mimo pausalni rezim, v nemz se vymerovaci zaklad urcuje podle § 5b odst. 3.
+-- MODEL: dilci zaklad § 7 prebirame presny, priznani ho uvadi v celych Kc (otazka 9).
+-- MODEL: pojistne se priradi roku, za ktery se plati. Zalohy a doplatek model nerozlisuje.
+def premium (p : Params) (a : Activity) (months : Nat) (t : Taxpayer) : Int :=
+  premiumFor p a months (partial7 t)
+
+/-- Mezivysledky pro vypis: rozhodna castka (jen u vedlejsi cinnosti), ucast na pojisteni,
+55 % danoveho zakladu, minimalni a vysledny vymerovaci zaklad a pojistne. -/
+structure Result where
+  decisiveAmount : Option Int
+  participates : Bool
+  assessmentBase : Rat
+  minimumBase : Int
+  premiumBase : Rat
+  premium : Int
+  deriving Repr
+
+def compute (p : Params) (a : Activity) (months : Nat) (t : Taxpayer) : Result :=
+  { decisiveAmount := match a with
+      | .main => none
+      | .secondary => some (decisiveAmount p months)
+    participates := participates p a months (partial7 t)
+    assessmentBase := assessmentBase (partial7 t)
+    minimumBase := minimumBase p a months
+    premiumBase := premiumBase p a months (partial7 t)
+    premium := premium p a months t }
+
+-- `Activity` je udaj ze vstupu, `Result` a `compute` jen skladaji vysledky, proto bez `law_rule`.
+attribute [law_rule]
+  ratePct baseSharePct mainMinimumPct secondaryMinimumPct maximumMultiple decisiveMultiple
+  decisiveParts annualDecisiveAmount decisiveTwelfth decisiveAmount participates
+  monthlyMinimumBase minimumBase maximumBase assessmentBase premiumBase premiumFor premium
+
+end CzLaw.SocialniPojistne.Osvc
