@@ -56,10 +56,11 @@ private theorem below_break_even {p : Int} (lo : 100000 < p) (hi : p < 108820) :
     simp only [pos, Bool.false_eq_true, ite_false]
     omega
   have h7 : partial7 t = 0 := by change partial7 {} = 0; decide +kernel
+  have h8 : partial8 t = 0 := rfl
   have h9 : partial9 t = 0 := by change partial9 {} = 0; decide +kernel
   have bp : taxBase t = ((550000 + p : Int) : Rat) := by
-    rw [taxBase, h7, h9, gain]
-    change (600000 : Rat) + max (0 + 0 + ((p - 50000 : Int) : Rat)) 0 = _
+    rw [taxBase, h7, h8, h9, gain]
+    change (600000 : Rat) + max (0 + 0 + 0 + ((p - 50000 : Int) : Rat)) 0 = _
     have hp : (100000 : Rat) < (p : Rat) := Rat.intCast_lt_intCast.mpr lo
     simp only [Rat.intCast_add, Rat.intCast_sub]
     grind
@@ -75,7 +76,7 @@ private theorem below_break_even {p : Int} (lo : 100000 < p) (hi : p < 108820) :
     omega
   have rate := tax16_exact_hundreds p2026 ((550000 + p) / 100) (by rw [rateThreshold2026]; omega)
   have gross : 50000 < taxableIncome t := by
-    change 50000 < 600000 + 0 + (0 + (0 + (if t.other.securities.withinLimit securitiesExemptLimit then 0 else p)) + 0 + 0)
+    change 50000 < 600000 + 0 + (0 + 0 + (0 + (if t.other.securities.withinLimit securitiesExemptLimit then 0 else p)) + 0 + 0)
     rw [limit]
     simp
     omega

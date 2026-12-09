@@ -71,6 +71,24 @@ def expMode (o : InputObj) (key : String) : Except String ExpenseMode :=
 def optionalAmount (o : InputObj) (key : String) : Except String (Option Int) :=
   if (o.fields.get? key).isSome then some <$> num o key else pure none
 
+def requiredAmount (o : InputObj) (key : String) : Except String Int := do
+  let some amount ← optionalAmount o key | throw s!"{o.path}.{key} je povinne"
+  return amount
+
+/-- § 8 odst. 2, 5 a 6: souvisejici uhrady se prirazuji k jednotlivym prijmum. -/
+def parseCapital (j : InputObj) : Except String Capital := do
+  let c ← j.object "kapital" ["ostatni", "urokyPodnikatelskehoUctu", "zapujcky", "splaceni", "zahranicniPlneni"]
+  let payments (key received cost : String) : Except String (List CapitalPayment) := do
+    let .arr a := c.field key (.arr #[]) | throw s!"{c.path}.{key} musi byt seznam"
+    a.toList.zipIdx.mapM fun (v, i) => do
+      let item ← inputObj s!"{c.path}.{key}[{i}]" v [received, cost]
+      return { received := ← requiredAmount item received, deduction := ← requiredAmount item cost }
+  return {
+    other := ← num c "ostatni", businessInterest := ← num c "urokyPodnikatelskehoUctu"
+    loans := ← payments "zapujcky" "uroky" "zaplaceneUroky"
+    redemptions := ← payments "splaceni" "vyplaceno" "nabyvaciCena"
+    benefits := ← payments "zahranicniPlneni" "vyplaceno" "snizeni" }
+
 /-- Zpusob vydaju a jejich skutecna vyse. Pri volbe `skutecne` je castka povinna, aby jeji
 opomenuti neznamenalo nulove vydaje. -/
 def expenses (o : InputObj) : Except String (ExpenseMode × Int) := do
@@ -162,6 +180,7 @@ def parseTaxpayer (j : InputObj) : Except String Taxpayer := do
   pure {
     withheld := ← flag j "vybranoSrazkou"
     employment := (← num j "zamestnani")
+    capital := ← parseCapital j
     selfEmployed := {
       craft := (← num o "remeslo")
       trade := (← num o "zivnost")
@@ -293,6 +312,7 @@ def Variant.flatResult (v : Variant) : Option Zdp.PausalniRezim.Result :=
 def rows : List (String × (Result → Rat)) := [
   ("dilci zaklad § 6", fun r => r.partial6),
   ("dilci zaklad § 7", fun r => r.partial7),
+  ("dilci zaklad § 8", fun r => r.partial8),
   ("dilci zaklad § 9", fun r => r.partial9),
   ("dilci zaklad § 10", fun r => r.partial10),
   ("nevyuzita letosni ztrata", fun r => r.unusedLoss),
@@ -415,7 +435,7 @@ def parseVariants (value : Json) : Except String (List Variant) := do
   let some (.arr vs) := root.fields.get? "varianty" | throw "$.varianty musi byt seznam"
   if vs.isEmpty then throw "$.varianty musi obsahovat alespon jednu variantu"
   vs.toList.zipIdx.mapM fun (value, i) => do
-    let j ← inputObj s!"$.varianty[{i}]" value ["nazev", "tok", "zamestnani", "vybranoSrazkou", "osvc", "najem", "ostatni", "odpocty", "osobni", "pojistne", "pausalniRezim"]
+    let j ← inputObj s!"$.varianty[{i}]" value ["nazev", "tok", "zamestnani", "vybranoSrazkou", "osvc", "kapital", "najem", "ostatni", "odpocty", "osobni", "pojistne", "pausalniRezim"]
     let .str name := j.field "nazev" (.str s!"varianta {i + 1}")
       | throw s!"{j.path}.nazev musi byt text"
     if name.trimAscii.isEmpty || name.toList.any (fun c =>

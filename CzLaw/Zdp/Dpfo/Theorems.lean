@@ -63,7 +63,7 @@ theorem childBenefit_nonneg (x : Personal) : 0 ≤ childBenefit x :=
     partial10 (employee e x) = 0 := rfl
 
 theorem employee_taxBase (e : Int) (x : Personal) : taxBase (employee e x) = (pos e : Rat) := by
-  rw [taxBase, employee_partial10]
+  rw [taxBase, employee_partial10, show partial8 (employee e x) = 0 by rfl]
   simp only [partial6, partial7, partial9, employee, empty_business_income, empty_business_expenses, empty_rent_expenses]
   grind
 

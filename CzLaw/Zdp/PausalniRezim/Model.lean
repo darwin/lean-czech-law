@@ -63,6 +63,11 @@ def taxAdvance : Band → Int
 
 /-! ## Rozhodne prijmy a pasma -/
 
+/-- § 2a odst. 7 pism. b): pro pasma se k samostatne cinnosti pricte urok z podnikatelskeho uctu.
+Urok nezvysuje prijmy, k nimz lze uplatnit vydaje ve vysi 60 % nebo 80 %. -/
+def activityForBands (t : Taxpayer) : SelfEmployed :=
+  { t.selfEmployed with other := t.selfEmployed.other + t.capital.businessInterest }
+
 /-- § 2a odst. 5: aspon 75 % prijmu ze samostatne cinnosti tvori dana cast prijmu. -/
 def mostly (s : SelfEmployed) (part : Int) : Bool :=
   decide (percent qualifyingSharePct s.income ≤ part)
@@ -71,8 +76,7 @@ def mostly (s : SelfEmployed) (part : Int) : Bool :=
 plati, tvori-li aspon 75 % prijmu prijmy s vydaji 80 % (§ 7 odst. 7 pism. a), pripadne s vydaji
 80 % nebo 60 % (pism. a) a b). -/
 -- MODEL: prijmy ze samostatne cinnosti jsou zdanitelne prijmy § 7 ze vstupu, bez prijmu osvobozenych
--- a srazkove zdanenych (§ 2a odst. 6). Uroky z uctu urceneho k podnikani (§ 2a odst. 7 pism. b)
--- model samostatne nepocita.
+-- a srazkove zdanenych (§ 2a odst. 6), doplnene o urok podle § 2a odst. 7 pism. b).
 def incomeLimit (s : SelfEmployed) : Band → Int
   | .first =>
     if mostly s s.craft then firstBandCraftLimit
@@ -93,11 +97,11 @@ def admissibleBands (s : SelfEmployed) : List Band := Band.all.filter (withinBan
 /-! ## Pausalni dan -/
 
 /-- § 7a odst. 1 pism. b): vedle rozhodnych prijmu ma poplatnik jen prijmy osvobozene, prijmy, ktere
-nejsou predmetem dane, prijmy zdanene srazkou a prijmy z najmu a ostatni prijmy do 50 000 Kc. -/
+nejsou predmetem dane, prijmy zdanene srazkou a zdanitelne prijmy § 8 az 10 do 50 000 Kc. -/
 -- MODEL: prijmy § 6 ve vstupu jsou prijmy zahrnovane do zakladu dane, ne prijmy zdanene srazkou
--- podle zvlastni sazby. Prijmy z kapitaloveho majetku (§ 8) jsou mimo model.
+-- podle zvlastni sazby. Urok z podnikatelskeho uctu uz patri mezi rozhodne prijmy pasma.
 def onlyMinorOtherIncome (t : Taxpayer) : Bool :=
-  decide (partial6 t = 0 ∧ otherTaxableIncome t ≤ otherIncomeLimit)
+  decide (partial6 t = 0 ∧ otherTaxableIncome t - t.capital.businessInterest ≤ otherIncomeLimit)
 
 /-- § 7a odst. 1 a 6: pasmo urcujici pausalni dan. Prednost ma pasmo z oznameni o jine vysi dane,
 pokud jeho limit poplatnik splnuje. Jinak se posoudi zvolene pasmo. -/
@@ -107,7 +111,7 @@ pokud jeho limit poplatnik splnuje. Jinak se posoudi zvolene pasmo. -/
 -- MODEL: vstupem je pasmo z vcasne podaneho oznameni (§ 38ldb odst. 1 az 3). Bez takoveho
 -- oznameni lze pouzit jen zvolene pasmo. Lhutu model sam nepocita.
 def flatTaxBand (t : Taxpayer) (chosen : Band) (notified : Option Band := none) : Option Band :=
-  if onlyMinorOtherIncome t then (notified.toList ++ [chosen]).find? (withinBand t.selfEmployed) else none
+  if onlyMinorOtherIncome t then (notified.toList ++ [chosen]).find? (withinBand (activityForBands t)) else none
 
 /-- § 7a odst. 6: pausalni dan je soucin poctu mesicu v pausalnim rezimu a zalohy na dan pasma. -/
 def flatTax (b : Band) (months : Nat) : Int := (min months 12 : Nat) * taxAdvance b
@@ -170,7 +174,7 @@ def compute (p : Params) (chosen : Band) (months : Nat) (t : Taxpayer) (notified
   let amounts := (flatTaxBand t chosen notified).map fun b =>
     { band := b, tax := flatTax b months, pension := SocialniPojistne.Osvc.flatPremium p b months,
       health := ZdravotniPojistne.Osvc.flatPremium p b months, total := annualAmount p b months }
-  { income := t.selfEmployed.income, admissible := admissibleBands t.selfEmployed,
+  { income := (activityForBands t).income, admissible := admissibleBands (activityForBands t),
     onlyMinorOtherIncome := onlyMinorOtherIncome t, monthlyAdvance := flatAdvance p chosen, advances,
     amounts, settlement := amounts.map fun a => settlement a.total advances }
 
@@ -187,7 +191,7 @@ def cash (flow : CashFlow) (a : Amounts) : Int := cashAfterTax flow a - a.pensio
 attribute [law_rule]
   firstBandLimit firstBandFlatRateLimit firstBandCraftLimit secondBandLimit secondBandFlatRateLimit
   thirdBandLimit qualifyingSharePct otherIncomeLimit firstBandTaxAdvance secondBandTaxAdvance
-  thirdBandTaxAdvance taxAdvance mostly incomeLimit withinBand
+  thirdBandTaxAdvance taxAdvance activityForBands mostly incomeLimit withinBand
   admissibleBands onlyMinorOtherIncome flatTaxBand flatTax annualAmount flatAdvance advancesTotal
   settlement
 

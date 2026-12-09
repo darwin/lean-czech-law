@@ -49,14 +49,14 @@ theorem craft_limits (s : SelfEmployed) (h : 0 ≤ s.trade) (c : mostly s s.craf
 
 /-- § 7a odst. 1 pism. a) bod 1: bez oznameni urcuje dan zvolene pasmo, jehoz limit poplatnik splnil. -/
 theorem flatTaxBand_chosen {t : Taxpayer} {b : Band} (h : onlyMinorOtherIncome t = true)
-    (w : withinBand t.selfEmployed b = true) : flatTaxBand t b = some b := by
+    (w : withinBand (activityForBands t) b = true) : flatTaxBand t b = some b := by
   simp [flatTaxBand, h, w]
 
 /-- § 7a odst. 1 pism. a) a odst. 6: dan muze urcit jen zvolene nebo oznamene pasmo, jehoz
 rozhodne prijmy poplatnik nepresahl. -/
 theorem flatTaxBand_spec {t : Taxpayer} {chosen b : Band} {notified : Option Band}
     (h : flatTaxBand t chosen notified = some b) :
-    (notified = some b ∨ b = chosen) ∧ withinBand t.selfEmployed b = true := by
+    (notified = some b ∨ b = chosen) ∧ withinBand (activityForBands t) b = true := by
   unfold flatTaxBand at h
   split at h
   · have mem := List.mem_of_find?_eq_some h
@@ -69,6 +69,19 @@ theorem flatTaxBand_employment {t : Taxpayer} (h : 0 < t.employment) (b : Band) 
     flatTaxBand t b notified = none := by
   have : partial6 t ≠ 0 := by simp only [partial6, pos]; omega
   simp [flatTaxBand, onlyMinorOtherIncome, this]
+
+/-- § 7a odst. 1 pism. b): financovani nesnizi hrube uroky pro limit ani pri nulovem zakladu § 8. -/
+theorem loan_interest_threshold :
+    let lender (i : Int) : Taxpayer := { capital := { loans := [⟨i, i⟩] } }
+    flatTaxBand (lender 50000) .first = some .first ∧
+      flatTaxBand (lender 50001) .first = none ∧ CzLaw.Zdp.Dpfo.partial8 (lender 50001) = 0 := by
+  decide +kernel
+
+/-- § 2a odst. 5 a 7: jedna koruna uroku na podnikatelskem uctu muze zmenit pasmo. -/
+theorem business_interest_band_boundary :
+    let t : Taxpayer := { selfEmployed := { trade := 1500000 }, capital := { businessInterest := 1 } }
+    onlyMinorOtherIncome t = true ∧ flatTaxBand t .first = none ∧ flatTaxBand t .second = some .second := by
+  decide +kernel
 
 /-- **Pausalni dan a pojistne nezavisi na vydajich.** Zpusob uplatneni vydaju ani jejich vyse
 vysledek pausalniho rezimu nemeni. -/

@@ -9,7 +9,7 @@ Model rocniho vypoctu podle casti prvni zakona c. 586/1992 Sb. (a casti treti pr
 slevy a zvyhodneni) pro danoveho rezidenta CR. Poradi vypoctu sleduje radky danoveho
 priznani:
 
-1. dilci zaklady dane § 6, § 7, § 9, § 10,
+1. dilci zaklady dane § 6 az § 10,
 2. zaklad dane § 5 (ztrata z § 7 a § 9 snizuje jen uhrn § 7 az § 10),
 3. nezdanitelne casti § 15, zaokrouhleni na sta Kc dolu § 16 odst. 2,
 4. dan § 16 (15 % / 23 %), zaokrouhleni nahoru na cele Kc,
@@ -41,6 +41,34 @@ structure SelfEmployed where
   /-- Skutecne vydaje, pokud `mode = .actual`. -/
   actualExpenses : Int := 0
   deriving Repr
+
+/-- Jedna zapujcka, splaceny cenny papir nebo zdanitelne zahranicni plneni podle § 8 odst. 2, 5 a 6. -/
+structure CapitalPayment where
+  received : Int
+  deduction : Int := 0
+  deriving Repr
+
+/-- § 8 odst. 1 az 6: prijmy v obecnem zakladu ceskeho rezidenta. -/
+structure Capital where
+  /-- § 8 odst. 4 a 5: ostatni zdanitelne vynosy bez vydaju. -/
+  other : Int := 0
+  /-- § 8 odst. 1 pism. g): uroky z uctu urceneho bankou k podnikani. -/
+  businessInterest : Int := 0
+  /-- § 8 odst. 5: prijaty urok z uveru nebo zapujcky a skutecne zaplaceny financujici urok. -/
+  loans : List CapitalPayment := []
+  /-- § 8 odst. 2: splaceni dluhopisu nebo vkladniho listu a jeho nabyvaci cena. -/
+  redemptions : List CapitalPayment := []
+  /-- § 8 odst. 4 a 6: zahranicni penzijni a pojistna plneni, vcetne odpovidajiciho snizeni. -/
+  benefits : List CapitalPayment := []
+  deriving Repr
+
+/-- § 8 odst. 2: prijmem ze splaceni kazdeho cenneho papiru je jen kladny rozdil. -/
+def Capital.redemptionIncome (c : Capital) : Int :=
+  (c.redemptions.map fun r => pos (r.received - r.deduction)).sum
+
+/-- § 38b a § 7a odst. 1 pism. b) bod 4: zdanitelne prijmy § 8 pred vydaji, vcetne uroku z uctu. -/
+def Capital.income (c : Capital) : Int :=
+  c.other + c.businessInterest + (c.loans.map (·.received)).sum + c.redemptionIncome + (c.benefits.map (·.received)).sum
 
 /-- Prijmy z najmu § 9. -/
 structure Rent where
@@ -138,7 +166,7 @@ structure Personal where
   deriving Repr
 
 /-- Rocni vstupy jednoho ceskeho danoveho rezidenta.
--- MODEL: pouze tuzemske prijmy mimo pausalni rezim (§ 2a a § 7a) a mimo ucast
+-- MODEL: tuzemske prijmy a zahranicni kapitalove prijmy v obecnem zakladu, mimo ucast
 spolecniku v. o. s. a komplementaru k. s. Vstupy jsou v celych Kc. -/
 structure Taxpayer where
   /-- § 6: prijmy ze zavisle cinnosti zahrnovane do zakladu dane. -/
@@ -146,6 +174,7 @@ structure Taxpayer where
   /-- § 38b: z techto prijmu byla skutecne vybrana dan nebo zaloha srazkou. -/
   withheld : Bool := false
   selfEmployed : SelfEmployed := {}
+  capital : Capital := {}
   rent : Rent := {}
   other : Other := {}
   deductions : Deductions := {}
@@ -183,6 +212,16 @@ def SelfEmployed.expenses (s : SelfEmployed) : Rat :=
 -- MODEL: skutecne vydaje jsou jiz danove uznatelne podle § 23 az 33.
 -- Upravy pri zmene zpusobu vydaju mezi roky (§ 23 odst. 8) patri mimo tento vypocet.
 def partial7 (t : Taxpayer) : Rat := t.selfEmployed.income - t.selfEmployed.expenses
+
+/-- § 8 odst. 2, 4 az 6: dilci zaklad z kapitaloveho majetku v obecnem zakladu dane. -/
+-- MODEL: vstup je po osvobozeni a bez konecne srazky (§ 8 odst. 3). Kazdou zapujcku zadavame
+-- zvlast s financujicim urokem, ktery k ni patri. U zahranicnich plneni cast prispevku nebo
+-- pojistneho prirazena k dane vyplate dle § 8 odst. 6 prichazi ze vstupu. Castky jsou v Kc,
+-- bez volby § 16a a bez vylouceni dvojiho zdaneni. Prirazeni mezi manzeli podle odst. 7 je vstupem.
+def partial8 (t : Taxpayer) : Int :=
+  let c := t.capital
+  let applied (r : CapitalPayment) := min r.received r.deduction
+  c.income - (c.loans.map applied).sum - (c.benefits.map applied).sum
 
 /-- § 9 odst. 3 a 4: skutecne nebo pausalni vydaje. -/
 -- MODEL: prijmy z najmu spolecneho jmeni zahrnuje jediny z manzelu (§ 9 odst. 2).
@@ -222,13 +261,12 @@ def partial10 (t : Taxpayer) : Int :=
 
 /-- § 5 odst. 2 a 3: zaklad dane je soucet dilcich zakladu; ztrata z § 7 a § 9
 snizuje jen uhrn dilcich zakladu § 7 az § 10, nikoli § 6.
--- MODEL: cely § 8 je mimo rozsah, vcetne uroku z poskytnutych uveru a zapujcek
-(§ 8 odst. 1 pism. g). Prenos ztraty mezi obdobimi podle § 34 nepocitame. -/
+-- MODEL: prenos ztraty mezi obdobimi podle § 34 nepocitame. -/
 def taxBase (t : Taxpayer) : Rat :=
-  partial6 t + max (partial7 t + partial9 t + partial10 t) 0
+  partial6 t + max (partial7 t + partial8 t + partial9 t + partial10 t) 0
 
 /-- § 5 odst. 3: letosni ztrata zbyvajici po zapocteni proti § 7 az 10. -/
-def unusedLoss (t : Taxpayer) : Rat := max (-(partial7 t + partial9 t + partial10 t)) 0
+def unusedLoss (t : Taxpayer) : Rat := max (-(partial7 t + partial8 t + partial9 t + partial10 t)) 0
 
 /-! ## Nezdanitelne casti zakladu dane § 15 -/
 
@@ -308,12 +346,12 @@ def childrenBenefit : List Child → Int
 /-- § 35c odst. 1: celkove zvyhodneni poplatnika. -/
 def childBenefit (x : Personal) : Int := childrenBenefit x.children
 
-/-- Zdanitelne prijmy z najmu § 9 a ostatni prijmy § 10 pred odectenim vydaju, bez prijmu
+/-- Zdanitelne prijmy podle § 8 az 10 pred odectenim vydaju, bez prijmu
 osvobozenych podle § 4 a § 10 odst. 3. -/
 def otherTaxableIncome (t : Taxpayer) : Int :=
   let proceeds (s : Transfers) (limit : Int) :=
     s.excludedProceeds + (if s.withinLimit limit then 0 else s.proceeds)
-  t.rent.income + proceeds t.other.securities securitiesExemptLimit +
+  t.capital.income + t.rent.income + proceeds t.other.securities securitiesExemptLimit +
     proceeds t.other.crypto cryptoExemptLimit +
     (if t.other.occasional ≤ otherIncomeExemptLimit then 0 else t.other.occasional)
 
@@ -330,6 +368,7 @@ def assessedTax (withheld : Bool) (income tax : Int) : Int :=
 structure Result where
   partial6 : Int
   partial7 : Rat
+  partial8 : Int
   partial9 : Rat
   partial10 : Int
   unusedLoss : Rat
@@ -374,7 +413,7 @@ def compute (p : Params) (t : Taxpayer) : Result :=
   let bonus := if bonusIncomeThreshold p ≤ bonusIncome t ∧ bonusMin ≤ raw then raw else 0
   let calculated := after - cc
   let due := assessedTax t.withheld (taxableIncome t) calculated
-  { partial6 := partial6 t, partial7 := partial7 t, partial9 := partial9 t,
+  { partial6 := partial6 t, partial7 := partial7 t, partial8 := partial8 t, partial9 := partial9 t,
     partial10 := partial10 t, unusedLoss := unusedLoss t, taxBase := taxBase t, deductions := deductions t p,
     reducedBase := rb, tax16 := d16, credits35ba := c, taxAfterCredits := after,
     childBenefit := cb, childCredit := cc, annualBonus := bonus, taxComputed := calculated, taxDue := due,
@@ -412,7 +451,7 @@ attribute [law_rule]
   Transfers.gain assessedTax bonusIncome childAmount childBenefit compute credits35ba exemptUpTo
   giftDeduction mortgageCap otherTaxableIncome partial10 reducedBase spouseCredit tax16 taxBase unusedLoss
 
-attribute [law_rule] partial6 partial7 partial9 deductions Deductions.gifts taxableIncome Result.taxComputed
+attribute [law_rule] Capital.redemptionIncome Capital.income partial6 partial7 partial8 partial9 deductions Deductions.gifts taxableIncome Result.taxComputed
   Result.taxDue Transfers.withinLimit SelfEmployed.income childrenBenefit
 
 end CzLaw.Zdp.Dpfo

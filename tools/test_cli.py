@@ -122,6 +122,41 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(rows["dilci zaklad § 7"], ["400 000", "300 000", "0"])
         self.assertEqual(rows["dilci zaklad § 9"], ["0", "0", "60 000"])
 
+    def test_capital_income(self):
+        capital = {"ostatni": 1000, "urokyPodnikatelskehoUctu": 2000,
+                   "zapujcky": [{"uroky": 15000, "zaplaceneUroky": 30000},
+                                {"uroky": 20000, "zaplaceneUroky": 5000}],
+                   "splaceni": [{"vyplaceno": 60000, "nabyvaciCena": 55000},
+                                {"vyplaceno": 50000, "nabyvaciCena": 59000}],
+                   "zahranicniPlneni": [{"vyplaceno": 16000, "snizeni": 11000}]}
+        rows = self.table({"zamestnani": 300000, "kapital": capital,
+                           "osvc": {"vydaje": "skutecne", "skutecneVydaje": 29000}})
+        self.assertEqual(rows["dilci zaklad § 8"], ["28 000"])
+        self.assertEqual(rows["nevyuzita letosni ztrata"], ["1 000"])
+        self.assertEqual(rows["zaklad dane § 5"], ["300 000"])
+
+    def test_flat_capital_income(self):
+        def variant(rent, **capital):
+            return {"pausalniRezim": {"pasmo": 1}, "najem": {"prijmy": rent}, "kapital": capital}
+        paid = [{"uroky": 25000, "zaplaceneUroky": 25000}]
+        rows = self.table(variant(25000, zapujcky=paid, urokyPodnikatelskehoUctu=60000),
+                          variant(25001, zapujcky=paid, urokyPodnikatelskehoUctu=60000),
+                          dict(variant(0, urokyPodnikatelskehoUctu=1), osvc={"remeslo": 900000, "jine": 300000}))
+        self.assertEqual(rows["pausalni: rozhodne prijmy § 2a/5"], ["60 000", "60 000", "1 200 001"])
+        self.assertEqual(rows["pausalni: dan rovna pausalni § 7a/1"], ["ano", "ne (pism. b)", "ne (pism. a)"])
+        self.assertEqual(rows["dilci zaklad § 8"], ["-", "60 000", "1"])
+        self.assertEqual(rows["dilci zaklad § 7"][1], "0")
+
+    def test_invalid_capital(self):
+        for capital, error in [
+                ({"zapujcky": [{}]}, "zapujcky[0].uroky"),
+                ({"splaceni": [{"vyplaceno": 5}]}, "splaceni[0].nabyvaciCena"),
+                ({"zahranicniPlneni": None}, "zahranicniPlneni musi byt seznam"),
+                ({"ostatni": -2}, "ostatni musi byt nezaporne")]:
+            with self.subTest(capital=capital):
+                self.assert_error(self.calculate({"varianty": [{"kapital": capital}]}), 1,
+                                  "$.varianty[0].kapital." + error)
+
     def test_income_and_rounding(self):
         rows = self.table(
             {"ostatni": {"cpUhrn": 110000, "cpPrijmy": 20000, "cpNaklady": 12000}},

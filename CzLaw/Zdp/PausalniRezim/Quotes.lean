@@ -77,7 +77,7 @@ def quotes : List Quote := [
     "příjmy, ze kterých je daň vybírána srážkou podle zvláštní sazby daně"⟩,
   ⟨.input, [``incomeLimit], "sb-1992-586_2026-08-01", "norma/cast_1/par_2a/odst_7/pism_a",
     "příjmy rozumí příjmy podle tohoto zákona, které by poplatník měl, pokud by nebyl účetní jednotkou"⟩,
-  ⟨.input, [``incomeLimit], "sb-1992-586_2026-08-01", "norma/cast_1/par_2a/odst_7/pism_b",
+  ⟨.rule, [``activityForBands, ``onlyMinorOtherIncome], "sb-1992-586_2026-08-01", "norma/cast_1/par_2a/odst_7/pism_b",
     "za příjmy ze samostatné činnosti považují také úroky z vkladů na účtu, který je podle podmínek toho, kdo účet vede, určen k podnikání poplatníka"⟩,
   -- § 7a: pausalni dan.
   ⟨.rule, [``flatTaxBand], "sb-1992-586_2026-08-01", "norma/cast_1/par_7a/odst_1",
