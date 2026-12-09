@@ -1,8 +1,9 @@
 {
-  "popis": "Synteticke priklady (zadna skutecna data): OSVC s pausalem vs. skutecnymi vydaji vcetne zdravotniho pojistneho a skok u prodeje cennych papiru.",
+  "popis": "Synteticke priklady (zadna skutecna data): OSVC s pausalem vs. skutecnymi vydaji vcetne zdravotniho pojistneho s minimem i bez nej a skok u prodeje cennych papiru.",
   "varianty": [
     {"tok": {"prijato": 1500000, "zaplaceno": 1000000}, "nazev": "OSVC pausal", "osvc": {"zivnost": 1500000, "vydaje": "pausal", "skutecneVydaje": 1000000}, "pojistne": {"zdravotniMinimumMesicu": 12}},
     {"tok": {"prijato": 1500000, "zaplaceno": 1000000}, "nazev": "OSVC skutecne", "osvc": {"zivnost": 1500000, "vydaje": "skutecne", "skutecneVydaje": 1000000}, "pojistne": {"zdravotniMinimumMesicu": 12}},
+    {"tok": {"prijato": 1500000, "zaplaceno": 1000000}, "nazev": "OSVC bez minima", "osvc": {"zivnost": 1500000, "vydaje": "skutecne", "skutecneVydaje": 1000000}, "pojistne": {"zdravotniMinimumMesicu": 0}},
     {"tok": {"prijato": 700000, "zaplaceno": 0}, "nazev": "CP 100 000", "zamestnani": 600000, "ostatni": {"cpPrijmy": 100000, "cpNaklady": 50000}},
     {"tok": {"prijato": 700001, "zaplaceno": 0}, "nazev": "CP 100 001", "zamestnani": 600000, "ostatni": {"cpPrijmy": 100001, "cpNaklady": 50000}},
     {"tok": {"prijato": 134399, "zaplaceno": 0}, "nazev": "2 deti 134399", "zamestnani": 134399, "osobni": {"deti": [false, false]}},

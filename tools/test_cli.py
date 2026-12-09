@@ -131,6 +131,7 @@ class CommandLineTests(unittest.TestCase):
         self.assertIn("zakon c. 592/1992 Sb.", result.stdout.splitlines()[1])
         rows = self.rows(result, 5)
         self.assertEqual(rows["dilci zaklad § 7"], ["600 000", "500 000", "-100 000", "1,2", "0"])
+        self.assertEqual(rows["zdravotni: mesicu s minimem § 3a"], ["12"] * 4 + ["-"])
         self.assertEqual(rows["zdravotni: 50 % zakladu § 7"], ["300 000", "250 000", "-50 000", "0,6", "-"])
         self.assertEqual(rows["zdravotni: minimalni zaklad § 3a"], ["293 802"] * 4 + ["-"])
         self.assertEqual(rows["zdravotni: vymerovaci zaklad § 3a"], ["300 000"] + ["293 802"] * 3 + ["-"])
@@ -138,11 +139,29 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(rows["penezni tok po rocni DPFO"], ["440 840", "455 840", "-", "-", "-"])
         self.assertEqual(rows["penezni tok po DPFO a pojistnem"], ["400 340", "416 176", "-", "-", "-"])
 
+    def test_health_premium_by_months(self):
+        business = {"zivnost": 1500000, "vydaje": "skutecne", "skutecneVydaje": 1000000}
+        loss = dict(business, skutecneVydaje=1600000)
+        flow = {"prijato": 1500000, "zaplaceno": 1000000}
+        result = self.calculate({"varianty": [
+            {"osvc": business, "pojistne": {"zdravotniMinimumMesicu": 0}, "tok": flow},
+            {"osvc": loss, "pojistne": {"zdravotniMinimumMesicu": 0}},
+            {"osvc": loss, "pojistne": {"zdravotniMinimumMesicu": 1}},
+            {"osvc": business, "pojistne": {"zdravotniMinimumMesicu": 6}},
+            {"osvc": business, "pojistne": {"zdravotniMinimumMesicu": 11}}]})
+        rows = self.rows(result, 5)
+        self.assertEqual(rows["zdravotni: mesicu s minimem § 3a"], ["0", "0", "1", "6", "11"])
+        self.assertEqual(rows["zdravotni: 50 % zakladu § 7"], ["250 000", "-50 000", "-50 000", "250 000", "250 000"])
+        self.assertEqual(rows["zdravotni: minimalni zaklad § 3a"], ["0", "0", "24 483,5", "146 901", "269 318,5"])
+        self.assertEqual(rows["zdravotni: vymerovaci zaklad § 3a"], ["250 000", "0", "24 483,5", "250 000", "269 318,5"])
+        self.assertEqual(rows["zdravotni: pojistne OSVC § 2"], ["33 750", "0", "3 306", "33 750", "36 358"])
+        self.assertEqual(rows["penezni tok po DPFO a pojistnem"], ["422 090", "-", "-", "-", "-"])
+
     def test_health_premium_only_on_request(self):
         result = self.calculate({"varianty": [{"osvc": {"zivnost": 1500000}}]})
         self.assertEqual(result.stdout.splitlines()[1], "")
         self.assertFalse([label for label in self.rows(result, 1) if "zdravotni" in label or "pojistnem" in label])
-        for invalid in (11, 0, 13, 12.5, "12", True, None):
+        for invalid in (13, 12.5, -1, "12", True, None):
             with self.subTest(invalid=invalid):
                 result = self.calculate({"varianty": [{"pojistne": {"zdravotniMinimumMesicu": invalid}}]})
                 self.assert_error(result, 1, "$.varianty[0].pojistne.zdravotniMinimumMesicu")
