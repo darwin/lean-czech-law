@@ -8,6 +8,8 @@ Výpočet daně a pojistného za rok je spustitelná funkce, vlastnosti zákona 
 částka v modelu má doslovnou citaci ustanovení. Skript ověří citaci proti otevřeným datům
 [e-Sbírky](https://opendata.eselpoint.cz/) a hodnotu částky proti citaci.
 
+Plánovaná rozšíření a jejich pořadí uvádí [backlog](BACKLOG.md).
+
 This Lean 4 model computes annual Czech personal income tax for 2026 and the annual public health and pension
 insurance premiums of a self-employed person, including the flat-rate regime with its flat tax and monthly flat
 advances. Its proofs cover selected rules and thresholds. A command-line tool compares
