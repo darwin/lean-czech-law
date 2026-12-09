@@ -115,6 +115,7 @@ def kids (ks : List Bool) : List Child := kidsFrom 0 ks
 
 /-- Udaje pro slevy a zvyhodneni (za cely rok; mesicni pomer § 35ba odst. 3 a
 § 35c odst. 10 model zatim neresi). -/
+-- MODEL: kazdy priznak potvrzuje cely rocni narok vcetne vztahu, bydliste a soubehu.
 structure Personal where
   /-- Poplatnik zije ve spolecne domacnosti s manzelem a ditetem do 3 let
   (§ 35bb odst. 2 pism. a). -/

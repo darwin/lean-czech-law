@@ -150,7 +150,19 @@ def quotes : List Quote := [
   ⟨"credits35ba", "sb-1992-586_2026-08-01", "norma/cast_3/par_35ba/odst_1",
     "daň vypočtená podle § 16, případně snížená podle § 35, 35a nebo § 35b"⟩,
   ⟨"childBenefit", "sb-1992-586_2026-08-01", "norma/cast_3/par_35c/odst_1",
-    "pokud neuplatňuje slevu na dani podle § 35a nebo § 35b"⟩
+    "pokud neuplatňuje slevu na dani podle § 35a nebo § 35b"⟩,
+  ⟨"Personal", "sb-1992-586_2026-08-01", "norma/cast_3/par_21e/odst_3",
+    "také partner podle zákona upravujícího registrované partnerství"⟩,
+  ⟨"Personal", "sb-1992-586_2026-08-01", "norma/cast_3/par_35bb/odst_3",
+    "není-li v péči těchto osob, která nahrazuje péči rodičů"⟩,
+  ⟨"Personal.spouseIncome", "sb-1992-586_2026-08-01", "norma/cast_3/par_35bb/odst_4",
+    "Do vlastního příjmu manžela pro účely slevy na manžela se nezahrnují"⟩,
+  ⟨"Personal.children", "sb-1992-586_2026-08-01", "norma/cast_3/par_35c/odst_6",
+    "pokud jeho rodiče nemají dostatečné příjmy"⟩,
+  ⟨"Personal.children", "sb-1992-586_2026-08-01", "norma/cast_3/par_35c/odst_9",
+    "v tomtéž kalendářním měsíci zdaňovacího období jen jeden z nich"⟩,
+  ⟨"Personal.invalidity", "sb-1992-586_2026-08-01", "norma/cast_3/par_35ba/odst_1/pism_c",
+    "je-li poplatníkovi přiznán invalidní důchod"⟩
 ]
 
 end CzLaw.Zdp.Dpfo
