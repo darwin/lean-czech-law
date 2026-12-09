@@ -161,6 +161,7 @@ def rows : List (String × (Params → Taxpayer → Rat)) := [
   ("dilci zaklad § 7", fun _ t => partial7 t),
   ("dilci zaklad § 9", fun _ t => partial9 t),
   ("dilci zaklad § 10", fun _ t => partial10 t),
+  ("nevyuzita letosni ztrata", fun _ t => unusedLoss t),
   ("zaklad dane § 5", fun _ t => taxBase t),
   ("nezdanitelne casti § 15", fun _ t => deductions t),
   ("zaklad zaokr. § 16/2", fun _ t => reducedBase t),

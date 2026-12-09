@@ -130,7 +130,9 @@ def quotes : List Quote := [
   ⟨"Result.annualNet", "sb-1992-586_2026-08-01", "norma/cast_3/par_35c/odst_12",
     "považuje se vzniklý rozdíl za daňový nedoplatek"⟩,
   ⟨"CashFlow.afterTax", "sb-1992-586_2026-08-01", "norma/cast_1/par_3/odst_2",
-    "příjem peněžní i nepeněžní dosažený i směnou"⟩
+    "příjem peněžní i nepeněžní dosažený i směnou"⟩,
+  ⟨"unusedLoss", "sb-1992-586_2026-08-01", "norma/cast_1/par_5/odst_3",
+    "se sníží úhrn dílčích základů daně zjištěných podle jednotlivých druhů příjmů uvedených v § 7 až 10"⟩
 ]
 
 end CzLaw.Zdp.Dpfo

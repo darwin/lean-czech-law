@@ -136,4 +136,10 @@ theorem small_rent_tax :
 theorem paid_gift_cash_flow :
     cash p2026 { employment := 600000, deductions := { gifts := 10000 } } ⟨600000, 10000⟩ = 532340 := by decide +kernel
 
+theorem loss_after_rent :
+    let t : Taxpayer := {
+      employment := 600000, selfEmployed := { mode := .actual, actualExpenses := 30000 }
+      rent := { mode := .actual, income := 10000 } }
+    unusedLoss t = 20000 ∧ taxBase t = 600000 := by decide +kernel
+
 end CzLaw.Zdp.Dpfo

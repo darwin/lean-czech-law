@@ -164,6 +164,8 @@ def SelfEmployed.expenses (s : SelfEmployed) : Rat :=
   | .actual => s.actualExpenses
 
 /-- § 7: dilci zaklad dane; muze byt zaporny (ztrata, § 5 odst. 3). -/
+-- MODEL: skutecne vydaje jsou jiz danove uznatelne podle § 23 az 33.
+-- Upravy pri zmene zpusobu vydaju mezi roky (§ 23 odst. 8) patri mimo tento vypocet.
 def partial7 (t : Taxpayer) : Rat := t.selfEmployed.income - t.selfEmployed.expenses
 
 def Rent.expenses (r : Rent) : Rat :=
@@ -205,6 +207,9 @@ snizuje jen uhrn dilcich zakladu § 7 az § 10, nikoli § 6.
 ze zahranici). -/
 def taxBase (t : Taxpayer) : Rat :=
   partial6 t + max (partial7 t + partial9 t + partial10 t) 0
+
+/-- § 5 odst. 3: letosni ztrata zbyvajici po zapocteni proti § 7 az 10. -/
+def unusedLoss (t : Taxpayer) : Rat := max (-(partial7 t + partial9 t + partial10 t)) 0
 
 /-! ## Nezdanitelne casti zakladu dane § 15 -/
 
@@ -292,6 +297,7 @@ structure Result where
   partial7 : Rat
   partial9 : Rat
   partial10 : Int
+  unusedLoss : Rat
   taxBase : Rat
   deductions : Rat
   reducedBase : Int
@@ -331,7 +337,7 @@ def compute (p : Params) (t : Taxpayer) : Result :=
   let calculated := after - cc
   let due := assessedTax t.withheld (taxableIncome t) calculated
   { partial6 := partial6 t, partial7 := partial7 t, partial9 := partial9 t,
-    partial10 := partial10 t, taxBase := taxBase t, deductions := deductions t p,
+    partial10 := partial10 t, unusedLoss := unusedLoss t, taxBase := taxBase t, deductions := deductions t p,
     reducedBase := rb, tax16 := d16, credits35ba := c, taxAfterCredits := after,
     childBenefit := cb, childCredit := cc, annualBonus := bonus, taxComputed := calculated, taxDue := due,
     annualNet := due - bonus }
