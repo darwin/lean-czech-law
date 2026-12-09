@@ -18,10 +18,9 @@ theorem tax16_mono (p : Params) {b b' : Int} (h : b ≤ b') :
   simp only [tax16, DanovyRad.Rounding.roundUpFromHalere, rateThreshold, rateThresholdMultiple, rateBasic, rateHigh, pos]
   omega
 
-/-- Mezni sazba nikdy neprekroci 23 %: kazdych 100 Kc zakladu navic zvysi dan nejvys
-o 23 Kc (plus 1 Kc ze zaokrouhleni nahoru). -/
+/-- § 16: prirustek dane je nejvyse 23 % prirustku zakladu zaokrouhlenych nahoru. -/
 theorem tax16_marginal (p : Params) {b b' : Int} (h : b ≤ b') :
-    tax16 p b' - tax16 p b ≤ 23 * (b' - b) / 100 + 1 := by
+    tax16 p b' - tax16 p b ≤ (23 * (b' - b) + 99) / 100 := by
   simp only [tax16, DanovyRad.Rounding.roundUpFromHalere, rateThreshold, rateThresholdMultiple, rateBasic, rateHigh, pos]
   omega
 
@@ -108,10 +107,12 @@ theorem employee_cash (e : Int) (x : Personal) (hx : x.children = []) :
 /-- **Vydelat vic se zamestnanci bez deti vyplati vzdy, az na zaokrouhleni.**
 Kazda koruna hrubeho prijmu navic zvysi cisty prijem, s jedinou vyjimkou: kdyz
 prijem prekroci celou stovku, zaokrouhleni zakladu (§ 16 odst. 2) muze stat
-nejvys 24 Kc. Plati pro jakekoli slevy § 35ba. -/
+nejvys 22 Kc. Plati pro jakekoli slevy § 35ba. -/
 theorem employee_more_pays (x : Personal) (hx : x.children = []) {e e' : Int}
     (h0 : 0 ≤ e) (h : e ≤ e') :
-    employeeCash e x - 24 ≤ employeeCash e' x := by
+    employeeCash e x - 22 ≤ employeeCash e' x := by
+  rcases (show e = e' ∨ e < e' by omega) with rfl | hlt
+  · omega
   have he : pos e = e := by simp only [pos]; omega
   have he' : pos e' = e' := by simp only [pos]; omega
   rw [employee_cash e x hx, employee_cash e' x hx, he, he']
@@ -124,6 +125,17 @@ theorem employee_more_pays (x : Personal) (hx : x.children = []) {e e' : Int}
   generalize roundDown100 e = b at *
   generalize roundDown100 e' = b' at *
   simp only [pos]
+  omega
+
+/-- Uvnitr jedne stovky zustava dan stejna a cely prirustek mzdy zvysuje tok. -/
+theorem employee_cash_same_hundred (x : Personal) (hx : x.children = []) {e e' : Int}
+    (h0 : 0 ≤ e) (h : e ≤ e') (hb : roundDown100 e = roundDown100 e') :
+    employeeCash e' x - employeeCash e x = e' - e := by
+  rw [employee_cash e x hx, employee_cash e' x hx]
+  have equal : roundDown100 (pos e) = roundDown100 (pos e') := by
+    simpa [pos, Int.max_eq_left h0, Int.max_eq_left (Int.le_trans h0 h)] using hb
+  rw [equal]
+  unfold pos
   omega
 
 /-- Na celych stovkach je cisty prijem zamestnance bez deti neklesajici. -/

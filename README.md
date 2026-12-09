@@ -16,8 +16,7 @@ federálních zákonů. Tady jde o krok dál: model zachycuje i výpočet, ne je
   vybrané § 10 s osvobozením do limitu (cenné papíry, kryptoaktiva, příležitostné příjmy), skladba základu podle
   § 5, nezdanitelné části § 15 (dary, úroky, spoření na stáří), daň § 16 se zaokrouhlením, slevy § 35ba
   a § 35bb, daňové zvýhodnění a bonus § 35c.
-- **Obecné věty** (`CzLaw/Zdp/Dpfo/Theorems.lean`), platné pro všechny vstupy, např. mezní sazba nikdy nepřekročí 23 %
-  nebo „zaměstnanci bez dětí se vydělat víc vyplatí vždy, až na zaokrouhlení, které stojí nejvýš 24 Kč“.
+- **Věty o změně příjmu** (`CzLaw/Zdp/Dpfo/Theorems.lean`). Každých dalších 100 Kč základu zvýší daň podle § 16 nejvýše o 23 Kč. U zaměstnance bez dětí se sraženou zálohou připadne uvnitř jedné stovky celý přírůstek mzdy do modelovaného toku po dani. Přechodem přes stovku může tok klesnout nejvýše o 22 Kč. Této meze dosáhne zvýšení mzdy z 2 000 099 na 2 000 100 Kč.
 - **Skoky** (`CzLaw/Zdp/Dpfo/Cliffs.lean`): konkrétní částky, kde koruna navíc stojí tisíce, s přesným rozdílem
   dokázaným výpočtem v jádře Leanu.
 - **Citace** (`CzLaw/Zdp/Dpfo/Quotes.lean`, 40 úryvků) ověřené proti textu znění v `sources/esbirka/` (`tools/check_quotes.py`).
