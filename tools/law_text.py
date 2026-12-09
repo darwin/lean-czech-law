@@ -14,7 +14,10 @@ import html
 import json
 import os
 import re
+import shutil
 import sys
+from pathlib import Path
+from source_batch import output_directory
 
 # zneni, ktera model a report potrebuji: zakon o danich z prijmu pro rok 2026, prvni
 # zneni 2027, dvojice zneni kolem 1. 1. 2021 (nalez v § 35c), danovy rad (zaokrouhleni),
@@ -92,9 +95,14 @@ def main():
         sys.exit(__doc__)
     src, dst = sys.argv[1], sys.argv[2]
     names = sys.argv[3:] or ZNENI
-    os.makedirs(dst, exist_ok=True)
-    for name in names:
-        print(f"{name}: {convert(src, dst, name)} uzlu")
+    with output_directory(dst) as stage:
+        if sys.argv[3:] and Path(dst).exists():
+            shutil.copytree(dst, stage, dirs_exist_ok=True)
+        for name in names:
+            count = convert(src, stage, name)
+            if not count:
+                raise ValueError(f"Prazdne zneni {name}")
+            print(f"{name}: {count} uzlu")
 
 
 if __name__ == "__main__":

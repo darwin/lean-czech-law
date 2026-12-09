@@ -1,98 +1,126 @@
 #!/usr/bin/env python3
-"""Vytahne vybrane predpisy z exportu otevrenych dat e-Sbirky (opendata.eselpoint.cz).
-
-Kazdy export je jeden formatovany JSON dokument: {"položky": [ {...}, {...} ]}.
-Polozky nejvyssi urovne zacinaji radkem "{" a konci "}" nebo "}," ve sloupci 0,
-takze je cteme proudove po radcich a gigabajty nedrzime v pameti.
-
-Pruchod 1 (003PravniAktZneniFragment): ponecha fragmenty zneni, jejichz IRI patri
-nekteremu z pozadovanych predpisu (prefix "esel-esb:eli/cz/sb/<rok>/<cislo>/").
-Pruchod 2 (004PravniAktFragment): doplni text odkazovanych fragmentu.
-
-Vystup: jeden JSONL soubor na predpis a datum zneni ve vystupnim adresari.
-"""
+"""Spoji uzly zneni (003) s obsahem fragmentu (004) podle fragment-id."""
 
 import argparse
 import gzip
 import json
-import os
-import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
+from pathlib import Path
+
+from source_batch import output_directory
 
 
-def items(path, keep=None):
-    """Proudove vraci polozky exportu. `keep(iri)` umozni preskocit polozku
-    jeste pred parsovanim JSONu (IRI je na zacatku polozky)."""
-    buf = []
-    inside = False
-    skip = False
-    in_list = False  # i samotny dokument zacina "{" ve sloupci 0
-    with gzip.open(path, "rt", encoding="utf-8") as f:
-        for line in f:
-            if not in_list:
-                in_list = line.startswith('"položky"')
-                continue
-            if not inside:
-                if line.startswith("{") and line.strip() == "{":
-                    inside = True
-                    buf = [line]
-                continue
-            if line.startswith("}"):
-                inside = False
-                if skip:
-                    skip = False
+class JsonStream:
+    """Cte obalku exportu po znacich a jednotlive JSON hodnoty standardnim dekoderem."""
+
+    def __init__(self, stream):
+        self.stream = stream
+        self.buffer = ""
+        self.pos = 0
+        self.decoder = json.JSONDecoder()
+
+    def fill(self):
+        chunk = self.stream.read(65536)
+        self.buffer = self.buffer[self.pos:] + chunk
+        self.pos = 0
+        return bool(chunk)
+
+    def peek(self):
+        while True:
+            while self.pos < len(self.buffer):
+                c = self.buffer[self.pos]
+                if c not in " \n\t\r":
+                    return c
+                self.pos += 1
+            if not self.fill():
+                return ""
+
+    def take(self, expected):
+        if self.peek() != expected:
+            raise ValueError(f"Ocekavan znak {expected!r}")
+        self.pos += 1
+
+    def value(self):
+        self.peek()
+        while True:
+            try:
+                value, end = self.decoder.raw_decode(self.buffer, self.pos)
+            except json.JSONDecodeError:
+                if self.fill():
                     continue
-                buf.append(line)
-                text = "".join(buf).rstrip().rstrip(",")
-                yield json.loads(text)
-                continue
-            if skip:
-                continue
-            if keep is not None and line.startswith('  "iri" : "'):
-                if not keep(line[len('  "iri" : "'):].rstrip().rstrip(',').strip('"')):
-                    skip = True
-                    buf = []
-                    continue
-            buf.append(line)
+                raise
+            if type(value) in (int, float):
+                suffix = self.buffer[end:]
+                # Dekoder muze prijmout 1 pred dosud neuplnym desetinnym mistem nebo exponentem.
+                if suffix in ("", ".", "e", "E", "e+", "E+", "e-", "E-"):
+                    consumed = end - self.pos
+                    if self.fill():
+                        continue
+                    end = consumed
+            self.pos = end
+            return value
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--bulk", required=True, help="adresar se stazenymi exporty *.json.gz")
-    ap.add_argument("--out", required=True)
-    ap.add_argument("--act", action="append", required=True, help="napr. sb/1992/586")
-    ap.add_argument("--versions", default="", help="carkou oddeleny seznam dat zneni (vychozi: vsechna)")
-    args = ap.parse_args()
-
-    prefixes = {f"esel-esb:eli/cz/{a}/": a for a in args.act}
-    keep_versions = set(v for v in args.versions.split(",") if v)
-
-    rows = []  # radky fragmentu zneni
-    needed = set()
-    versions = defaultdict(int)
-    n = 0
-    pref_tuple = tuple(prefixes)
-    for it in items(os.path.join(args.bulk, "003PravniAktZneniFragment.json.gz"),
-                    keep=lambda iri: iri.startswith(pref_tuple)):
-        n += 1
-        if n % 2_000_000 == 0:
-            print(f"003: {n} items, kept {len(rows)}", file=sys.stderr)
-        iri = it.get("iri") or ""
-        act = None
-        for p, a in prefixes.items():
-            if iri.startswith(p):
-                act = a
-                rest = iri[len(p):]
+def items(path):
+    with gzip.open(path, "rt", encoding="utf-8") as file:
+        src = JsonStream(file)
+        src.take("{")
+        found = False
+        while src.peek() != "}":
+            key = src.value()
+            if not isinstance(key, str):
+                raise ValueError("Klic obalky musi byt retezec")
+            src.take(":")
+            if key == "položky":
+                if found:
+                    raise ValueError("Duplicitni seznam polozek")
+                found = True
+                src.take("[")
+                if src.peek() != "]":
+                    while True:
+                        item = src.value()
+                        if not isinstance(item, dict):
+                            raise ValueError("Polozka musi byt objekt")
+                        yield item
+                        if src.peek() == "]":
+                            break
+                        src.take(",")
+                src.take("]")
+            else:
+                src.value()
+            if src.peek() == "}":
                 break
-        if act is None:
+            src.take(",")
+            if src.peek() == "}":
+                raise ValueError("Nadbytecna carka v obalce")
+        src.take("}")
+        if not found or src.peek():
+            raise ValueError("Chybi seznam polozek nebo za exportem nasleduji dalsi data")
+
+
+def extract(bulk, target, acts, requested):
+    rows = defaultdict(list)
+    needed = set()
+    counts = Counter()
+    seen = set()
+    for it in items(bulk / "003PravniAktZneniFragment.json.gz"):
+        iri = it["iri"]
+        parts = iri.split("/", 7)
+        if len(parts) < 7 or parts[:2] != ["esel-esb:eli", "cz"]:
             continue
-        version = rest.split("/", 1)[0]
-        versions[(act, version)] += 1
-        if keep_versions and version not in keep_versions:
+        act = "/".join(parts[2:5])
+        if act not in acts:
             continue
-        frag = it.get("právní-akt-fragment") or {}
-        fid = frag.get("fragment-id")
-        rows.append({
+        version = parts[5]
+        counts[act, version] += 1
+        if requested and (act, version) not in requested:
+            continue
+        fid = it["právní-akt-fragment"]["fragment-id"]
+        if not isinstance(fid, int) or not it.get("znění-fragment-eli") or iri in seen:
+            raise ValueError(f"Neuplny nebo duplicitni uzel {iri}")
+        seen.add(iri)
+        needed.add(fid)
+        rows[(act, version)].append({
             "act": act,
             "version": version,
             "eli": it.get("znění-fragment-eli"),
@@ -110,44 +138,46 @@ def main():
                 for r in (it.get("právní-akt-odkaz") or [])
             ],
         })
-        if fid is not None:
-            needed.add(fid)
-    print(f"003 done: {n} items, kept {len(rows)}, fragments needed {len(needed)}", file=sys.stderr)
+
+    missing = requested - rows.keys()
+    absent = acts - {act for act, _ in rows}
+    if missing or absent:
+        raise ValueError(f"Chybejici akty nebo zneni: {sorted(absent)} {sorted(missing)}")
 
     texts = {}
-    n = 0
-    def want(iri):
-        tail = iri.rsplit("/", 1)[-1]
-        return tail.isdigit() and int(tail) in needed
-
-    for it in items(os.path.join(args.bulk, "004PravniAktFragment.json.gz"), keep=want):
-        n += 1
-        fid = it.get("fragment-id")
+    for it in items(bulk / "004PravniAktFragment.json.gz"):
+        fid = it["fragment-id"]
         if fid in needed:
-            texts[fid] = {
-                "text": it.get("fragment-text"),
-                "type": it.get("cis-esb-typ-fragmentu-položka"),
-                "terms": it.get("cvs-definice-termínu") or [],
-            }
-    print(f"004 done: {n} items, texts {len(texts)}", file=sys.stderr)
+            if fid in texts or not it["cis-esb-typ-fragmentu-položka"]:
+                raise ValueError(f"Neplatny nebo duplicitni fragment {fid}")
+            texts[fid] = (it["fragment-text"], it["cis-esb-typ-fragmentu-položka"],
+                          it.get("cvs-definice-termínu") or [])
+    unresolved = needed - texts.keys()
+    if unresolved:
+        raise ValueError(f"Chybi {len(unresolved)} fragmentu, napr. {min(unresolved)}")
 
-    os.makedirs(args.out, exist_ok=True)
-    by_file = defaultdict(list)
-    for r in rows:
-        t = texts.get(r["fragmentId"], {})
-        r["text"] = t.get("text")
-        r["type"] = t.get("type")
-        r["terms"] = t.get("terms", [])
-        by_file[(r["act"], r["version"])].append(r)
-    for (act, version), rs in by_file.items():
-        rs.sort(key=lambda r: r["hierHex"] or "")
-        name = act.replace("/", "-") + "_" + version + ".jsonl"
-        with open(os.path.join(args.out, name), "w", encoding="utf-8") as f:
-            for r in rs:
-                f.write(json.dumps(r, ensure_ascii=False) + "\n")
-    with open(os.path.join(args.out, "versions.json"), "w", encoding="utf-8") as f:
-        json.dump(sorted([{"act": a, "version": v, "fragments": c} for (a, v), c in versions.items()],
-                         key=lambda x: (x["act"], x["version"])), f, ensure_ascii=False, indent=1)
+    with output_directory(target) as stage:
+        for (act, version), group in rows.items():
+            name = act.replace("/", "-") + "_" + version + ".jsonl"
+            with (stage / name).open("w", encoding="utf-8") as f:
+                for row in sorted(group, key=lambda r: r["hierHex"] or ""):
+                    row["text"], row["type"], row["terms"] = texts[row["fragmentId"]]
+                    f.write(json.dumps(row, ensure_ascii=False) + "\n")
+        versions = [{"act": a, "version": v, "fragments": c} for (a, v), c in sorted(counts.items())]
+        (stage / "versions.json").write_text(json.dumps(versions, indent=1), encoding="utf-8")
+    print(f"Overeno {len(rows)} zneni, {len(seen)} uzlu a {len(texts)} fragmentu.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--bulk", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True, help="adresar vyhrazeny extrakci")
+    parser.add_argument("--act", action="append", required=True)
+    parser.add_argument("--versions", default="", help="data pozadovana pro kazdy vybrany akt")
+    args = parser.parse_args()
+    acts = set(args.act)
+    requested = {(act, v) for act in acts for v in args.versions.split(",") if v}
+    extract(args.bulk, args.out, acts, requested)
 
 
 if __name__ == "__main__":

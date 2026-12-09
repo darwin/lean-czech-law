@@ -1,0 +1,63 @@
+"""Regrese struktury exportu a publikace az po dohledani cele davky."""
+
+import gzip
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from esel_extract import extract, items
+
+
+class ExportTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.directory = Path(temp.name)
+
+    def write(self, name, data):
+        path = self.directory / name
+        with gzip.open(path, "wt", encoding="utf-8") as f:
+            f.write(data)
+        return path
+
+    def test_structure(self):
+        item = {"text": "}" * 70000}
+        data = {"meta": {"version": 1}, "položky": [item]}
+        self.assertEqual(list(items(self.write("a.gz", json.dumps(data)))), [item])
+        for bad in ['{"položky":[{', '{"položky":[]', '{"položky":[]} x', '{}', '{"položky":[{},]}']:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                list(items(self.write("a.gz", bad)))
+
+    def test_number_split_between_chunks(self):
+        prefix = '{"meta":'
+        number = "-1.25e-3"
+        for split in range(1, len(number) + 1):
+            space = " " * (65536 - len(prefix) - split)
+            data = prefix + space + number + ',"položky":[{}]}'
+            with self.subTest(split=split):
+                self.assertEqual(list(items(self.write("number.gz", data))), [{}])
+
+    def test_publish_only_complete(self):
+        iri = "/eli/cz/sb/2000/1/2001-01-01/dokument"
+        row = {"iri": "esel-esb:" + iri[1:], "znění-fragment-eli": iri,
+               "právní-akt-fragment": {"fragment-id": 1}}
+        self.write("003PravniAktZneniFragment.json.gz", json.dumps({"položky": [row]}))
+        self.write("004PravniAktFragment.json.gz", json.dumps({"položky": []}))
+        out = self.directory / "out"
+        out.mkdir()
+        (out / "old.jsonl").touch()
+        with self.assertRaisesRegex(ValueError, "fragmentu"):
+            extract(self.directory, out, {"sb/2000/1"}, set())
+        with self.assertRaisesRegex(ValueError, "zneni"):
+            extract(self.directory, out, {"sb/2000/1"}, {("sb/2000/1", "2005-01-01")})
+        self.assertTrue((out / "old.jsonl").exists())
+        fragment = {"fragment-id": 1, "fragment-text": None,
+                    "cis-esb-typ-fragmentu-položka": "Virtual_Document"}
+        self.write("004PravniAktFragment.json.gz", json.dumps({"položky": [fragment]}))
+        extract(self.directory, out, {"sb/2000/1"}, set())
+        self.assertEqual({p.name for p in out.iterdir()}, {"sb-2000-1_2001-01-01.jsonl", "versions.json"})
+
+
+if __name__ == "__main__":
+    unittest.main()
