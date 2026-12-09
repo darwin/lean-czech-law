@@ -22,7 +22,40 @@ kontrolované proti otevřeným datům e-Sbírky. Co projekt umí a kde jsou hra
 - **Identifikátory anglicky, komentáře v kódu česky bez diakritiky** (Lean doc-komentáře, Python docstringy
   i řádkové komentáře). Doslovné citace zákona v `Quotes.lean` zůstávají
   s diakritikou, protože se porovnávají s oficiálním textem. Dokumentace a report česky s diakritikou;
-  commit messages česky bez diakritiky, malé písmeno, bez tečky.
+  commit messages podle sekce Commity.
+
+## Commity
+
+**Formát:** `<scope>: <popis>` na prvním řádku, bez conventional-commits prefixů (`feat:`, `fix:`, …).
+Scope je oblast repa, ne typ změny.
+
+- **Popis** česky **bez diakritiky**, malé počáteční písmeno, bez tečky na konci, do 72 znaků celého řádku.
+  Zkratky a vlastní jména drží přirozené psaní (`DPFO`, `CLI`, `Lean`, `JSON`). Jediný povolený ne-ASCII znak
+  je `§`. Rozkazovací způsob jako dosud (`over rozsah mesicu`, `pridej vetu o …`).
+- **Scope** je lowercase slug podle tabulky níže. Víc oblastí spoj `+` (`dpfo+cli: …`); bez scope jen
+  výjimečně u změny napříč celým repem.
+
+  | scope | oblast |
+  | --- | --- |
+  | `dpfo` | model DPFO v `CzLaw/Zdp/Dpfo/` (pravidla, věty, skoky, citace) |
+  | `danovy-rad` | `CzLaw/DanovyRad.lean` |
+  | `czlaw` | společné moduly `CzLaw/Basic.lean`, `CzLaw/Quote.lean`, kořen `CzLaw.lean` |
+  | `cli` | `Main.lean` a příklady v `examples/` |
+  | `tools` | skripty v `tools/` (nebo přímo název skriptu, např. `check-quotes`) |
+  | `sources` | texty předpisů v `sources/esbirka/` |
+  | `docs` | `README.md`, `doc/`, `AGENTS.md` |
+  | `build` | `lakefile.toml`, `lean-toolchain`, `lake-manifest.json`, `justfile`, CI |
+
+  Nový předpis nebo téma dostane scope podle svého adresáře (`dppo`, `pojistne`).
+- **Tělo — proč, ne co.** Netriviální commit nese za prázdným řádkem krátké zdůvodnění česky bez diakritiky:
+  ustanovení zákona (`§ 15 odst. 4`), výkladová otázka, nález z revize, chybný scénář. Triviální commit (překlep,
+  přesun) tělo nepotřebuje. Trailery (`Revize: …`, `Co-Authored-By: …`) patří až na konec těla.
+- **Jeden commit, jeden logický celek.** Oprava nad rámec úkolu jde do vlastního commitu. Commit nesmí
+  rozbít `just check`.
+- **Commituj jen explicitní cesty** (`git commit -- <cesty>` nebo `git add <cesty>`), nikdy `git add -A` ani
+  `git commit -a`: v repu může souběžně pracovat víc agentů.
+- **Žádná osobní data** v popisu ani těle (viz Pravidla). Repo je veřejné.
+- **Nepushuj bez výslovné žádosti.** Historie na GitHubu se nepřepisuje.
 
 ## Příkazy
 
