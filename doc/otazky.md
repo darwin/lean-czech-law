@@ -62,3 +62,26 @@ celoroční příklady. Dosavadní § 15 odst. 4 krátí „tuto maximální č�
 - **Dopad:** jen při souběhu, kdy oba úvěry trvaly kratší dobu než rok. Při šesti společných měsících, úrocích
   75 000 Kč z nového a 150 000 Kč ze starého úvěru dává čtení A odpočet 150 000 Kč a čtení B 225 000 Kč. Navazují-li
   obě období na sebe, vychází 225 000 Kč podle obou čtení (věta `mixed_interest_partial_year`).
+
+## 9. Přesnost mezivýsledků před zaokrouhlením základu (§ 16 odst. 2)
+
+> Daň se vypočte ze základu daně sníženého o nezdanitelné části základu daně a o odčitatelné položky od základu
+> daně a zaokrouhleného na celá sta Kč dolů
+
+Paušální výdaje ani 30% strop darů nemusí vyjít na celé koruny. Zákon zaokrouhluje až snížený základ a § 146
+odst. 3 daňového řádu zakazuje postupné zaokrouhlování. Pokyny k přiznání za rok 2026 přitom žádají: „Částky
+v následujících oddílech uveďte v celých Kč. Číselné hodnoty v těchto sloupcích počítané v průběhu výpočtu daňové
+povinnosti jsou ukazatelé ve smyslu ustanovení § 146 daňového řádu a jejich zaokrouhlení se provádí s přesností na
+dvě desetinná místa. Postupné zaokrouhlování ve dvou nebo více stupních je nepřípustné.“ Totéž opakují pokyny
+k příloze č. 2. Směr zaokrouhlení jednotlivých řádků neurčují. [§ 16 odst. 2](../sources/esbirka/sb-1992-586/2026-08-01.md), [§ 146 daňového řádu](../sources/esbirka/sb-2009-280/2026-01-01.md), [pokyny k přiznání](https://www.zakonyprolidi.cz/disk/cs/file/2025/2025c386z0386p002u002.pdf), [pokyny k příloze č. 2](https://www.zakonyprolidi.cz/disk/cs/file/2025/2025c386z0386p002u004.pdf)
+
+**Otevřeno.**
+
+- **Čtení A (model):** mezivýsledky zůstávají přesné zlomky koruny až do zaokrouhlení sníženého základu na stovky.
+- **Čtení B (formulář):** každý řádek přiznání se uvede v celých Kč, tedy i výdaje procentem z příjmů a odpočet
+  darů.
+- **Dopad:** snížený základ se může lišit o jednu stovku, daň podle § 16 tedy o 15 Kč (v horním pásmu o 23 Kč),
+  a to oběma směry. Při mzdě 300 142 Kč a daru 100 000 Kč odečte model 90 042,60 Kč a zdaní 210 000 Kč. Řádek 46
+  unese nejvýše 90 042 Kč, základ vyjde 210 100 Kč a daň o 15 Kč vyšší (věta `fractional_gift_cap`). Při mzdě
+  300 097 Kč, živnosti 4 Kč a nájmu 2 Kč dá model základ 300 100 Kč. S výdaji zaokrouhlenými na koruny nahoru
+  vyjde 300 000 Kč a daň o 15 Kč nižší (věta `combined_business_and_rent`).

@@ -174,10 +174,13 @@ theorem mixed_interest_partial_year :
 theorem shared_mortgage :
     ({ mortgageInterest := 200000, allocatedInterest := some 75000 } : Deductions).interest = 75000 := by decide +kernel
 
+/-- Zlomky koruny u pausalu: vydaje 0,80 Kc a 1,20 Kc daji dilci zaklad presne 1 Kc. -/
 theorem fractional_flat_expenses :
     let t : Taxpayer := { employment := 300099, selfEmployed := { craft := 1, trade := 2 } }
     partial7 t = 1 ∧ reducedBase t = 300100 ∧ (compute p2026 t).taxDue = 14175 := by decide +kernel
 
+/-- Cteni modelu (otazka 9): dilci zaklady 1,6 Kc a 1,4 Kc se sectou presne na 3 Kc. Priznani
+s vydaji zaokrouhlenymi na koruny nahoru by dalo zaklad 300 000 Kc. -/
 theorem combined_business_and_rent :
     let t : Taxpayer := { employment := 300097, selfEmployed := { trade := 4 }, rent := { income := 2 } }
     partial7 t = 8/5 ∧ partial9 t = 7/5 ∧ reducedBase t = 300100 := by decide +kernel
@@ -196,6 +199,8 @@ theorem loss_after_rent :
       rent := { mode := .actual, income := 10000 } }
     unusedLoss t = 20000 ∧ taxBase t = 600000 := by decide +kernel
 
+/-- Cteni modelu (otazka 9): strop 30 % z 300 142 Kc je 90 042,60 Kc a zdani se 210 000 Kc.
+Priznani v celych Kc unese odpocet nejvyse 90 042 Kc a zaklad 210 100 Kc. -/
 theorem fractional_gift_cap :
     let t : Taxpayer := { employment := 300142, deductions := { gifts := 100000 } }
     deductions t = 900426/10 ∧ reducedBase t = 210000 := by decide +kernel

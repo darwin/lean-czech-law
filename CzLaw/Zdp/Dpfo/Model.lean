@@ -160,8 +160,9 @@ def partial6 (t : Taxpayer) : Int := pos t.employment
 /-- § 7 odst. 3: uhrn zahrnutych prijmu pred vydaji. -/
 def SelfEmployed.income (s : SelfEmployed) : Int := s.craft + s.trade + s.bizRent + s.other
 
-/-- § 7 odst. 7: pausalni vydaje, kazde pismeno se svym stropem.
-Vydaje a dilci zaklady zustavaji presne az do § 16 odst. 2. -/
+/-- § 7 odst. 7: pausalni vydaje, kazde pismeno se svym stropem. -/
+-- MODEL: vydaje a dilci zaklady zustavaji presne zlomky koruny az do § 16 odst. 2. Priznani
+-- v celych Kc se muze lisit o jednu stovku zakladu (doc/otazky.md, otazka 9).
 def SelfEmployed.flatExpenses (s : SelfEmployed) : Rat :=
   min (percent flatCraftPct s.craft) flatCraftCap +
   min (percent flatTradePct s.trade) flatTradeCap +
@@ -231,7 +232,8 @@ def unusedLoss (t : Taxpayer) : Rat := max (-(partial7 t + partial9 t + partial1
 
 /-- § 15 odst. 1: dary jen nad 2 % zakladu dane nebo od 1 000 Kc, v roce 2026 nejvyse 30 % (§ 1 zakona c. 128/2022 Sb.). -/
 -- MODEL: prijemce, ucel, oceneni a podil na daru jiz byly overeny.
--- Procentni strop ponechavame presny az do zaokrouhleni snizeneho zakladu (§ 16 odst. 2).
+-- MODEL: procentni strop ponechavame presny az do zaokrouhleni snizeneho zakladu (§ 16 odst. 2),
+-- priznani v celych Kc ho orizne na koruny (doc/otazky.md, otazka 9).
 def giftDeduction (base : Rat) (gifts : Int) (p : Params := p2026) : Rat :=
   if base * giftMinPct < (gifts : Rat) * 100 ∨ giftMinAmount ≤ gifts then
     min gifts (percent p.giftMaxPct base)
