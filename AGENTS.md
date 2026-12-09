@@ -1,16 +1,17 @@
 # AGENTS.md — lean-czech-law
 
-České právo jako formální model v Lean 4, zatím daň z příjmů fyzických osob (zákon č. 586/1992 Sb.), zdravotní
-pojistné OSVČ (zákon č. 592/1992 Sb.) a důchodové pojistné OSVČ (zákon č. 589/1992 Sb.): výpočet jako spustitelná
-funkce, vlastnosti zákona jako věty ověřené jádrem Leanu a doslovné citace ustanovení strojově kontrolované proti
-otevřeným datům e-Sbírky. Co projekt umí a kde jsou hranice, drží [README.md](README.md).
+České právo jako formální model v Lean 4, zatím daň z příjmů fyzických osob (zákon č. 586/1992 Sb.) včetně
+paušálního režimu, zdravotní pojistné OSVČ (zákon č. 592/1992 Sb.) a důchodové pojistné OSVČ (zákon č. 589/1992
+Sb.): výpočet jako spustitelná funkce, vlastnosti zákona jako věty ověřené jádrem Leanu a doslovné citace
+ustanovení strojově kontrolované proti otevřeným datům e-Sbírky. Co projekt umí a kde jsou hranice, drží
+[README.md](README.md).
 
 ## Pravidla
 
 - **Struktura `CzLaw/<předpis>/<téma>/`.** Kořen `CzLaw` je české právo, pod ním předpis podle zažité
   zkratky nebo krátkého názvu (`Zdp` = 586/1992 Sb., `DanovyRad` = 280/2009 Sb., `ZdravotniPojistne` =
-  592/1992 Sb., `SocialniPojistne` = 589/1992 Sb.) a pod ním téma (`Zdp/Dpfo`, `ZdravotniPojistne/Osvc`,
-  `SocialniPojistne/Osvc`). Jmenný prostor
+  592/1992 Sb., `SocialniPojistne` = 589/1992 Sb.) a pod ním téma (`Zdp/Dpfo`, `Zdp/PausalniRezim`,
+  `ZdravotniPojistne/Osvc`, `SocialniPojistne/Osvc`). Jmenný prostor
   kopíruje cestu (`CzLaw.Zdp.Dpfo`); společné věci (peníze, citace) leží přímo v `CzLaw/`. Názvy modulů
   UpperCamelCase podle konvence Leanu.
 - **Každé ustanovení v modelu nese citaci.** Definice má v doc-komentáři odkaz na paragraf (`§ 16 odst. 1`)
@@ -57,6 +58,7 @@ Scope je oblast repa, ne typ změny.
   | scope | oblast |
   | --- | --- |
   | `dpfo` | model DPFO v `CzLaw/Zdp/Dpfo/` (pravidla, věty, skoky, citace) |
+  | `pausalni-rezim` | paušální režim v `CzLaw/Zdp/PausalniRezim/` (pásma, paušální daň, zálohy, věty, citace) |
   | `danovy-rad` | témata v `CzLaw/DanovyRad/` |
   | `zdravotni-pojistne` | témata v `CzLaw/ZdravotniPojistne/` (pojistné OSVČ, věty, citace) |
   | `socialni-pojistne` | témata v `CzLaw/SocialniPojistne/` (důchodové pojistné OSVČ, účast na pojištění, věty, citace) |

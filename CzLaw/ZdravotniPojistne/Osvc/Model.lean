@@ -1,4 +1,5 @@
 import CzLaw.Zdp.Dpfo.Model
+import CzLaw.Zdp.PausalniRezim.Band
 
 /-!
 # CzLaw.ZdravotniPojistne.Osvc.Model — pojistne na verejne zdravotni pojisteni OSVC za rok
@@ -14,12 +15,17 @@ je kalendarni rok (§ 4 odst. 2). Vypocet navazuje na model DPFO:
    kterych pro osobu platil (§ 3a odst. 3 a 4),
 5. pojistne cini 13,5 % vymerovaciho zakladu a zaokrouhluje se na cele koruny nahoru (§ 2).
 
+OSVC, jejiz dan z prijmu je rovna pausalni dani, plati pojistne z vymerovaciho zakladu pasma
+pausalniho rezimu (§ 3a odst. 5 az 7) a zalohy podle § 8a. Danovy zaklad ani minimum se u ni
+nepouziji.
+
 Co model zamerne vynechava, je oznaceno `-- MODEL:` a shrnuto v README.
 -/
 
 namespace CzLaw.ZdravotniPojistne.Osvc
 
 open CzLaw.Zdp.Dpfo (Params Taxpayer partial7)
+open CzLaw.Zdp.PausalniRezim (Band)
 
 /-! ## Castky ze zakona -/
 
@@ -47,7 +53,9 @@ mesicu. `months` je pocet mesicu rozhodneho obdobi, ve kterych minimum platilo. 
 kterou minimum neplati po cele rozhodne obdobi (§ 3a odst. 3), je to nula. -/
 -- MODEL: pocet mesicu prebira model ze vstupu. Mesic se nezapocte, pokud po cely kalendarni mesic
 -- osoba nebyla OSVC, mela narok na nemocenske, penezitou pomoc v materstvi nebo dlouhodobe
--- osetrovne z pojisteni OSVC, anebo pro ni platila vyjimka podle § 3a odst. 3.
+-- osetrovne z pojisteni OSVC, anebo pro ni platila vyjimka podle § 3a odst. 3. Pro OSVC, ktera byla
+-- aspon po cast roku poplatnikem v pausalnim rezimu a jejiz dan neni rovna pausalni dani, se
+-- odstavce 3 a 4 nepouziji (§ 3a odst. 7 veta druha) a vstupem je 12 mesicu.
 def minimumBase (p : Params) (months : Nat) : Rat := annualMinimumBase p * (min months 12 : Nat) / 12
 
 /-! ## Vymerovaci zaklad a pojistne -/
@@ -68,13 +76,47 @@ def premiumFor (p : Params) (months : Nat) (taxBase : Rat) : Int :=
   (percent ratePct (premiumBase p months taxBase)).ceil
 
 /-- § 3a odst. 1: danovym zakladem je dilci zaklad dane z prijmu ze samostatne cinnosti. -/
--- MODEL: mimo pausalni rezim (§ 3a odst. 5 az 7), stejne jako model DPFO. Dilci zaklad prebirame
+-- MODEL: OSVC, jejiz dan je rovna pausalni dani, pocita `flatPremium`. Dilci zaklad prebirame
 -- presny vcetne zlomku koruny (doc/otazky.md, otazka 9). Pojistne ze zamestnani (§ 3) nepocitame.
 -- MODEL: skutecne vydaje v dilcim zakladu neobsahuji pojistne OSVC (§ 25 odst. 1 pism. g ZDP),
 -- pojistne proto dilci zaklad zpetne nemeni.
 -- MODEL: pojistne priradime roku, za ktery se plati. Zalohy, doplatek a preplatek (§ 7 a § 8)
 -- nepocitame.
 def premium (p : Params) (months : Nat) (t : Taxpayer) : Int := premiumFor p months (partial7 t)
+
+/-! ## Pausalni rezim -/
+
+/-- § 3a odst. 5 pism. b): vymerovaci zaklad pro druhe pasmo pausalniho rezimu. -/
+def secondBandBase : Int := 319200
+/-- § 3a odst. 5 pism. c): vymerovaci zaklad pro treti pasmo pausalniho rezimu. -/
+def thirdBandBase : Int := 470400
+/-- § 8a: zaloha se stanovi z jedne dvanactiny vymerovaciho zakladu pasma. -/
+def advanceParts : Nat := 12
+
+/-- § 3a odst. 5 a 6: vymerovaci zaklad OSVC, jejiz dan z prijmu je rovna pausalni dani, za cely
+rok. Urcuje ho pasmo, podle ktereho je stanovena pausalni dan. Pro prvni pasmo je to minimalni
+vymerovaci zaklad. -/
+def flatBase (p : Params) : Band → Rat
+  | .first => annualMinimumBase p
+  | .second => secondBandBase
+  | .third => thirdBandBase
+
+/-- § 3a odst. 7: vymerovaci zaklad snizeny na pomernou cast podle poctu kalendarnich mesicu
+v pausalnim rezimu. -/
+def flatPremiumBase (p : Params) (b : Band) (months : Nat) : Rat :=
+  flatBase p b * (min months 12 : Nat) / 12
+
+/-- § 2: pojistne OSVC, jejiz dan z prijmu je rovna pausalni dani, zaokrouhlene na cele koruny
+nahoru. -/
+def flatPremium (p : Params) (b : Band) (months : Nat) : Int :=
+  (percent ratePct (flatPremiumBase p b months)).ceil
+
+/-- § 8a: mesicni zaloha poplatnika v pausalnim rezimu, 13,5 % z dvanactiny vymerovaciho zakladu
+zvoleneho pasma. -/
+-- MODEL: zalohu zaokrouhlujeme na cele koruny nahoru podle § 2 odst. 2, zalohy jsou formou placeni
+-- pojistneho (§ 7 odst. 1). Zalohy zverejnene Financni spravou (3 306, 3 591 a 5 292 Kc) tomu
+-- odpovidaji.
+def flatAdvance (p : Params) (b : Band) : Int := (percent ratePct (flatBase p b / advanceParts)).ceil
 
 /-! ## Vysledek -/
 
@@ -98,5 +140,6 @@ def compute (p : Params) (months : Nat) (t : Taxpayer) : Result :=
 attribute [law_rule]
   ratePct baseSharePct minimumMultiple minimumWagePct averageWage annualMinimumBase minimumBase
   assessmentBase premiumBase premiumFor premium
+  secondBandBase thirdBandBase advanceParts flatBase flatPremiumBase flatPremium flatAdvance
 
 end CzLaw.ZdravotniPojistne.Osvc

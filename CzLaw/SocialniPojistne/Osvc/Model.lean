@@ -1,4 +1,5 @@
 import CzLaw.Zdp.Dpfo.Model
+import CzLaw.Zdp.PausalniRezim.Band
 
 /-!
 # CzLaw.SocialniPojistne.Osvc — duchodove pojistne OSVC (zakon c. 589/1992 Sb.)
@@ -13,11 +14,16 @@ ze 40 % na 35 % prumerne mzdy. Pro rocni pojistne za rok 2026 plati podle jeho p
 ustanoveni nizsi zaklad ve vsech mesicich. Zalohy za mesice pred 1. 7. 2026 se ale stanovi podle
 dosavadniho zneni, proto se minimalni zalohy a rocni pojistne lisi. Rozdil vyrovnava vratka na zadost
 a vyporadani po skonceni roku.
+
+OSVC, jejiz dan z prijmu je rovna pausalni dani, plati pojistne z mesicniho vymerovaciho zakladu
+pasma pausalniho rezimu (§ 5b odst. 3 a § 14 odst. 3). U poplatniku v pausalnim rezimu plati nizsi
+nejnizsi zaklad podle prechodnych ustanoveni uz od 1. 1. 2026, a to pro zalohy i rocni pojistne.
 -/
 
 namespace CzLaw.SocialniPojistne.Osvc
 
 open CzLaw.Zdp.Dpfo (Params Taxpayer partial7)
+open CzLaw.Zdp.PausalniRezim (Band)
 
 /-! ## Castky ze zakona -/
 
@@ -121,7 +127,7 @@ def premiumFor (p : Params) (a : Activity) (months : Nat) (taxBase : Rat) : Int 
 
 /-- § 5b odst. 1 a § 6 odst. 2: pojistne za kalendarni rok. Danovym zakladem je dilci zaklad dane
 z prijmu ze samostatne cinnosti. -/
--- MODEL: mimo pausalni rezim, v nemz se vymerovaci zaklad urcuje podle § 5b odst. 3.
+-- MODEL: OSVC, jejiz dan je rovna pausalni dani, pocita `flatPremium`.
 -- MODEL: dilci zaklad § 7 prebirame presny, priznani ho uvadi v celych Kc (otazka 9).
 -- MODEL: pojistne se priradi roku, za ktery se plati. Zalohy a jejich vyporadani pocita zvlast
 -- oddil Zalohy a vyporadani roku 2026.
@@ -140,13 +146,18 @@ mesicem noveho zneni je tedy cervenec. Poradove cislo mesice neni castkou ze zak
 deklarace nenese `law_rule` a kontrola hodnot se na ni nevztahuje. -/
 def amendmentMonth : Nat := 7
 
+/-- § 14 odst. 5 veta prvni ve zneni ucinnem do 30. 6. 2026 a odst. 13: nejnizsi mesicni
+vymerovaci zaklad pri hlavni cinnosti podle dosavadniho zneni, zaokrouhleny na cele Kc nahoru. -/
+def mainMinimumBaseBeforeAmendment (p : Params) : Int :=
+  (percent mainMinimumPctBeforeAmendment p.averageWage).ceil
+
 /-- § 14 odst. 5 a 13: nejnizsi mesicni vymerovaci zaklad pro zalohu za kalendarni mesic roku 2026,
 zaokrouhleny na cele Kc nahoru. Cl. II bod 1 zakona c. 90/2026 Sb.: zalohy pri hlavni cinnosti za
 mesice pred ucinnosti zakona se stanovi podle dosavadniho zneni. -/
 def advanceMinimumBase (p : Params) (a : Activity) (month : Nat) : Int :=
   match a with
   | .main =>
-    if month < amendmentMonth then (percent mainMinimumPctBeforeAmendment p.averageWage).ceil
+    if month < amendmentMonth then mainMinimumBaseBeforeAmendment p
     else monthlyMinimumBase p .main
   | .secondary => monthlyMinimumBase p .secondary
 
@@ -176,6 +187,49 @@ se zalohami zaplacenymi za rok. Cl. II bod 5 veta druha zakona c. 90/2026 Sb.: d
 nezahrne castka vracena na zadost podle bodu 2. -/
 def settlement (premium advancesPaid refunded : Int) : Int := premium - (advancesPaid - refunded)
 
+/-! ## Pausalni rezim -/
+
+/-- § 14 odst. 3 pism. a): mesicni vymerovaci zaklad prvniho pasma je nejnizsi mesicni vymerovaci
+zaklad pri hlavni cinnosti zvyseny o 15 %. -/
+def firstBandIncreasePct : Nat := 15
+/-- § 14 odst. 3 pism. b): mesicni vymerovaci zaklad druheho pasma. -/
+def secondBandMonthlyBase : Int := 28050
+/-- § 14 odst. 3 pism. c): mesicni vymerovaci zaklad tretiho pasma. -/
+def thirdBandMonthlyBase : Int := 42900
+
+/-- § 14 odst. 3 pism. a) a odst. 13: mesicni vymerovaci zaklad prvniho pasma z daneho nejnizsiho
+mesicniho vymerovaciho zakladu podle § 14 odst. 5 vety prvni, zaokrouhleny na cele Kc nahoru. -/
+def firstBandMonthlyBase (minimum : Int) : Int := (minimum + percent firstBandIncreasePct minimum).ceil
+
+/-- § 14 odst. 3: mesicni vymerovaci zaklad poplatnika v pausalnim rezimu. Cl. II body 4 a 5
+zakona c. 90/2026 Sb.: zalohy od 1. 1. 2026 i vymerovaci zaklad za rok 2026 vychazeji ze zneni
+od 1. 7. 2026, prvni pasmo tedy z nejnizsiho zakladu 35 % prumerne mzdy. -/
+def flatMonthlyBase (p : Params) : Band → Int
+  | .first => firstBandMonthlyBase (monthlyMinimumBase p .main)
+  | .second => secondBandMonthlyBase
+  | .third => thirdBandMonthlyBase
+
+/-- § 14 odst. 1 a 3: mesicni zaloha poplatnika v pausalnim rezimu pro zvolene pasmo. -/
+def flatAdvance (p : Params) (b : Band) : Int := advanceFor (flatMonthlyBase p b)
+
+/-- § 5b odst. 3: vymerovaci zaklad OSVC, jejiz dan z prijmu je rovna pausalni dani. Je to soucin
+mesicniho vymerovaciho zakladu pasma, podle ktereho je urcena pausalni dan, a poctu mesicu
+v pausalnim rezimu. -/
+def flatPremiumBase (p : Params) (b : Band) (months : Nat) : Int := (min months 12 : Nat) * flatMonthlyBase p b
+
+/-- § 7 odst. 1 pism. e) bod 1 a odst. 3: pojistne OSVC, jejiz dan z prijmu je rovna pausalni dani.
+Podle § 10 odst. 7 zakona c. 155/1995 Sb. je po dobu pausalniho rezimu ucastna pojisteni bez ohledu
+na druh cinnosti. -/
+-- MODEL: bez slevy pro OSVC se starobnim duchodem (§ 14bb).
+def flatPremium (p : Params) (b : Band) (months : Nat) : Int :=
+  (percent ratePct (flatPremiumBase p b months)).ceil
+
+/-- Cl. II bod 4 zakona c. 90/2026 Sb.: zaloha prvniho pasma podle zneni do 30. 6. 2026 prevysovala
+zalohu podle noveho zneni, ktere pro poplatniky v pausalnim rezimu plati od 1. 1. 2026, o tento
+rozdil. -/
+def flatAdvanceOverpaid (p : Params) : Int :=
+  advanceFor (firstBandMonthlyBase (mainMinimumBaseBeforeAmendment p)) - flatAdvance p .first
+
 /-- Mezivysledky pro vypis: rozhodna castka (jen u vedlejsi cinnosti), ucast na pojisteni,
 55 % danoveho zakladu, minimalni a vysledny vymerovaci zaklad a pojistne. -/
 structure Result where
@@ -202,6 +256,8 @@ attribute [law_rule]
   ratePct baseSharePct mainMinimumPct secondaryMinimumPct maximumMultiple decisiveMultiple
   decisiveParts annualDecisiveAmount decisiveTwelfth decisiveAmount participates
   monthlyMinimumBase minimumBase maximumBase assessmentBase premiumBase premiumFor premium
-  mainMinimumPctBeforeAmendment advanceMinimumBase advanceFor minimumAdvance refundOnRequest settlement
+  mainMinimumPctBeforeAmendment mainMinimumBaseBeforeAmendment advanceMinimumBase advanceFor minimumAdvance
+  refundOnRequest settlement firstBandIncreasePct secondBandMonthlyBase thirdBandMonthlyBase
+  firstBandMonthlyBase flatMonthlyBase flatAdvance flatPremiumBase flatPremium flatAdvanceOverpaid
 
 end CzLaw.SocialniPojistne.Osvc

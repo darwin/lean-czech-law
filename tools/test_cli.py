@@ -254,6 +254,76 @@ class CommandLineTests(unittest.TestCase):
         self.assert_error(self.calculate({"varianty": [mixed]}), 1,
                           "$.varianty[0].pojistne: duchodoveHlavniMesicu a duchodoveVedlejsiMesicu nelze uvest soucasne")
 
+    def test_flat_regime(self):
+        def flat(band, osvc, **fields):
+            regime = {"pasmo": band}
+            if "mesicu" in fields:
+                regime["mesicu"] = fields.pop("mesicu")
+            return dict(fields, osvc=osvc, pausalniRezim=regime)
+
+        result = self.calculate({"varianty": [
+            flat(1, {"zivnost": 1500000, "vydaje": "skutecne", "skutecneVydaje": 1000000},
+                 tok={"prijato": 1500000, "zaplaceno": 1000000}),
+            flat(1, {"zivnost": 1500001}, tok={"prijato": 1500001, "zaplaceno": 1000000}),
+            flat(2, {"zivnost": 1500000}),
+            flat(3, {"remeslo": 1500000, "jine": 500000}, mesicu=6.0),
+            flat(1, {"remeslo": 1499999, "jine": 500001}),
+            flat(1, {"zivnost": 800000}, zamestnani=100000, tok={"prijato": 900000, "zaplaceno": 0}),
+            flat(1, {"zivnost": 800000}, najem={"prijmy": 50001}),
+            flat(1, {"zivnost": 800000}, najem={"prijmy": 50000}, tok={"prijato": 850000, "zaplaceno": 0}),
+            {"zamestnani": 600000, "tok": {"prijato": 600000, "zaplaceno": 0}}]})
+        header = result.stdout.splitlines()
+        self.assertIn("§ 2a, § 7a a § 38lk zakona c. 586/1992 Sb.", header[1])
+        self.assertEqual(header[2], "")
+        rows = self.rows(result, 9)
+        self.assertEqual(rows["dilci zaklad § 7"], ["-"] * 5 + ["320 000", "320 000", "-", "0"])
+        self.assertEqual(rows["predepsana dan § 38b"], ["-"] * 5 + ["32 160", "22 410", "-", "59 160"])
+        self.assertEqual(rows["pausalni: rozhodne prijmy § 2a/5"],
+                         ["1 500 000", "1 500 001", "1 500 000", "2 000 000", "2 000 000"] + ["800 000"] * 3 + ["-"])
+        self.assertEqual(rows["pausalni: pripustna pasma § 2a/5"], ["1, 2, 3", "2, 3", "1, 2, 3", "1, 2, 3", "3"]
+                         + ["1, 2, 3"] * 3 + ["-"])
+        self.assertEqual(rows["pausalni: zvolene pasmo § 2a/1"], ["1", "1", "2", "3"] + ["1"] * 4 + ["-"])
+        self.assertEqual(rows["pausalni: mesicu v rezimu § 7a/6"], ["12"] * 3 + ["6"] + ["12"] * 4 + ["-"])
+        self.assertEqual(rows["pausalni: mesicni zaloha § 38lk"], ["9 162", "9 162", "16 745", "27 139"]
+                         + ["9 162"] * 4 + ["-"])
+        self.assertEqual(rows["pausalni: uhrn zaloh § 38lk"], ["109 944", "109 944", "200 940", "162 834"]
+                         + ["109 944"] * 4 + ["-"])
+        self.assertEqual(rows["pausalni: dan rovna pausalni § 7a/1"],
+                         ["ano"] * 5 + ["ne (pism. b)"] * 2 + ["ano", "-"])
+        self.assertEqual(rows["pausalni: pasmo pausalni dane § 7a/6"], ["1", "2", "2", "3", "3", "-", "-", "1", "-"])
+        self.assertEqual(rows["pausalni: pausalni dan § 7a/6"],
+                         ["1 200", "59 556", "59 556", "55 920", "111 840", "-", "-", "1 200", "-"])
+        self.assertEqual(rows["pausalni: duchodove pojistne § 5b/3"],
+                         ["69 064", "98 288", "98 288", "75 161", "150 322", "-", "-", "69 064", "-"])
+        self.assertEqual(rows["pausalni: zdravotni pojistne § 3a/5"],
+                         ["39 664", "43 092", "43 092", "31 752", "63 504", "-", "-", "39 664", "-"])
+        self.assertEqual(rows["pausalni: dan a pojistne za rok"],
+                         ["109 928", "200 936", "200 936", "162 833", "325 666", "-", "-", "109 928", "-"])
+        self.assertEqual(rows["pausalni: doplatek/preplatek § 38ll"],
+                         ["-16", "90 992", "-4", "-1", "215 722", "-", "-", "-16", "-"])
+        self.assertEqual(rows["penezni tok po rocni DPFO"],
+                         ["498 800", "440 445", "-", "-", "-", "867 840", "-", "848 800", "540 840"])
+        self.assertEqual(rows["penezni tok po DPFO a pojistnem"], ["390 072", "299 065"] + ["-"] * 5 + ["740 072", "-"])
+
+    def test_flat_regime_input(self):
+        for invalid in (0, 4, 1.5, "1", True, None):
+            with self.subTest(pasmo=invalid):
+                result = self.calculate({"varianty": [{"pausalniRezim": {"pasmo": invalid}}]})
+                self.assert_error(result, 1, "$.varianty[0].pausalniRezim.pasmo musi byt 1, 2 nebo 3")
+        self.assert_error(self.calculate({"varianty": [{"pausalniRezim": {}}]}), 1,
+                          "$.varianty[0].pausalniRezim.pasmo musi byt 1, 2 nebo 3")
+        for invalid in (0, 13, -1, 6.5, "12", None):
+            with self.subTest(mesicu=invalid):
+                result = self.calculate({"varianty": [{"pausalniRezim": {"pasmo": 1, "mesicu": invalid}}]})
+                self.assert_error(result, 1, "$.varianty[0].pausalniRezim.mesicu musi byt pocet mesicu 1 az 12")
+        self.assert_error(self.calculate({"varianty": [{"pausalniRezim": {"pasmo": 1, "pojistne": 1}}]}), 1,
+                          "$.varianty[0].pausalniRezim.pojistne: neznamy klic")
+        self.assert_error(self.calculate({"varianty": [{"pausalniRezim": [1]}]}), 1,
+                          "$.varianty[0].pausalniRezim musi byt objekt")
+        both = {"pausalniRezim": {"pasmo": 1}, "pojistne": {"zdravotniMinimumMesicu": 12}}
+        self.assert_error(self.calculate({"varianty": [both]}), 1,
+                          "$.varianty[0]: pausalniRezim a pojistne nelze uvest soucasne")
+
     def test_official_forms(self):
         paths = sorted((EXAMPLES / "formulare").glob("*.json"))
         self.assertTrue(paths)

@@ -1,8 +1,9 @@
 {
-  "popis": "Synteticke priklady (zadna skutecna data): OSVC s pausalem vs. skutecnymi vydaji vcetne zdravotniho a duchodoveho pojistneho, hranice ucasti na duchodovem pojisteni pri vedlejsi cinnosti a skok u prodeje cennych papiru.",
+  "popis": "Synteticke priklady (zadna skutecna data): OSVC s vydaji pausalem, se skutecnymi vydaji a s pausalni dani vcetne zdravotniho a duchodoveho pojistneho, hranice ucasti na duchodovem pojisteni pri vedlejsi cinnosti a skok u prodeje cennych papiru.",
   "varianty": [
     {"tok": {"prijato": 1500000, "zaplaceno": 1000000}, "nazev": "OSVC pausal", "osvc": {"zivnost": 1500000, "vydaje": "pausal", "skutecneVydaje": 1000000}, "pojistne": {"zdravotniMinimumMesicu": 12, "duchodoveHlavniMesicu": 12}},
     {"tok": {"prijato": 1500000, "zaplaceno": 1000000}, "nazev": "OSVC skutecne", "osvc": {"zivnost": 1500000, "vydaje": "skutecne", "skutecneVydaje": 1000000}, "pojistne": {"zdravotniMinimumMesicu": 12, "duchodoveHlavniMesicu": 12}},
+    {"tok": {"prijato": 1500000, "zaplaceno": 1000000}, "nazev": "OSVC pausalni dan", "osvc": {"zivnost": 1500000}, "pausalniRezim": {"pasmo": 1}},
     {"tok": {"prijato": 1500000, "zaplaceno": 1000000}, "nazev": "OSVC vedlejsi", "osvc": {"zivnost": 1500000, "vydaje": "skutecne", "skutecneVydaje": 1000000}, "pojistne": {"zdravotniMinimumMesicu": 0, "duchodoveVedlejsiMesicu": 12}},
     {"tok": {"prijato": 817520, "zaplaceno": 100000}, "nazev": "vedlejsi 117 520", "zamestnani": 600000, "osvc": {"zivnost": 217520, "vydaje": "skutecne", "skutecneVydaje": 100000}, "pojistne": {"zdravotniMinimumMesicu": 0, "duchodoveVedlejsiMesicu": 12}},
     {"tok": {"prijato": 817521, "zaplaceno": 100000}, "nazev": "vedlejsi 117 521", "zamestnani": 600000, "osvc": {"zivnost": 217521, "vydaje": "skutecne", "skutecneVydaje": 100000}, "pojistne": {"zdravotniMinimumMesicu": 0, "duchodoveVedlejsiMesicu": 12}},

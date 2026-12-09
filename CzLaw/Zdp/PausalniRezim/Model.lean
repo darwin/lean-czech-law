@@ -1,0 +1,185 @@
+import CzLaw.ZdravotniPojistne.Osvc.Model
+import CzLaw.SocialniPojistne.Osvc.Model
+
+/-!
+# CzLaw.Zdp.PausalniRezim.Model — pausalni dan a pausalni zalohy
+
+Poplatnik v pausalnim rezimu plati kazdy mesic pausalni zalohu. Ta zahrnuje zalohu na dan a zalohy
+na duchodove a zdravotni pojisteni (§ 38lk ZDP). Je-li jeho dan rovna pausalni dani (§ 7a), nepodava
+danove priznani ani prehledy pro pojistne. Dan cini pocet mesicu v pausalnim rezimu krat zaloha na
+dan pasma. Pojistne se urci z vymerovacich zakladu pasma a pocita ho model pojistneho. Tento model
+pocita:
+
+1. rozhodne prijmy kazdeho pasma podle skladby prijmu ze samostatne cinnosti (§ 2a odst. 5),
+2. pasma, jejichz rozhodne prijmy poplatnik nepresahl (§ 2a odst. 1 pism. b) a § 7a odst. 1),
+3. zda je dan rovna pausalni dani a ktere pasmo urcuje jeji vysi (§ 7a odst. 1 a 6),
+4. pausalni dan, obe pausalni pojistna a jejich soucet za rok,
+5. mesicni pausalni zalohu zvoleneho pasma a uhrn zaloh za rok (§ 38lk).
+
+Co model zamerne vynechava, je oznaceno `-- MODEL:` a shrnuto v README.
+-/
+
+namespace CzLaw.Zdp.PausalniRezim
+
+open CzLaw.Zdp.Dpfo (Params Taxpayer SelfEmployed CashFlow partial6 otherTaxableIncome)
+
+/-! ## Castky ze zakona -/
+
+/-- § 2a odst. 5 pism. a) bod 1: rozhodne prijmy prvniho pasma bez ohledu na druh samostatne
+cinnosti. -/
+def firstBandLimit : Int := 1000000
+/-- § 2a odst. 5 pism. a) bod 2: rozhodne prijmy prvniho pasma, tvori-li aspon 75 % prijmu prijmy
+s vydaji 80 % nebo 60 %. -/
+def firstBandFlatRateLimit : Int := 1500000
+/-- § 2a odst. 5 pism. a) bod 3: rozhodne prijmy prvniho pasma, tvori-li aspon 75 % prijmu prijmy
+s vydaji 80 %. -/
+def firstBandCraftLimit : Int := 2000000
+/-- § 2a odst. 5 pism. b) bod 1: rozhodne prijmy druheho pasma bez ohledu na druh samostatne
+cinnosti. -/
+def secondBandLimit : Int := 1500000
+/-- § 2a odst. 5 pism. b) bod 2: rozhodne prijmy druheho pasma, tvori-li aspon 75 % prijmu prijmy
+s vydaji 80 % nebo 60 %. -/
+def secondBandFlatRateLimit : Int := 2000000
+/-- § 2a odst. 5 pism. c): rozhodne prijmy tretiho pasma. -/
+def thirdBandLimit : Int := 2000000
+/-- § 2a odst. 5: podil prijmu s danou vyse vydaju, od ktereho plati vyssi rozhodne prijmy. -/
+def qualifyingSharePct : Nat := 75
+/-- § 7a odst. 1 pism. b) bod 4: nejvyssi celkova vyse prijmu z kapitaloveho majetku, z najmu
+a ostatnich prijmu vedle rozhodnych prijmu. -/
+def otherIncomeLimit : Int := 50000
+
+/-- § 38lk odst. 7: zaloha poplatnika v pausalnim rezimu na dan z prijmu. -/
+def taxAdvance : Band → Int
+  | .first => 100
+  | .second => 4963
+  | .third => 9320
+
+/-! ## Rozhodne prijmy a pasma -/
+
+/-- § 2a odst. 5: aspon 75 % prijmu ze samostatne cinnosti tvori dana cast prijmu. -/
+def mostly (s : SelfEmployed) (part : Int) : Bool :=
+  decide (percent qualifyingSharePct s.income ≤ part)
+
+/-- § 2a odst. 5: rozhodne prijmy pasma, tedy hranice prijmu ze samostatne cinnosti. Vyssi hranice
+plati, tvori-li aspon 75 % prijmu prijmy s vydaji 80 % (§ 7 odst. 7 pism. a), pripadne s vydaji
+80 % nebo 60 % (pism. a) a b). -/
+-- MODEL: prijmy ze samostatne cinnosti jsou zdanitelne prijmy § 7 ze vstupu, bez prijmu osvobozenych
+-- a srazkove zdanenych (§ 2a odst. 6). Uroky z uctu urceneho k podnikani (§ 2a odst. 7 pism. b)
+-- model samostatne nepocita.
+def incomeLimit (s : SelfEmployed) : Band → Int
+  | .first =>
+    if mostly s s.craft then firstBandCraftLimit
+    else if mostly s (s.craft + s.trade) then firstBandFlatRateLimit
+    else firstBandLimit
+  | .second => if mostly s (s.craft + s.trade) then secondBandFlatRateLimit else secondBandLimit
+  | .third => thirdBandLimit
+
+/-- § 2a odst. 1 pism. b), odst. 4 a § 7a odst. 1 pism. a) bod 1: poplatnik nepresahl rozhodne
+prijmy pasma. -/
+def withinBand (s : SelfEmployed) (b : Band) : Bool := decide (s.income ≤ incomeLimit s b)
+
+/-- Pasma, jejichz rozhodne prijmy poplatnik nepresahl. Pro prijmy predchoziho roku jsou to pasma,
+ktera muze zvolit pri vstupu do pausalniho rezimu nebo pri zmene pasma (§ 2a odst. 1 pism. b)
+a odst. 4). Pro prijmy beziciho roku pasma, podle kterych muze byt jeho dan rovna pausalni dani. -/
+def admissibleBands (s : SelfEmployed) : List Band := Band.all.filter (withinBand s)
+
+/-! ## Pausalni dan -/
+
+/-- § 7a odst. 1 pism. b): vedle rozhodnych prijmu ma poplatnik jen prijmy osvobozene, prijmy, ktere
+nejsou predmetem dane, prijmy zdanene srazkou a prijmy z najmu a ostatni prijmy do 50 000 Kc. -/
+-- MODEL: prijmy § 6 ve vstupu jsou prijmy zahrnovane do zakladu dane, ne prijmy zdanene srazkou
+-- podle zvlastni sazby. Prijmy z kapitaloveho majetku (§ 8) jsou mimo model.
+def onlyMinorOtherIncome (t : Taxpayer) : Bool :=
+  decide (partial6 t = 0 ∧ otherTaxableIncome t ≤ otherIncomeLimit)
+
+/-- § 7a odst. 1 a odst. 6: pasmo, podle ktereho se urci pausalni dan, nebo `none`, kdyz dan neni
+rovna pausalni dani. Nepresahl-li poplatnik rozhodne prijmy zvoleneho pasma, je to zvolene pasmo.
+Jinak je to nejnizsi vyssi pasmo, jehoz rozhodne prijmy nepresahl. -/
+-- MODEL: poplatnik byl v pausalnim rezimu ke konci roku a splnil podminky vstupu (§ 2a odst. 1
+-- pism. a, c a d). Neni platcem DPH ani spolecnikem (§ 7a odst. 1 pism. c a d) a nevylucuje dvoji
+-- zdaneni (§ 7a odst. 5).
+-- MODEL: pri prekroceni rozhodnych prijmu zvoleneho pasma predpokladame oznameni o jine vysi
+-- pausalni dane (§ 7a odst. 1 pism. a bod 2). Bez nej by se dan pocitala bezne.
+def flatTaxBand (t : Taxpayer) (chosen : Band) : Option Band :=
+  if onlyMinorOtherIncome t then chosen.andAbove.find? (withinBand t.selfEmployed) else none
+
+/-- § 7a odst. 6: pausalni dan je soucin poctu mesicu v pausalnim rezimu a zalohy na dan pasma. -/
+def flatTax (b : Band) (months : Nat) : Int := (min months 12 : Nat) * taxAdvance b
+
+/-- § 38la odst. 3 a § 38lj odst. 1: dan rovna pausalni dani a pausalni pojistne na duchodove
+a zdravotni pojisteni za rok. Vsechna tri se povazuji za vymerena uplynutim lhuty pro podani
+danoveho priznani. -/
+def annualAmount (p : Params) (b : Band) (months : Nat) : Int :=
+  flatTax b months + SocialniPojistne.Osvc.flatPremium p b months +
+    ZdravotniPojistne.Osvc.flatPremium p b months
+
+/-! ## Pausalni zalohy -/
+
+/-- § 38lk odst. 2: pausalni zaloha zahrnuje zalohu na dan a zalohy na duchodove a zdravotni
+pojisteni. Zalohy plati poplatnik pro zvolene pasmo. -/
+def flatAdvance (p : Params) (b : Band) : Int :=
+  taxAdvance b + SocialniPojistne.Osvc.flatAdvance p b + ZdravotniPojistne.Osvc.flatAdvance p b
+
+/-- § 38lk odst. 1 a 4: uhrn pausalnich zaloh za kalendarni mesice v pausalnim rezimu. -/
+-- MODEL: zaloha za mesic zahajeni cinnosti je splatna az v nasledujicim mesici (§ 38lk odst. 5),
+-- model ji priradi mesici, za ktery se plati.
+def advancesTotal (p : Params) (b : Band) (months : Nat) : Int := (min months 12 : Nat) * flatAdvance p b
+
+/-- § 38ll odst. 1: dan, pausalni pojistna i pausalni zalohy se eviduji na spolecnem osobnim
+danovem uctu. Kladny vysledek je nedoplatek, zaporny preplatek. -/
+-- MODEL: vraceni preplatku na zadost (§ 38lm) a jeho pouziti na pozdejsi zalohy nepocitame.
+def settlement (amount advancesPaid : Int) : Int := amount - advancesPaid
+
+/-! ## Vysledek -/
+
+/-- Dan rovna pausalni dani a pausalni pojistna za rok. -/
+structure Amounts where
+  /-- Pasmo, podle ktereho se urcuje pausalni dan. -/
+  band : Band
+  tax : Int
+  pension : Int
+  health : Int
+  /-- Soucet dane a obou pojistnych. -/
+  total : Int
+  deriving Repr
+
+/-- Mezivysledky pausalniho rezimu: rozhodne prijmy, pripustna pasma, zalohy zvoleneho pasma a, je-li
+dan rovna pausalni dani, rocni castky a vyporadani se zalohami. -/
+structure Result where
+  income : Int
+  admissible : List Band
+  /-- § 7a odst. 1 pism. b): vedle rozhodnych prijmu jen drobne ostatni prijmy. -/
+  onlyMinorOtherIncome : Bool
+  monthlyAdvance : Int
+  advances : Int
+  amounts : Option Amounts
+  /-- Nedoplatek (kladny) nebo preplatek (zaporny) po zapoctu zaloh. -/
+  settlement : Option Int
+  deriving Repr
+
+def compute (p : Params) (chosen : Band) (months : Nat) (t : Taxpayer) : Result :=
+  let advances := advancesTotal p chosen months
+  let amounts := (flatTaxBand t chosen).map fun b =>
+    { band := b, tax := flatTax b months, pension := SocialniPojistne.Osvc.flatPremium p b months,
+      health := ZdravotniPojistne.Osvc.flatPremium p b months, total := annualAmount p b months }
+  { income := t.selfEmployed.income, admissible := admissibleBands t.selfEmployed,
+    onlyMinorOtherIncome := onlyMinorOtherIncome t, monthlyAdvance := flatAdvance p chosen, advances,
+    amounts, settlement := amounts.map fun a => settlement a.total advances }
+
+/-- Konstrukce modelu: penezni tok po dani rovne pausalni dani. -/
+-- MODEL: dan a pojistne priradime roku, za ktery se plati. Zalohy a preplatek nepocitame
+-- a `flow.payments` je nesmi obsahovat.
+def cashAfterTax (flow : CashFlow) (a : Amounts) : Int := flow.receipts - flow.payments - a.tax
+
+/-- Konstrukce modelu: penezni tok po dani rovne pausalni dani a po pausalnich pojistnych. -/
+def cash (flow : CashFlow) (a : Amounts) : Int := cashAfterTax flow a - a.pension - a.health
+
+-- `Band`, `Amounts`, `Result`, `compute`, `cashAfterTax` a `cash` jen nesou udaje a skladaji
+-- vysledky, proto bez `law_rule`.
+attribute [law_rule]
+  firstBandLimit firstBandFlatRateLimit firstBandCraftLimit secondBandLimit secondBandFlatRateLimit
+  thirdBandLimit qualifyingSharePct otherIncomeLimit taxAdvance mostly incomeLimit withinBand
+  admissibleBands onlyMinorOtherIncome flatTaxBand flatTax annualAmount flatAdvance advancesTotal
+  settlement
+
+end CzLaw.Zdp.PausalniRezim

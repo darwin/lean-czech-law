@@ -131,3 +131,25 @@ k příloze č. 2. Směr zaokrouhlení jednotlivých řádků neurčují. [§ 16
 - **Zbývá ověřit:** zda formulář hlásí překročení stropu jako propustnou chybu. Tu protokol vypíše až po
   odstranění kritických chyb, tedy po vyplnění finančního úřadu a identifikace poplatníka. Dále chování formuláře
   pro rok 2026 a to, které zaokrouhlení řádku 46 přijímá správce daně.
+
+## 10. Roční pojistné v paušálním režimu
+
+Paušální záloha obsahuje zálohy na obě pojistná. Každá se zaokrouhluje nahoru, i když zákon o pojistném
+na zdravotní pojištění zaokrouhlení zálohy výslovně neupravuje (§ 2 odst. 2 a § 8a zákona č. 592/1992 Sb.).
+Je-li daň rovna paušální dani, určí se pojistné z ročního vyměřovacího základu pásma (§ 5b odst. 3 a § 7 odst. 1
+písm. e) bod 1 a odst. 3 zákona č. 589/1992 Sb., § 3a odst. 5 až 7 a § 2 zákona č. 592/1992 Sb.). Jako vyměřené
+pojistné ho evidují § 38la odst. 3 a § 38lj zákona o daních z příjmů. Se „částí záloh převyšující pojistné“
+poplatníků, jejichž daň je rovna paušální dani, počítá § 20 odst. 2 písm. d) zákona č. 592/1992 Sb. ČSSZ i Finanční
+správa uvádějí měsíční základy a zálohy, roční pojistné ani rozdíl proti zálohám ale nepopisují.
+[ČSSZ – OSVČ v paušálním režimu](https://www.cssz.gov.cz/web/cz/osvc-v-pausalnim-rezimu),
+[FS – paušální daň v roce 2026](https://financnisprava.gov.cz/cs/dane/dane/dan-z-prijmu/pausalni-dan/informace-k-institutu-pausalni-dane-pro-rok)
+
+**Otevřeno.**
+
+- **Čtení A (model):** pojistné se počítá z ročního základu a zaokrouhluje jednou. V prvním pásmu roku 2026 činí
+  důchodové pojistné 29,2 % z 236 520 Kč, tedy 69 064 Kč, a zdravotní 13,5 % z 293 802 Kč, tedy 39 664 Kč.
+  Dvanáct záloh 5 756 Kč a 3 306 Kč dá 69 072 Kč a 39 672 Kč. Na společném osobním daňovém účtu tak zbude přeplatek
+  16 Kč, o jehož vrácení lze požádat (§ 38lm).
+- **Čtení B:** pojistné poplatníka, který zaplatil všechny zálohy, se rovná úhrnu záloh a přeplatek nevzniká.
+- **Dopad:** přeplatek 16 Kč v prvním, 4 Kč ve druhém a 2 Kč ve třetím pásmu za celý rok. Obecně méně než 2 Kč
+  za každý měsíc v režimu (věta `settlement_bounds`). Na paušální dani ani na volbě pásma se nic nemění.
