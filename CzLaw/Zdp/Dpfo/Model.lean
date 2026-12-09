@@ -13,7 +13,8 @@ priznani:
 2. zaklad dane § 5 (ztrata z § 7 a § 9 snizuje jen uhrn § 7 az § 10),
 3. nezdanitelne casti § 15, zaokrouhleni na sta Kc dolu § 16 odst. 2,
 4. dan § 16 (15 % / 23 %), zaokrouhleni nahoru na cele Kc,
-5. slevy § 35ba, danove zvyhodneni a bonus § 35c, dan poplatnika § 16ab.
+5. slevy § 35ba, danove zvyhodneni a bonus § 35c, dan poplatnika § 16ab,
+6. predepsana dan podle § 38b a jeji rocni rozdil proti naroku na bonus.
 
 Co model zamerne vynechava, je oznaceno `-- MODEL:` a shrnuto v README.
 -/
@@ -85,6 +86,7 @@ structure Deductions where
   /-- § 15 odst. 4 a 5: podil poplatnika po uplatneni limitu cele domacnosti. -/
   allocatedInterest : Option Int := none
   /-- § 15 odst. 6 a 7: dolozene zpusobile prispevky vcetne pojisteni dlouhodobe pece. -/
+  -- MODEL: uzivatel zada zpusobilou cast z potvrzeni. Navraceni podpory podle § 15b je mimo model.
   retirement : Int := 0
   deriving Repr
 
@@ -130,7 +132,9 @@ structure Personal where
   children : List Child := []
   deriving Repr
 
-/-- Vsechny vstupy jednoho poplatnika za jeden rok. -/
+/-- Rocni vstupy jednoho ceskeho danoveho rezidenta.
+-- MODEL: pouze tuzemske prijmy mimo pausalni rezim (§ 2a a § 7a) a mimo ucast
+spolecniku v. o. s. a komplementaru k. s. Vstupy jsou v celych Kc. -/
 structure Taxpayer where
   /-- § 6: prijmy ze zavisle cinnosti zahrnovane do zakladu dane. -/
   employment : Int := 0
@@ -146,8 +150,8 @@ structure Taxpayer where
 /-! ## Dilci zaklady dane -/
 
 /-- § 6: dilci zaklad dane je prijem (vydaje se neuplatnuji).
--- MODEL: § 6 odst. 4 (sradkova dan u malych dohod) a § 6 odst. 13 (zahranici)
-nejsou modelovany; vstup jsou prijmy, ktere do zakladu dane patri. -/
+-- MODEL: vstup zahrnuje jen prijmy ze zamestnani v rocnim zakladu dane. Zvlastni srazkovy
+rezim (§ 6 odst. 4, § 36) a vypocet pro zahranici (§ 6 odst. 13) jsou mimo model. -/
 def partial6 (t : Taxpayer) : Int := pos t.employment
 
 /-- § 7 odst. 3: uhrn zahrnutych prijmu pred vydaji. -/
@@ -161,7 +165,8 @@ def SelfEmployed.flatExpenses (s : SelfEmployed) : Rat :=
   min (percent flatBizRentPct s.bizRent) flatBizRentCap +
   min (percent flatOtherPct s.other) flatOtherCap
 
--- MODEL: rozdeleni mezi osoby je hotove a zvoleny pausal je pripustny podle § 12.
+-- MODEL: prijmy jiz byly prirazeny jednotlivym osobam podle § 12 a § 13.
+-- Pausal musi byt podle § 12 pripustny. Autorske prijmy podle § 7 odst. 6 jsou vylouceny.
 /-- § 7 odst. 3 a 7: vydaje zvoleneho rezimu. -/
 def SelfEmployed.expenses (s : SelfEmployed) : Rat :=
   match s.mode with
@@ -174,6 +179,7 @@ def SelfEmployed.expenses (s : SelfEmployed) : Rat :=
 def partial7 (t : Taxpayer) : Rat := t.selfEmployed.income - t.selfEmployed.expenses
 
 /-- § 9 odst. 3 a 4: skutecne nebo pausalni vydaje. -/
+-- MODEL: prijmy z najmu spolecneho jmeni zahrnuje jediny z manzelu (§ 9 odst. 2).
 def Rent.expenses (r : Rent) : Rat :=
   match r.mode with
   | .flat => min (percent flatRentPct r.income) flatRentCap
@@ -210,8 +216,8 @@ def partial10 (t : Taxpayer) : Int :=
 
 /-- § 5 odst. 2 a 3: zaklad dane je soucet dilcich zakladu; ztrata z § 7 a § 9
 snizuje jen uhrn dilcich zakladu § 7 az § 10, nikoli § 6.
--- MODEL: bez prenosu ztraty z minulych let (§ 34) a bez § 8 (kapitalovy majetek
-ze zahranici). -/
+-- MODEL: cely § 8 je mimo rozsah, vcetne uroku z poskytnutych uveru a zapujcek
+(§ 8 odst. 1 pism. g). Prenos ztraty mezi obdobimi podle § 34 nepocitame. -/
 def taxBase (t : Taxpayer) : Rat :=
   partial6 t + max (partial7 t + partial9 t + partial10 t) 0
 
@@ -233,6 +239,7 @@ def mortgageCap (months : Nat) (annual : Int := mortgageInterestCap) : Int := an
 
 /-- § 15 odst. 4 a cl. IV zakona c. 386/2020 Sb.: pri soubehu obou rezimu
 se mesicni limity urci pro kazdy rezim a celkovy odpocet je nejvyse 300 000 Kc. -/
+-- MODEL: vstup jiz splnuje podminky bydleni, vlastnictvi a pripadneho pomerneho uziti podle § 15 odst. 3 az 5.
 def Deductions.interest (d : Deductions) : Int :=
   let recent := min (pos d.mortgageInterest) (mortgageCap d.mortgageMonths)
   let legacy := min (pos d.legacyInterest) (mortgageCap d.legacyMonths legacyMortgageCap)
@@ -338,6 +345,7 @@ def bonusIncome (t : Taxpayer) : Int := pos t.employment + pos t.selfEmployed.in
 
 /-- § 16ab, § 35ba, § 35c a § 38b: rocni vypocet a predepsana dan. -/
 def compute (p : Params) (t : Taxpayer) : Result :=
+  -- MODEL: samostatny zaklad podle § 16a a zvlastni sazby podle § 36 jsou mimo vypocet.
   -- MODEL: bez odpoctu na vyzkum ci vzdelavani (§ 34 odst. 4) a bez slev § 35, 35a a 35b.
   let rb := reducedBase t p
   let d16 := tax16 p rb
@@ -363,7 +371,8 @@ structure CashFlow where
   deriving Repr
 
 /-- Modelovany tok po rocni DPFO. § 3 odst. 2 zahrnuje i nepenezni prijmy.
--- MODEL: penezni vstupy jsou samostatne, dan a bonus se priradi roku naroku. -/
+-- MODEL: penezni vstupy jsou samostatne, dan a bonus se priradi roku naroku.
+Pojistne na socialni zabezpeceni ani zdravotni pojisteni zde nepocitame. -/
 def CashFlow.afterTax (flow : CashFlow) (r : Result) : Int :=
   flow.receipts - flow.payments - r.annualNet
 

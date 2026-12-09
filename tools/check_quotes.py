@@ -28,7 +28,8 @@ def main():
             errors.append(f"{q['ids']}: {source} {q['path']} — {q['text']}")
     if errors:
         raise SystemExit("\n".join(errors))
-    print(f"Overeno {len(entries)} citaci.")
+    declarations = {name for q in entries for name in q["ids"]}
+    print(f"Overeno {len(entries)} citaci pro {len(declarations)} deklaraci.")
 
 
 if __name__ == "__main__":

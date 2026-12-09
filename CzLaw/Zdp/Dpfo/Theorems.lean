@@ -3,9 +3,9 @@ import CzLaw.Zdp.Dpfo.Model
 /-!
 # CzLaw.Zdp.Dpfo.Theorems — obecne vlastnosti modelu
 
-Vety plati pro vsechny vstupy (∀), ne jen pro vybrane priklady; dokazuje je
-rozhodovaci procedura `omega` pro linearni celociselnou aritmetiku. Vety o skocich
-na konkretnich castkach jsou v `CzLaw.Zdp.Dpfo.Cliffs`.
+Obecne vety uvadeji sve predpoklady u kazdeho tvrzeni. Konkretni vypocet pri mzde
+205 700 Kc doplnuje dukaz hranice kladne dane. Skoky a dalsi pocetni regrese
+jsou v `CzLaw.Zdp.Dpfo.Cliffs`.
 -/
 
 namespace CzLaw.Zdp.Dpfo

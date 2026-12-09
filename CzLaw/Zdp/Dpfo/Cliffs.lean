@@ -1,14 +1,11 @@
 import CzLaw.Zdp.Dpfo.Theorems
 
 /-!
-# CzLaw.Zdp.Dpfo.Cliffs — skoky: kde koruna navic stoji tisice
+# CzLaw.Zdp.Dpfo.Cliffs — skoky a pocetni regrese pro rok 2026
 
-Vety na konkretnich castkach roku 2026. Kazda porovnava dve situace, ktere se lisi
-o 1 Kc (nebo 100 Kc), a dokazuje presny rozdil v penezich, ktere poplatnikovi
-(domacnosti) zustanou. Dokazuje je `decide`: jadro Leanu cely vypocet provede samo.
-
-Ve vsech prikladech ma poplatnik prijem ze zamestnani 600 000 Kc rocne, pokud neni
-receno jinak.
+Priklady roku 2026 overuji castky na hranicich osvobozeni, odpoctu, slev a bonusu.
+U prodeje cennych papiru dukaz pokryva cele pasmo az do bodu zvratu.
+Scenare s peneznim tokem zadavaji skutecne prijmy a platby samostatne.
 -/
 
 namespace CzLaw.Zdp.Dpfo

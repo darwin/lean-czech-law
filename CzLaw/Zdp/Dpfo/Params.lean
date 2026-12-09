@@ -10,13 +10,14 @@ Dve skupiny cisel:
 * **castky primo v zakone** — slevy, limity, procenta pausalnich vydaju. Plati pro
   zneni zakona c. 586/1992 Sb. ucinne od 1. 8. 2026 (pro zdanovaci obdobi 2026).
 
-Kazda castka nese odkaz na ustanoveni; doslovny text je v `CzLaw.Zdp.Dpfo.Quotes` a overuje
+Parametry mezd a castky podle ZDP vychazeji z prislusnych ustanoveni. Doslovny text je v `CzLaw.Zdp.Dpfo.Quotes` a overuje
 ho `tools/check_quotes.py`.
 -/
 
 namespace CzLaw.Zdp.Dpfo
 
 /-- Obdobi, pro ktera model obsahuje uplnou sadu pravidel a parametru. -/
+-- MODEL: pro jine zdanovaci obdobi neni sada pravidel zavedena.
 inductive Params where
   | tax2026
   deriving Repr

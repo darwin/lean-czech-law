@@ -19,11 +19,10 @@ federálních zákonů. Tady jde o krok dál: model zachycuje i výpočet, ne je
 - **Výpočet za rok 2026** pro daňového rezidenta: dílčí základy § 6, § 7 (paušál i skutečné výdaje), § 9,
   vybrané § 10 s osvobozením do limitu (cenné papíry, kryptoaktiva, příležitostné příjmy), skladba základu podle
   § 5, nezdanitelné části § 15 (dary, úroky, spoření na stáří), daň § 16 se zaokrouhlením, slevy § 35ba
-  a § 35bb, daňové zvýhodnění a bonus § 35c.
+  a § 35bb, daňové zvýhodnění a bonus § 35c a předepsanou daň podle § 38b.
 - **Věty o změně příjmu** (`CzLaw/Zdp/Dpfo/Theorems.lean`). Každých dalších 100 Kč základu zvýší daň podle § 16 nejvýše o 23 Kč. U zaměstnance bez dětí se sraženou zálohou připadne uvnitř jedné stovky celý přírůstek mzdy do modelovaného toku po dani. Přechodem přes stovku může tok klesnout nejvýše o 22 Kč. Této meze dosáhne zvýšení mzdy z 2 000 099 na 2 000 100 Kč.
-- **Skoky** (`CzLaw/Zdp/Dpfo/Cliffs.lean`): konkrétní částky, kde koruna navíc stojí tisíce, s přesným rozdílem
-  dokázaným výpočtem v jádře Leanu.
-- **Citace** (`CzLaw/Zdp/Dpfo/Quotes.lean`, 40 úryvků) ověřené proti textu znění v `sources/esbirka/` (`tools/check_quotes.py`).
+- **Skoky.** Při zvýšení ceny cenných papírů ze 100 000 na 100 001 Kč může roční tok po dani klesnout o 7 499 Kč. Modul `Cliffs.lean` dokazuje i celé pásmo cen do bodu zvratu pro tento scénář.
+- **Citace.** Příkaz `just check` ověří každý úryvek z modulů `Quotes.lean` proti příslušnému uzlu znění v `sources/esbirka/` a vypíše počet citací a pokrytých deklarací.
 - **Nález v textu zákona** (`tools/findings.py`): § 35c odst. 7 odkazuje na „maximální výši daňového bonusu
   podle odstavce 3“, kterou odstavec 3 od 1. 1. 2021 neobsahuje.
 - **Varianty ze souboru** (`lake exe dpfo <soubor.json>`): tabulka výpočtu pro několik variant vedle sebe.
@@ -96,18 +95,18 @@ Soubor se skutečnými částkami držte mimo repozitář.
 
 | cesta | obsah |
 | --- | --- |
-| `CzLaw/Basic.lean` | peníze v celých Kč, zaokrouhlení (společné) |
+| `CzLaw/Basic.lean` | vstupy a výsledná daň v celých Kč, přesné racionální mezivýsledky a společné zaokrouhlení |
 | `CzLaw/Quote.lean` | struktura citace (společná) |
 | `CzLaw/DanovyRad/Rounding/` | pravidla a citace, zákon č. 280/2009 Sb.: zaokrouhlení daně (§ 146) |
 | `CzLaw/Zdp/Dpfo/Params.lean` | DPFO: parametry roku 2026 a částky ze zákona |
 | `CzLaw/Zdp/Dpfo/Model.lean` | DPFO: výpočet (`compute`) a peníze po dani (`cash`) |
-| `CzLaw/Zdp/Dpfo/Theorems.lean` | DPFO: obecné věty |
-| `CzLaw/Zdp/Dpfo/Cliffs.lean` | DPFO: skoky na konkrétních částkách |
+| `CzLaw/Zdp/Dpfo/Theorems.lean` | obecné vlastnosti výpočtu a konkrétní první kladná daň zaměstnance |
+| `CzLaw/Zdp/Dpfo/Cliffs.lean` | skoky, pásmo do bodu zvratu a početní regrese |
 | `CzLaw/Zdp/Dpfo/Quotes.lean` | DPFO: doslovné citace ustanovení |
 | `Main.lean` | CLI `dpfo` pro varianty |
 | `sources/esbirka/<předpis>/<znění>` | text znění vygenerovaný z otevřených dat e-Sbírky (needitovat) |
 | `tools/` | extrakce z e-Sbírky, kontrola citací, ověření nálezu |
-| `doc/otazky.md` | otevřené výkladové otázky |
+| `doc/otazky.md` | otevřené otázky a vyřešená výkladová rozhodnutí |
 
 ### Jak přidat další předpis
 
@@ -128,33 +127,44 @@ Adresy vydavatele poskytují denní export. Pokud už obsahují novější dávk
 
 ## Hranice modelu
 
-Model je záměrně úzký. Co nedělá (v kódu značka `-- MODEL:`):
+Knihovna a CLI počítají daň českého rezidenta za kalendářní rok 2026. Typ `Params` určuje použitelná pravidla a mzdy.
+Předpoklady jednotlivých funkcí označuje v kódu komentář `-- MODEL:`.
 
-- pojistné na sociální a zdravotní pojištění, paušální režim (§ 2a, § 7a), zálohy a roční zúčtování,
-- § 6 odst. 4 (srážková daň z malých dohod), § 8 (kapitálový majetek), § 16a (samostatný základ), § 36,
-- přenos daňové ztráty (§ 34), společníky v. o. s. a k. s., příjmy ze zahraničí, nerezidenty,
-- měsíční poměr slev a zvýhodnění (§ 35ba odst. 3, § 35c odst. 10): počítá se celý rok,
-- `cpUhrn` a `kryptoUhrn` jsou samostatné roční úhrny pro hodnotový test, včetně převodů osvobozených dobou držby. Do `cpPrijmy` či `kryptoPrijmy` patří zbývající převody a do nákladů jen výdaje k nim. Při vynechání úhrnu jej tvoří samotné zadané příjmy. Časový test i dopad stropu 40 mil. Kč u krypta (§ 4 odst. 3) posoudí uživatel,
-- `cpBezTestu`, `kryptoBezTestu` a příslušné `cpNakladyBezTestu`, `kryptoNakladyBezTestu` patří zdanitelným převodům v § 10 bez nároku na hodnotové osvobození. Příkladem je krátkodobý převod elektronického peněžního tokenu. Token do `kryptoUhrn` nepatří. U obchodního majetku posuďte zařazení do § 7 a zákonné výluky po ukončení činnosti (§ 4 odst. 1 písm. t, u, zj a zk). Při souběhu vyplňte roční úhrn podle příslušného písmene. Každý zdanitelný převod zadejte jen jednou. Pro časový test kmenového listu platí pět let, u papírů nabytých uplatněním kvalifikované zaměstnanecké opce podle § 6a se osvobození podle písm. u) neuplatní,
-- za rok 2026 lze u darů odečíst až 30 % základu podle § 1 odst. 1 zákona č. 128/2022 Sb.,
-- `uroky` a `urokyMesicu` jsou úroky a měsíce placení pro bytové potřeby obstarané od 1. 1. 2021 (150 000 Kč ročně). U dříve obstarané bytové potřeby a jejího kvalifikovaného refinancování zadejte `urokyStare` a `urokyStareMesicu` (300 000 Kč ročně). Každý limit se krátí na dvanáctiny. Při souběhu lze celkem uplatnit až 300 000 Kč za domácnost. [Metodika Finanční správy, příklady souběhu](https://financnisprava.gov.cz/assets/cs/prilohy/d-seznam-dani/Informace-ke-zmene-vyse-limitu-uhrnne-castky-uroku.pdf)
+### Poplatník a příjmy
 
-Knihovna i CLI podporují pouze zdaňovací období 2026. Typ `Params` vybírá sadu právních pravidel a mezd platnou pro daný rok.
-- Úroky zadávejte v uznatelné výši za celou domácnost. Při jediném uplatňujícím se použije celý přípustný odpočet. Při dělení zadejte také `urokyPodilPoLimitu`, svůj podíl po omezení za domácnost. U jedné smlouvy uplatňuje odpočet jediný zletilý účastník nebo všichni rovným dílem. Při 200 000 Kč úroků z nového úvěru a dvou účastnících s rovným dílem uvede každý `{"uroky":200000,"urokyPodilPoLimitu":75000}`.
-- Před zadáním úroků ověřte financovanou bytovou potřebu, vlastnictví či členství a trvalé bydlení osob podle § 15 odst. 3 až 5. Při smíšeném užití zadejte poměrnou část připadající na bydlení. U úvěru bytového družstva patří do úhrnu částka zaplacená členem připadající na jeho podíl. Při spoluvlastnictví podílu nebo společném jmění uplatňuje odpočet jedna osoba nebo všechny stejným dílem.
+- Model pokrývá rezidenta s tuzemskými příjmy mimo paušální režim (§ 2a, § 7a). Výpočet nezahrnuje účast společníků v. o. s. a komplementářů k. s., zahraniční příjmy, pojistné na sociální zabezpečení ani zdravotní pojištění.
+- Mimo rozsah je celý § 8 o kapitálovém majetku, tedy i úroky z poskytnutých úvěrů a zápůjček (§ 8 odst. 1 písm. g). Samostatný základ daně (§ 16a) a zvláštní sazby včetně malých dohod (§ 6 odst. 4, § 36) model nepočítá.
 - Vstupní částky musí být přesně vyjádřitelné v celých Kč. Prodej za 100 000,01 Kč překračuje hodnotový limit, ale CLI jej neumí zadat. Zaokrouhlení na 100 000 Kč by osvobodilo celý příjem. Varianty s haléřovými vstupy jsou proto mimo rozsah modelu.
-- Roční nárok na bonus a rozdíl předepsané daně a tohoto nároku jsou výsledky za celý rok. U dvou dětí činí při příjmu 134 400 Kč roční bonus 37 524 Kč. Skutečná platba či vratka závisí také na zálohách, již vyplacených měsíčních bonusech a žádosti o výplatu (§ 35c odst. 11 a 12). Roční zúčtování zaměstnavatele včetně pravidla zachování měsíčních bonusů (§ 35d odst. 6) je mimo výpočet.
-- Volitelný objekt `tok` obsahuje obě částky `prijato` a `zaplaceno` za rok v Kč, před DPFO. U mzdy vyjděte z peněžní částky před sraženou DPFO. Do plateb zahrňte i peněžní dary, zaplacené úroky a letošní nákupy. Směna či dřívější pořizovací cena do letošních plateb nevstupují. Tabulka odečte od tohoto toku roční daň po zohlednění nároku na bonus. Při mzdě 600 000 Kč a peněžním daru 10 000 Kč dá `{"prijato":600000,"zaplaceno":10000}` po roční DPFO 532 340 Kč. Výsledek časově přiřazuje daň k roku výpočtu. Bez objektu `tok` částku nelze určit.
 - U § 7 a § 9 předpokládáme jednoduchý případ, ve kterém stačí od připravených příjmů odečíst uznatelné výdaje podle § 23 až 33. Odpis může být daňovým výdajem bez letošní platby. Osobní útrata patří pouze do peněžního toku. Varianty paušálu a skutečných výdajů porovnávají jeden rok. Přechod mezi roky může podle § 23 odst. 8 vyžadovat úpravu předchozího základu, zejména o pohledávky, dluhy či zásoby. Zbývající letošní ztrátu model vypíše, její uplatnění v jiném období podle § 34 už nepočítá.
 - Do § 7 zadejte jen příjmy a výdaje přidělené poplatníkovi, včetně případného rozdělení na spolupracující osoby podle § 13. U společných příjmů ověřte § 12. Při nerovném dělení, pro které tento paragraf vyžaduje prokázanou výši, zvolte skutečné výdaje. Pole `jine` nezahrnuje autorské příspěvky samostatně zdaněné srážkou podle § 7 odst. 6. Příjem z nájmu ze společného jmění uveďte celý jen u jednoho z manželů (§ 9 odst. 2).
+
+### Ostatní příjmy a osvobození
+
+- `cpUhrn` a `kryptoUhrn` jsou samostatné roční úhrny pro hodnotový test, včetně převodů osvobozených dobou držby. Do `cpPrijmy` či `kryptoPrijmy` patří zbývající převody a do nákladů jen výdaje k nim. Při vynechání úhrnu jej tvoří samotné zadané příjmy. Časový test i dopad stropu 40 mil. Kč u krypta (§ 4 odst. 3) posoudí uživatel.
+- `cpBezTestu`, `kryptoBezTestu` a příslušné `cpNakladyBezTestu`, `kryptoNakladyBezTestu` patří zdanitelným převodům v § 10 bez nároku na hodnotové osvobození. Příkladem je krátkodobý převod elektronického peněžního tokenu. Token do `kryptoUhrn` nepatří. U obchodního majetku posuďte zařazení do § 7 a zákonné výluky po ukončení činnosti (§ 4 odst. 1 písm. t, u, zj a zk). Při souběhu vyplňte roční úhrn podle příslušného písmene. Každý zdanitelný převod zadejte jen jednou. Pro časový test kmenového listu platí pět let, u papírů nabytých uplatněním kvalifikované zaměstnanecké opce podle § 6a se osvobození podle písm. u) neuplatní.
+- Limit 50 000 Kč se v tomto modelu vztahuje na úhrn běžných příležitostných příjmů podle § 10 odst. 1 písm. a). Převody podle písm. b) a c) mají jiné podmínky. Zvláštní výdaje zemědělské výroby ani zákonný příjem 1 000 Kč na včelstvo při nejvýše 50 včelstvech nejsou zahrnuty. U zdanitelných prodejů zahrňte prokazatelné výdaje podle § 10 odst. 4 a 5, u papírů také příslušnou nabývací či pořizovací cenu a související poplatky při nákupu a prodeji. Náklady osvobozené části se do daňových výdajů nezapočtou, u částečného osvobození je rozdělte poměrně.
+- Ze zdanitelných převodů jiných věcí podle § 10 odst. 1 písm. b) bodu 3 jsou podporována pouze kryptoaktiva. Rozsah společného započtení s jinými věcmi řeší [otázka 5](doc/otazky.md#5-kryptoaktiva-jako-druh-příjmu-v--10).
+
+### Nezdanitelné části základu
+
+- Za rok 2026 lze u darů odečíst až 30 % základu podle § 1 odst. 1 zákona č. 128/2022 Sb. Do `dary` patří doložená hodnota po ověření příjemce, účelu, ocenění a podílu poplatníka na společném daru (§ 15 odst. 1). Model ponechává procentní strop přesný až do zaokrouhlení sníženého základu podle § 16 odst. 2. Při základu 300 142 Kč je 30 % přesně 90 042,60 Kč. Po maximálním odpočtu se zdaní 210 000 Kč. Předčasné oříznutí odpočtu na koruny by posunulo základ na 210 100 Kč.
+- `uroky` a `urokyMesicu` jsou úroky a měsíce placení pro bytové potřeby obstarané od 1. 1. 2021 (150 000 Kč ročně). U dříve obstarané bytové potřeby a jejího kvalifikovaného refinancování zadejte `urokyStare` a `urokyStareMesicu` (300 000 Kč ročně). Každý limit se krátí na dvanáctiny. Při souběhu lze celkem uplatnit až 300 000 Kč za domácnost. [Metodika Finanční správy, příklady souběhu](https://financnisprava.gov.cz/assets/cs/prilohy/d-seznam-dani/Informace-ke-zmene-vyse-limitu-uhrnne-castky-uroku.pdf)
+- Před zadáním úroků ověřte financovanou bytovou potřebu, vlastnictví či členství a trvalé bydlení osob podle § 15 odst. 3 až 5. Při smíšeném užití zadejte poměrnou část připadající na bydlení. U úvěru bytového družstva patří do úhrnu částka zaplacená členem připadající na jeho podíl. Při spoluvlastnictví podílu nebo společném jmění uplatňuje odpočet jedna osoba nebo všechny stejným dílem.
+- Úroky zadávejte v uznatelné výši za celou domácnost. Při jediném uplatňujícím se použije celý přípustný odpočet. Při dělení zadejte také `urokyPodilPoLimitu`, svůj podíl po omezení za domácnost. U jedné smlouvy uplatňuje odpočet jediný zletilý účastník nebo všichni rovným dílem. Při 200 000 Kč úroků z nového úvěru a dvou účastnících s rovným dílem uvede každý `{"uroky":200000,"urokyPodilPoLimitu":75000}`.
 - Do `sporeni` patří daňově způsobilá část příspěvků z potvrzení poskytovatelů. U dotčených penzijních produktů se posuzuje každý měsíc a část nad hranicí pro nejvyšší státní příspěvek (§ 15 odst. 7). Například potvrzených 18 000 Kč na spoření a 9 000 Kč na podporované pojištění dlouhodobé péče zadejte jako 27 000 Kč. Limit 48 000 Kč platí společně. Navrácení dřívější daňové podpory podle § 15b výpočet nepokrývá.
-- Do `dary` patří doložená hodnota po ověření příjemce, účelu, ocenění a podílu poplatníka na společném daru (§ 15 odst. 1). Model ponechává procentní strop přesný až do zaokrouhlení sníženého základu podle § 16 odst. 2. Při základu 300 142 Kč je 30 % přesně 90 042,60 Kč. Po maximálním odpočtu se zdaní 210 000 Kč. Předčasné oříznutí odpočtu na koruny by posunulo základ na 210 100 Kč.
+
+### Slevy a zvýhodnění na děti
+
+- Model předpokládá celoroční nároky. Poměrnou část za jednotlivé měsíce podle § 35ba odst. 3 a § 35c odst. 10 nepočítá.
 - Před osobními slevami předpokládáme nulový odpočet na podporu výzkumu a vývoje i odborného vzdělávání (§ 34 odst. 4) a žádné slevy podle § 35, § 35a ani § 35b. Uplatnění slevy podle § 35a nebo § 35b navíc vylučuje zvýhodnění na dítě (§ 35c odst. 1).
 - `manzelSDitetemDo3` potvrzuje celoroční soužití s manželem (včetně partnera podle § 21e odst. 3) a vyživovaným dítětem poplatníka do tří let. U vnuka vyžaduje § 35bb odst. 3 péči nahrazující péči rodičů. `prijemManzela` je zákonný vlastní příjem za rok po výlukách v § 35bb odst. 4, například po vyloučení rodičovského příspěvku. Peněžitá pomoc v mateřství se započítává. Příznaky ZTP/P potvrzují zákonný nárok na průkaz příslušné osoby.
 - `deti` zahrnuje jen vyživované děti podle § 35c odst. 6 v jedné domácnosti v EU/EHP. Totéž dítě může za stejný měsíc uplatnit jen jeden poplatník. U vnuka musí jeho rodičům chybět dostatečný příjem k uplatnění nároku. Zletilé dítě do 26 let musí splnit podmínky přípravy na povolání či zdravotních překážek a nesmí mu být přiznán invalidní důchod třetího stupně. `invalidita` potvrzuje přiznaný invalidní důchod nebo příslušnou zákonnou alternativu, včetně souběhu se starobním důchodem (§ 35ba odst. 1 písm. c a d).
 - Pro bonus vstupují do součtu § 6 a § 7 hrubé příjmy po výlukách v § 35c odst. 4. Vyřaďte osvobozené příjmy, příjmy vyňaté podle § 38f a příjmy zdaněné srážkou, ledaže se uplatní § 36 odst. 6 nebo 7. Zahraniční a zvláštní srážkové režimy vyžadující další výpočty model nepokrývá.
-- Limit 50 000 Kč se v tomto modelu vztahuje na úhrn běžných příležitostných příjmů podle § 10 odst. 1 písm. a). Převody podle písm. b) a c) mají jiné podmínky. Zvláštní výdaje zemědělské výroby ani zákonný příjem 1 000 Kč na včelstvo při nejvýše 50 včelstvech nejsou zahrnuty. U zdanitelných prodejů zahrňte prokazatelné výdaje podle § 10 odst. 4 a 5, u papírů také příslušnou nabývací či pořizovací cenu a související poplatky při nákupu a prodeji. Náklady osvobozené části se do daňových výdajů nezapočtou, u částečného osvobození je rozdělte poměrně.
-- Ze zdanitelných převodů jiných věcí podle § 10 odst. 1 písm. b) bodu 3 jsou podporována pouze kryptoaktiva. Rozsah společného započtení s jinými věcmi řeší [otázka 5](doc/otazky.md#5-kryptoaktiva-jako-druh-příjmu-v--10).
+
+### Roční daň a peněžní tok
+
+- Roční nárok na bonus a rozdíl předepsané daně a tohoto nároku jsou výsledky za celý rok. U dvou dětí činí při příjmu 134 400 Kč roční bonus 37 524 Kč. Skutečná platba či vratka závisí také na zálohách, již vyplacených měsíčních bonusech a žádosti o výplatu (§ 35c odst. 11 a 12). Roční zúčtování zaměstnavatele včetně pravidla zachování měsíčních bonusů (§ 35d odst. 6) je mimo výpočet.
+- Volitelný objekt `tok` obsahuje obě částky `prijato` a `zaplaceno` za rok v Kč, před DPFO. U mzdy vyjděte z peněžní částky před sraženou DPFO. Do plateb zahrňte i peněžní dary, zaplacené úroky a letošní nákupy. Směna či dřívější pořizovací cena do letošních plateb nevstupují. Tabulka odečte od tohoto toku roční daň po zohlednění nároku na bonus. Při mzdě 600 000 Kč a peněžním daru 10 000 Kč dá `{"prijato":600000,"zaplaceno":10000}` po roční DPFO 532 340 Kč. Výsledek časově přiřazuje daň k roku výpočtu. Bez objektu `tok` částku nelze určit.
 
 Výkladová rozhodnutí modelu (např. „příjem podle § 6 nebo 7“ jako součet) jsou v
 [`doc/otazky.md`](doc/otazky.md).
