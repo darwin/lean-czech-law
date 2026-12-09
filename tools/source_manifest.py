@@ -17,7 +17,7 @@ from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 
 from esel_extract import extract, items
-from law_text import convert, write_history
+from law_text import BONUS_INDEX, convert, write_history
 from source_batch import MANIFEST, manifest, output_directory, period_versions, version_key, write_manifest
 
 
@@ -49,11 +49,24 @@ def integrity_errors(directory, expected):
     return sorted(errors)
 
 
+def attachment_errors(versions, files):
+    """Seznam zneni urcuje soubory podle skutecne ucinnosti, i kdyz ELI datum neobsahuje."""
+    required = {BONUS_INDEX}
+    for entry in versions:
+        act, _ = version_key(entry)
+        stem = act.replace("/", "-") + "/" + entry["effective"]
+        if stem + ".jsonl" in required:
+            return [f"{stem}: dve zneni se stejnou cestou"]
+        required.update((stem + ".jsonl", stem + ".md"))
+    return ([f"{p}: chybi otisk zneni v manifestu" for p in sorted(required - files.keys())]
+            + [f"{p}: otisk bez zneni v manifestu" for p in sorted(files.keys() - required)])
+
+
 def verify(target, batch):
     expected = batch.get("files")
     if not expected:
         raise SystemExit("Manifest neuvadi otisky prilozenych textu. Zapise je just sources.")
-    errors = integrity_errors(target, expected)
+    errors = attachment_errors(batch["versions"], expected) + integrity_errors(target, expected)
     if errors:
         errors.append("Prilozene texty neodpovidaji manifestu. Obnovi je just sources.")
         raise SystemExit("\n".join(errors))
@@ -93,8 +106,16 @@ def build(bulk, raw, target, batch):
     period = batch["period"]
     catalogue = json.loads((raw / "versions.json").read_text(encoding="utf-8"))
     for act in period["acts"]:
-        in_force = period_versions([e["version"] for e in catalogue if e["act"] == act], period)
-        missing = [date for date in in_force if (act, date) not in versions]
+        dates = {e["version"] for e in catalogue if e["act"] == act}
+        original = versions.get((act, "0000-00-00"))
+        if original and "0000-00-00" in dates:
+            dates.remove("0000-00-00")
+            dates.add(original["effective"])
+        in_force = period_versions(dates, period)
+        if not in_force:
+            raise ValueError(f"{act}: v katalogu chybi zneni ucinne v obdobi")
+        attached = {entry["effective"] for (law, _), entry in versions.items() if law == act}
+        missing = sorted(set(in_force) - attached)
         if missing:
             raise ValueError(f"Manifest neuvadi zneni {act} ucinna v obdobi: {missing}")
     with output_directory(target) as stage:
@@ -120,7 +141,11 @@ def main():
     elif args.command == "build":
         build(args.bulk, args.raw, args.out, batch)
     elif args.command == "record":
-        write_manifest(dict(batch, files=file_digests(args.out)))
+        files = file_digests(args.out)
+        errors = attachment_errors(batch["versions"], files)
+        if errors:
+            raise SystemExit("\n".join(errors))
+        write_manifest(dict(batch, files=files))
     else:
         verify(args.out, batch)
 

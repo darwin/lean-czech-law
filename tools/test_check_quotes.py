@@ -83,6 +83,7 @@ class StatedValuesTests(unittest.TestCase):
         self.assertEqual(len(errors(("act_2026-08-01", "b"))), 1)
         self.assertEqual(len(errors(("act_2026-01-01", "b"))), 2)
         self.assertEqual(len(errors(("act_2026-01-01", "b"), ("act_2020-01-01", "b"))), 2)
+        self.assertTrue(errors(("act_2020-01-01", "b")))
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from esel_extract import extract, items
 from law_text import convert
-from source_manifest import file_digests, integrity_errors
+from source_manifest import attachment_errors, file_digests, integrity_errors
 
 
 class ExportTest(unittest.TestCase):
@@ -89,6 +89,15 @@ class ExportTest(unittest.TestCase):
         self.assertEqual(integrity_errors(self.directory, expected), [
             "extra.md: soubor neni v manifestu", "index.json: soubor chybi",
             "sb-2000-1/2001-01-01.jsonl: obsah neodpovida manifestu"])
+
+    def test_hashes_cover_exactly_the_declared_versions(self):
+        entry = {"eli": "/eli/cz/sb/2025/356/0000-00-00/dokument", "effective": "2025-09-24"}
+        files = dict.fromkeys(["bonus-history.json", "sb-2025-356/2025-09-24.md", "sb-2025-356/2025-09-24.jsonl"])
+        self.assertEqual(attachment_errors([entry], files), [])
+        self.assertEqual(len(attachment_errors([], files)), 2)
+        self.assertTrue(attachment_errors([entry, entry], files))
+        del files["sb-2025-356/2025-09-24.jsonl"]
+        self.assertTrue(attachment_errors([entry], files))
 
 
 if __name__ == "__main__":

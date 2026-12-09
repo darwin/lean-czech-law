@@ -72,7 +72,10 @@ def period_errors(quotes, nodes, act, versions):
     Uzel beze zmeny staci citovat z jednoho zneni. Uzel zmeneny behem obdobi musi mit citaci kazde podoby.
     """
     errors = []
-    for path, forms in sorted(cited_forms(quotes, nodes, act, versions).items()):
+    cited_nodes = cited_forms(quotes, nodes, act, versions)
+    if not cited_nodes:
+        return [f"{act}: zadna citace ze zneni ucinneho v obdobi"]
+    for path, forms in sorted(cited_nodes.items()):
         cited = ", ".join(sorted(set().union(*forms.values())))
         for version in versions:
             if nodes(f"{act}_{version}").get(path) not in forms:
@@ -106,7 +109,7 @@ def main():
     period = batch["period"]
     in_force = {}
     for law in period["acts"]:
-        dates = [date for act, date in map(version_key, batch["versions"]) if act == law]
+        dates = [entry["effective"] for entry in batch["versions"] if version_key(entry)[0] == law]
         act = law.replace("/", "-")
         in_force[act] = period_versions(dates, period)
         errors += period_errors(entries, nodes, act, in_force[act])
