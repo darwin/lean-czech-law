@@ -32,8 +32,21 @@ def InputObj.field (o : InputObj) (key : String) (fallback : Json) : Json :=
 def InputObj.object (o : InputObj) (key : String) (keys : List String) : Except String InputObj :=
   inputObj (o.path ++ "." ++ key) (o.field key (Json.mkObj [])) keys
 
+/-- Hodnota cisla `m · 10^(-e)`, je-li cela. Postupuje po cislicich: JSON zaporny exponent
+neomezuje, takze mocninu `10^e` nelze pocitat. -/
+def wholeValue (m : Int) : Nat → Option Int
+  | 0 => some m
+  | e + 1 => if m == 0 then some 0 else if m % 10 == 0 then wholeValue (m / 10) e else none
+
+/-- Nezaporne cele cislo v libovolnem zapisu JSON se stejnou hodnotou (`1000`, `1000.0`, `1e3`). -/
+def natValue : Json → Option Nat
+  | .num n => do
+    let i ← wholeValue n.mantissa n.exponent
+    if 0 ≤ i then some i.toNat else none
+  | _ => none
+
 def num (o : InputObj) (key : String) : Except String Int := do
-  let .ok i := (o.field key (toJson (0 : Nat))).getNat?
+  let some i := natValue (o.field key (toJson (0 : Nat)))
     | throw s!"{o.path}.{key} musi byt nezaporne cele cislo (castky v celych Kc)"
   return i
 
@@ -72,7 +85,7 @@ def parseTransfers (o : InputObj) (prefixKey : String) : Except String Transfers
     excludedCost := ← num o (prefixKey ++ "NakladyBezTestu") }
 
 def monthsPaid (d : InputObj) (key : String) : Except String Nat := do
-  let .ok m := (d.field key (toJson 12)).getNat? | throw s!"{d.path}.{key} musi byt pocet mesicu 0 az 12"
+  let some m := natValue (d.field key (toJson 12)) | throw s!"{d.path}.{key} musi byt pocet mesicu 0 az 12"
   if m > 12 then throw s!"{d.path}.{key} musi byt pocet mesicu 0 az 12"
   return m
 
@@ -175,8 +188,22 @@ def fmtAmount (x : Rat) : String := Id.run do
   let fraction := digits.toString.toList.reverse.dropWhile (· == '0')
   return (if x < 0 then "-" else "") ++ fmt (scaled / 10000) ++ "," ++ String.ofList fraction.reverse
 
-def padL (n : Nat) (s : String) : String := String.ofList (List.replicate (n - s.length) ' ') ++ s
-def padR (n : Nat) (s : String) : String := s ++ String.ofList (List.replicate (n - s.length) ' ')
+/-- Priblizna sirka znaku v terminalu podle bloku Unicode: kombinujici diakritika, spojovace
+a volice variant 0, vychodoasijske siroke znaky a piktogramy emoji 2, ostatni 1. Uplna tabulka
+sirek by byla radove delsi a terminaly se v ni u emoji stejne neshoduji. -/
+def charWidth (c : Char) : Nat :=
+  let n := c.toNat
+  let within (lo hi : Nat) := lo ≤ n && n ≤ hi
+  if within 0x0300 0x036F || within 0x200B 0x200F || within 0xFE00 0xFE0F then 0
+  else if within 0x1100 0x115F || within 0x2E80 0xA4CF || within 0xAC00 0xD7A3 || within 0xF900 0xFAFF
+      || within 0xFE30 0xFE6F || within 0xFF00 0xFF60 || within 0xFFE0 0xFFE6 || within 0x1F300 0x1FAFF
+      || within 0x20000 0x3FFFD then 2
+  else 1
+
+def displayWidth (s : String) : Nat := s.toList.foldl (· + charWidth ·) 0
+
+def padL (n : Nat) (s : String) : String := String.ofList (List.replicate (n - displayWidth s) ' ') ++ s
+def padR (n : Nat) (s : String) : String := s ++ String.ofList (List.replicate (n - displayWidth s) ' ')
 
 structure Variant where
   name : String
@@ -206,7 +233,7 @@ def rows : List (String × (Result → Rat)) := [
 def table (vs : List Variant) : String := Id.run do
   let showFlow := vs.any (·.flow.isSome)
   let labels := ["Varianta"] ++ rows.map Prod.fst ++ (if showFlow then ["penezni tok po rocni DPFO"] else [])
-  let width (cells : List String) := (cells.map String.length).foldl max 0
+  let width (cells : List String) := (cells.map displayWidth).foldl max 0
   let mut lines := labels.map (padR (width labels))
   for (v, i) in vs.zipIdx do
     let result := compute p2026 v.taxpayer
@@ -242,7 +269,9 @@ def main (args : List String) : IO UInt32 := do
   match args with
   | [path] =>
     let input ← (IO.FS.readFile path).toBaseIO
-    let parsed := input.mapError (fun e => s!"nelze precist soubor {path}: {e}")
+    -- Uvodni znacka BOM z editoru neni soucasti JSON, RFC 8259 ji dovoluje ignorovat.
+    let text := input.map fun s => if s.startsWith "\uFEFF" then (s.drop 1).toString else s
+    let parsed := text.mapError (fun e => s!"nelze precist soubor {path}: {e}")
     match parsed >>= Json.parse >>= parseVariants with
     | .ok vs =>
       IO.println s!"Dan z prijmu fyzickych osob za rok {p2026.year} (zakon c. 586/1992 Sb., zneni od 1. 8. 2026)"

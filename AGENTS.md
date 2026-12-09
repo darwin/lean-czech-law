@@ -72,5 +72,6 @@ Scope je oblast repa, ne typ změny.
 ## Příkazy
 
 - `lake build` — sestaví model a ověří všechny věty.
-- `just check` — build + kontrola citací + regresní scénáře.
-- `just sources` — znovu vytáhne znění do `sources/esbirka/` z exportů e-Sbírky (`tools/esel_extract.py`, exporty do `.tmp/…/.bulk`).
+- `just check` — build + kontrola přiložených textů, citací a historických znění + testy nástrojů a CLI.
+- `just fetch` — stáhne exporty e-Sbírky uvedené v manifestu do `.tmp/esel/.bulk` a ověří jejich velikost a SHA-256.
+- `just sources` — z ověřených exportů znovu vytvoří znění v `sources/esbirka/` a zapíše jejich otisky do manifestu (`tools/source_manifest.py build` a `record`).

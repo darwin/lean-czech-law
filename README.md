@@ -83,6 +83,7 @@ lze vynechat celé skupiny údajů. Pro vynechaná pole platí tyto výchozí ho
 | `tok` | Peněžní tok se neurčuje. Při zadání objektu jsou povinná obě pole `prijato` a `zaplaceno`. |
 
 Neznámý klíč, chybný typ nebo výslovné `null` ukončí výpočet chybou s cestou k poli.
+Částka je nezáporné celé číslo v Kč v libovolném zápisu JSON se stejnou hodnotou (`1000`, `1000.0`, `1e3`). Úvodní značku BOM CLI přeskočí.
 `skutecneVydaje` určuje daňové výdaje při volbě `skutecne`. Bez něj CLI tuto volbu odmítne, aby opomenutá částka neznamenala nulové výdaje. Při volbě `pausal` se pole nepoužije a může zůstat pro porovnání variant. `deti` je seznam: prostý `true`/`false` (průkaz ZTP/P) bere
 děti v pořadí 1, 2, 3…; objekt `{"poradi": n, "ztpp": b}` určí pořadí dítěte v domácnosti, které rozhoduje
 o částce i tehdy, když si rodiče děti rozdělí (§ 35c odst. 1).

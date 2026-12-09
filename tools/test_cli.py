@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,6 +20,12 @@ def invoke(*args):
     return subprocess.run(args, capture_output=True, text=True, encoding="utf-8")
 
 
+def display_width(text):
+    """Sirka textu v terminalu podle databaze Unicode: znacky a formatovaci znaky 0, siroke znaky 2."""
+    return sum(0 if unicodedata.category(c) in ("Mn", "Me", "Cf") else
+               2 if unicodedata.east_asian_width(c) in ("W", "F") else 1 for c in text)
+
+
 class CommandLineTests(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
@@ -26,16 +33,21 @@ class CommandLineTests(unittest.TestCase):
         self.input = Path(directory.name) / "vstup.json"
 
     def calculate(self, data):
-        self.input.write_text(json.dumps(data), encoding="utf-8")
+        return self.calculate_text(json.dumps(data))
+
+    def calculate_text(self, text, encoding="utf-8"):
+        self.input.write_text(text, encoding=encoding)
         return invoke(DPFO, self.input)
 
     def table(self, *variants):
-        result = self.calculate({"varianty": variants})
+        return self.rows(self.calculate({"varianty": variants}), len(variants))
+
+    def rows(self, result, columns):
         self.assertEqual(result.returncode, 0, result.stderr)
         rows = {}
         for line in result.stdout.splitlines()[2:]:
             label, *cells = (cell.strip() for cell in line.split(" | "))
-            self.assertEqual(len(cells), len(variants), line)
+            self.assertEqual(len(cells), columns, line)
             self.assertNotIn(label, rows)
             rows[label] = cells
         return rows
@@ -108,6 +120,31 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(rows["Varianta"], ["1. " + names[0], "2. " + names[1]])
         self.assertEqual(rows["dilci zaklad § 6"], ["12 345 678 901 234 567"] * 2)
 
+    def test_alignment_by_display_width(self):
+        names = [unicodedata.normalize("NFD", "Živnost"), "給与", "🏠 dům"]
+        result = self.calculate({"varianty": [{"nazev": name, "zamestnani": 1000000} for name in names]})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        widths = {tuple(display_width(cell) for cell in line.split(" | "))
+                  for line in result.stdout.splitlines()[2:]}
+        self.assertEqual(len(widths), 1, widths)
+
+    def test_whole_number_notation(self):
+        notations = ["1000000", "1000000.0", "1e6", "10000000E-1"]
+        text = '{"varianty": [%s]}' % ", ".join('{"zamestnani": %s}' % notation for notation in notations)
+        rows = self.rows(self.calculate_text(text), len(notations))
+        self.assertEqual(rows["dilci zaklad § 6"], ["1 000 000"] * len(notations))
+        for invalid in ("1000000.5", "1e-1", "-1.0", "10e-100000000000000000000"):
+            with self.subTest(invalid=invalid):
+                result = self.calculate_text('{"varianty": [{"zamestnani": %s}]}' % invalid)
+                self.assert_error(result, 1, "$.varianty[0].zamestnani")
+
+    def test_byte_order_mark(self):
+        text = json.dumps({"varianty": [{"zamestnani": 500000}]})
+        plain = self.calculate_text(text)
+        self.assertEqual(plain.returncode, 0, plain.stderr)
+        marked = self.calculate_text(text, encoding="utf-8-sig")
+        self.assertEqual((marked.returncode, marked.stdout), (0, plain.stdout), marked.stderr)
+
     def test_invalid_inputs(self):
         cases = [
             ({"varianty": []}, "$.varianty"),
@@ -143,7 +180,9 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(valid.returncode, 0, valid.stderr)
         self.assertIn("cast_1/par_16/odst_1/pism_a", valid.stdout)
         self.assertNotIn("cast_1/par_16a", valid.stdout)
-        self.assert_error(invoke(*LAW_SHOW, path, path + "/chybi"), 1, path + "/chybi")
+        missing = invoke(*LAW_SHOW, path + "/chybi", path, path + "a/chybi")
+        self.assert_error(missing, 1, path + "/chybi")
+        self.assertIn(path + "a/chybi", missing.stderr)
 
 
 if __name__ == "__main__":
