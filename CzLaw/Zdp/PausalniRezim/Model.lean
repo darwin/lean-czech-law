@@ -48,11 +48,18 @@ def qualifyingSharePct : Nat := 75
 a ostatnich prijmu vedle rozhodnych prijmu. -/
 def otherIncomeLimit : Int := 50000
 
+/-- § 38lk odst. 7 pism. a): mesicni zaloha na dan v prvnim pasmu. -/
+def firstBandTaxAdvance : Int := 100
+/-- § 38lk odst. 7 pism. b): mesicni zaloha na dan ve druhem pasmu. -/
+def secondBandTaxAdvance : Int := 4963
+/-- § 38lk odst. 7 pism. c): mesicni zaloha na dan ve tretim pasmu. -/
+def thirdBandTaxAdvance : Int := 9320
+
 /-- § 38lk odst. 7: zaloha poplatnika v pausalnim rezimu na dan z prijmu. -/
 def taxAdvance : Band → Int
-  | .first => 100
-  | .second => 4963
-  | .third => 9320
+  | .first => firstBandTaxAdvance
+  | .second => secondBandTaxAdvance
+  | .third => thirdBandTaxAdvance
 
 /-! ## Rozhodne prijmy a pasma -/
 
@@ -179,7 +186,8 @@ def cash (flow : CashFlow) (a : Amounts) : Int := cashAfterTax flow a - a.pensio
 -- vysledky, proto bez `law_rule`.
 attribute [law_rule]
   firstBandLimit firstBandFlatRateLimit firstBandCraftLimit secondBandLimit secondBandFlatRateLimit
-  thirdBandLimit qualifyingSharePct otherIncomeLimit taxAdvance mostly incomeLimit withinBand
+  thirdBandLimit qualifyingSharePct otherIncomeLimit firstBandTaxAdvance secondBandTaxAdvance
+  thirdBandTaxAdvance taxAdvance mostly incomeLimit withinBand
   admissibleBands onlyMinorOtherIncome flatTaxBand flatTax annualAmount flatAdvance advancesTotal
   settlement
 

@@ -17,9 +17,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # Cislo plati za hodnotu jen jako castka v Kc, procento, nasobek nebo desetinne cislo.
 # Cisla paragrafu, odstavcu a roku se tak za hodnotu nepocitaji.
-STATED = re.compile(r"(?<![\d,])(?:(\d{1,3}(?: \d{3})+|\d+)(?= ?Kč| ?%|násob)|(\d+,\d+)(?![\d,]))")
+INTEGER = r"(?:\d{1,3}(?: \d{3})+|\d+)"
+STATED = re.compile(rf"(?<![\d,])[-−]?{INTEGER}(?:,\d+|(?= ?(?:Kč|%|násob)))")
 # Nasobky a dily, ktere predpis pise slovem.
-WORDS = {"šestinásob": 6, "dvanáctin": 12, "čtyřicetiosminásob": 48}
+WORDS = {"šestinásob": 6, "dvanáctin": 12, "třicetišestinásob": 36, "čtyřicetiosminásob": 48}
+SPELLED = re.compile(r"\b(?:" + "|".join(WORDS) + ")", re.IGNORECASE)
 # Druhy citaci podle CzLaw.QuoteKind.
 KINDS = ("rule", "input", "excluded")
 
@@ -31,23 +33,25 @@ def normalized(text):
 def stated_values(text):
     """Vrati cisla, ktera text uvadi jako castku, procento, nasobek nebo desetinne cislo."""
     text = normalized(text)
-    values = {Fraction(number) for word, number in WORDS.items() if word in text}
-    for whole, decimal in STATED.findall(text):
-        values.add(Fraction((whole or decimal).replace(" ", "").replace(",", ".")))
+    values = {Fraction(WORDS[word.lower()]) for word in SPELLED.findall(text)}
+    for number in STATED.findall(text):
+        values.add(Fraction(number.replace(" ", "").replace(",", ".").replace("−", "-")))
     return values
 
 
 def value_errors(quotes, values):
-    """Kazda hodnota ciselne deklarace musi stat aspon v jedne citaci druhu rule teto deklarace."""
+    """Kazda hodnota potrebuje vlastni jednoznacny uryvek. Delsi citace mohou dokladat kontext."""
     errors = []
     for name, numbers in sorted(values.items()):
         stated = set()
         for quote in quotes:
             if name in quote["ids"] and quote["kind"] == "rule":
-                stated |= stated_values(quote["text"])
+                candidates = stated_values(quote["text"])
+                if len(candidates) == 1:
+                    stated.update(candidates)
         for number in numbers:
             if Fraction(number) not in stated:
-                errors.append(f"{name}: hodnota {number} nestoji v zadne citaci druhu rule teto deklarace")
+                errors.append(f"{name}: hodnotu {number} nedoklada jednoznacna citace druhu rule teto deklarace")
     return errors
 
 

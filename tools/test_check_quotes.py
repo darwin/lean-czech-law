@@ -24,6 +24,10 @@ class StatedValuesTests(unittest.TestCase):
             ("je částka ve výši čtyřicetiosminásobku průměrné mzdy", {48}),
             ("Rozhodná částka se sníží o jednu dvanáctinu za každý kalendářní měsíc", {12}),
             ("rozhodná částka činí 2,4násobek částky", {Fraction(12, 5)}),
+            ("činí 1 234,50 Kč", {Fraction(2469, 2)}),
+            ("částka −1 234,50 Kč, sazba 0,25 %", {Fraction(-2469, 2), Fraction(1, 4)}),
+            ("Třicetišestinásobek nebo šestinásobek průměrné mzdy", {36, 6}),
+            ("do třicetišestinásobku částky", {36}),
             ("nejméně 50 % daňového základu před rokem 2024 a od roku 2024 55 % daňového základu", {50, 55}),
         ]
         for text, expected in cases:
@@ -45,6 +49,15 @@ class StatedValuesTests(unittest.TestCase):
                        {"credit": ["1000"]}):
             with self.subTest(values=values):
                 self.assertEqual(len(value_errors(quotes, values)), 1)
+
+    def test_amount_must_be_identifiable_within_quote(self):
+        context = {"kind": "rule", "ids": ["first", "second"], "text": "15 204 Kč na první, 22 320 Kč na druhé"}
+        first = {"kind": "rule", "ids": ["first"], "text": "15 204 Kč na první"}
+        second = {"kind": "rule", "ids": ["second"], "text": "22 320 Kč na druhé"}
+        values = {"first": ["15204"], "second": ["22320"]}
+        self.assertEqual(value_errors([context, first, second], values), [])
+        self.assertEqual(len(value_errors([context, first], values)), 1)
+        self.assertEqual(len(value_errors([context, first, second], {"first": ["22320"], "second": ["15204"]})), 2)
 
     def test_versions_in_force_during_period(self):
         period = {"from": "2026-01-01", "through": "2026-12-31"}
