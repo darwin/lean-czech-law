@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 STATED = re.compile(r"(?<![\d,])(?:(\d{1,3}(?: \d{3})+|\d+)(?= ?Kč| ?%|násob)|(\d+,\d+)(?![\d,]))")
 # Nasobky, ktere predpis pise slovem.
 WORDS = {"šestinásob": 6}
+# Druhy citaci podle CzLaw.QuoteKind.
+KINDS = ("rule", "input", "excluded")
 
 
 def normalized(text):
@@ -30,16 +32,16 @@ def stated_values(text):
 
 
 def value_errors(quotes, values):
-    """Kazda hodnota ciselne deklarace musi stat aspon v jedne citaci teto deklarace."""
+    """Kazda hodnota ciselne deklarace musi stat aspon v jedne citaci druhu rule teto deklarace."""
     errors = []
     for name, numbers in sorted(values.items()):
         stated = set()
         for quote in quotes:
-            if name in quote["ids"]:
+            if name in quote["ids"] and quote["kind"] == "rule":
                 stated |= stated_values(quote["text"])
         for number in numbers:
             if Fraction(number) not in stated:
-                errors.append(f"{name}: hodnota {number} nestoji v zadne citaci teto deklarace")
+                errors.append(f"{name}: hodnota {number} nestoji v zadne citaci druhu rule teto deklarace")
     return errors
 
 
@@ -59,14 +61,16 @@ def main():
                 laws[source] = {r["path"]: normalized(r["text"]) for r in map(json.loads, file)}
         node = laws[source].get(q["path"])
         excerpt = normalized(q["text"])
-        if not excerpt or node is None or excerpt not in node:
+        if not excerpt or node is None or excerpt not in node or q["kind"] not in KINDS:
             errors.append(f"{q['ids']}: {source} {q['path']} — {q['text']}")
     errors += value_errors(entries, values)
     if errors:
         raise SystemExit("\n".join(errors))
     declarations = {name for q in entries for name in q["ids"]}
+    kinds = [sum(q["kind"] == kind for q in entries) for kind in KINDS]
     amounts = sum(len(numbers) for numbers in values.values())
-    print(f"Overeno {len(entries)} citaci pro {len(declarations)} deklaraci a {amounts} ciselnych hodnot.")
+    print(f"Overeno {len(entries)} citaci pro {len(declarations)} deklaraci: {kinds[0]} opor pravidel, "
+          f"{kinds[1]} podminek vstupu, {kinds[2]} mimo model. Overeno {amounts} ciselnych hodnot.")
 
 
 if __name__ == "__main__":

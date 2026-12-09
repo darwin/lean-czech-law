@@ -30,10 +30,12 @@ class StatedValuesTests(unittest.TestCase):
                 self.assertEqual(stated_values(text), set())
 
     def test_value_must_stand_in_own_quote(self):
-        quotes = [{"ids": ["credit"], "text": "slevu ve výši 30 840 Kč"},
-                  {"ids": ["limit"], "text": "nepřesáhne 68 000 Kč"}]
+        quotes = [{"kind": "rule", "ids": ["credit"], "text": "slevu ve výši 30 840 Kč"},
+                  {"kind": "rule", "ids": ["limit"], "text": "nepřesáhne 68 000 Kč"},
+                  {"kind": "excluded", "ids": ["credit"], "text": "částka 1 000 Kč na jedno včelstvo"}]
         self.assertEqual(value_errors(quotes, {"credit": ["30840"], "limit": ["68000"]}), [])
-        for values in ({"credit": ["30480"]}, {"credit": ["68000"]}, {"credit": ["840"]}, {"missing": ["1"]}):
+        for values in ({"credit": ["30480"]}, {"credit": ["68000"]}, {"credit": ["840"]}, {"missing": ["1"]},
+                       {"credit": ["1000"]}):
             with self.subTest(values=values):
                 self.assertEqual(len(value_errors(quotes, values)), 1)
 

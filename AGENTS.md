@@ -13,6 +13,9 @@ kontrolované proti otevřeným datům e-Sbírky. Co projekt umí a kde jsou hra
 - **Každé ustanovení v modelu nese citaci.** Definice má v doc-komentáři odkaz na paragraf (`§ 16 odst. 1`)
   a v `Quotes.lean` svého tématu doslovný úryvek; `tools/check_quotes.py` ho ověří proti textu
   znění v `sources/esbirka/`. Úryvek, který v textu není, je chyba buildu (`just check`).
+- **Citace uvádí druh.** `.rule` dokládá, co deklarace počítá, `.input` podmínku, jejíž splnění model přebírá
+  ze vstupu, a `.excluded` ustanovení, které model nepoužije. Počítající deklarace `law_rule` potřebuje aspoň
+  jednu citaci `.rule`. Konstrukce modelu bez opory v předpisu atribut `law_rule` nenese.
 - **Částka ze zákona je pojmenovaná konstanta `law_rule`**, ne číslo uvnitř pravidla. Kontrola hledá její
   hodnotu v citaci jako částku v Kč, procento nebo násobek. Hodnotu odvozenou výpočtem (průměrná mzda) definuj
   z takových konstant bez vlastního čísla.

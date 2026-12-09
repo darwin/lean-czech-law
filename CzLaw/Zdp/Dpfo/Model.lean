@@ -343,8 +343,8 @@ structure Result where
   taxComputed : Int
   /-- § 38b: predepsana rocni dan pred zohlednenim plateb. -/
   taxDue : Int
-  /-- Rocni predepsana dan minus narok na bonus (§ 35c odst. 11 a 12).
-  -- MODEL: bez zapoctu zaloh, vyplacenych mesicnich bonusu a zuctovani (§ 35d). -/
+  /-- Konstrukce modelu: rocni predepsana dan minus rocni narok na bonus.
+  -- MODEL: bez zapoctu zaloh, vyplacenych mesicnich bonusu a jejich zuctovani (§ 35c odst. 12, § 35d). -/
   annualNet : Int
   deriving Repr
 
@@ -380,7 +380,7 @@ structure CashFlow where
   payments : Int
   deriving Repr
 
-/-- Modelovany tok po rocni DPFO. § 3 odst. 2 zahrnuje i nepenezni prijmy.
+/-- Konstrukce modelu: penezni tok po rocni DPFO. Prijem podle § 3 odst. 2 zahrnuje i nepenezni plneni.
 -- MODEL: penezni vstupy jsou samostatne, dan a bonus se priradi roku naroku.
 Pojistne na socialni zabezpeceni ani zdravotni pojisteni zde nepocitame. -/
 def CashFlow.afterTax (flow : CashFlow) (r : Result) : Int :=
@@ -388,11 +388,12 @@ def CashFlow.afterTax (flow : CashFlow) (r : Result) : Int :=
 
 def cash (p : Params) (t : Taxpayer) (flow : CashFlow) : Int := flow.afterTax (compute p t)
 
+-- `Result.annualNet` a `CashFlow.afterTax` jsou konstrukce modelu bez opory v predpisu, proto bez `law_rule`.
 attribute [law_rule]
-  CashFlow.afterTax Child Deductions.allocatedInterest Deductions.householdMonths Deductions.interest
+  Child Deductions.allocatedInterest Deductions.householdMonths Deductions.interest
   Deductions.retirement
   Other Other.occasional Personal Personal.children Personal.invalidity Personal.spouseIncome
-  Rent Rent.expenses Result.annualBonus Result.annualNet SelfEmployed SelfEmployed.expenses
+  Rent Rent.expenses Result.annualBonus SelfEmployed SelfEmployed.expenses
   SelfEmployed.flatExpenses SelfEmployed.other Transfers.cost Transfers.excludedProceeds
   Transfers.gain assessedTax bonusIncome childAmount childBenefit compute credits35ba exemptUpTo
   giftDeduction mortgageCap partial10 reducedBase spouseCredit tax16 taxBase unusedLoss

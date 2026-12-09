@@ -18,15 +18,19 @@ def lawValues : List (String × List String) := law_values%
 run_cmd do
   let env ← Lean.getEnv
   let mut covered : Lean.NameSet := {}
+  let mut supported : Lean.NameSet := {}
   for q in allQuotes do
     if q.ids.isEmpty || q.text.trimAscii.isEmpty then
       throwError "Prazdny seznam deklaraci nebo prazdna citace: {q.path}"
     for id in q.ids do
       unless env.contains id do throwError "Neznama deklarace v citaci: {id}"
       covered := covered.insert id
+      if q.kind == .rule then supported := supported.insert id
   for (name, _) in env.constants.toList do
-    if `CzLaw |>.isPrefixOf name then
-      if lawRule.hasTag env name && !covered.contains name then
-        throwError "Chybi citace pro {name}"
+    if (`CzLaw).isPrefixOf name && lawRule.hasTag env name then
+      unless covered.contains name do throwError "Chybi citace pro {name}"
+      -- Struktura a jeji pole nesou data, vystaci si s podminkou vstupu. Vypocet potrebuje oporu.
+      unless supported.contains name || Lean.isStructure env name || env.isProjectionFn name do
+        throwError "Chybi citace druhu rule pro {name}"
 
 end CzLaw

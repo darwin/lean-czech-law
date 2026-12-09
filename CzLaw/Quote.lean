@@ -6,7 +6,8 @@ import Lean
 Spolecna struktura pro citace vsech modelu v `CzLaw`. Citaci overuje
 `tools/check_quotes.py` proti textu zneni v `sources/esbirka/` (soubor `<predpis>/<zneni>.jsonl`).
 Tentyz skript overi, ze hodnota kazde ciselne deklarace `law_rule` v jeji citaci stoji. Hodnoty
-mu preda `law_values%`.
+mu preda `law_values%`. Druh citace (`QuoteKind`) oddeluje oporu pravidla od podminky vstupu
+a od ustanoveni mimo model.
 -/
 
 namespace CzLaw
@@ -14,7 +15,19 @@ namespace CzLaw
 /-- Pravne vyznamna deklarace, pro kterou build vyzaduje aspon jednu citaci. -/
 initialize lawRule : Lean.TagAttribute ← Lean.registerTagAttribute `law_rule "vyzaduje citaci predpisu"
 
+/-- Vztah citace k deklaracim, u kterych stoji. -/
+inductive QuoteKind where
+  /-- Opora pravidla: ustanoveni, ktere deklarace provadi nebo z nej bere hodnotu. -/
+  | rule
+  /-- Podminka vstupu: vymezeni, jehoz splneni model nepocita a prebira ze vstupu. -/
+  | input
+  /-- Mimo model: vyluka, nahrazene obecne pravidlo nebo novela ucinna az po obdobi. -/
+  | excluded
+  deriving Lean.ToJson, Inhabited, BEq
+
 structure Quote where
+  /-- Co citace o deklaracich doklada. -/
+  kind : QuoteKind
   /-- Definice v modelu, ktere se citace tyka. -/
   ids : List Lean.Name
   /-- Predpis a zneni: `sb-<rok>-<cislo>_<datum zneni>`, napr. `sb-1992-586_2026-08-01`. -/
