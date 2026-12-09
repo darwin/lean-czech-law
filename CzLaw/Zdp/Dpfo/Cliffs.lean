@@ -17,7 +17,7 @@ namespace CzLaw.Zdp.Dpfo
 
 /-- Prodej cennych papiru za `p` Kc, porizenych za 50 000 Kc. -/
 def securitiesSale (p : Int) : Taxpayer :=
-  { employment := 600000, other := { securitiesProceeds := p, securitiesCost := 50000 } }
+  { employment := 600000, other := { securities := { proceeds := p, cost := 50000 } } }
 
 /-- **Cenne papiry:** prodej za 100 000 Kc je osvobozen cely; prodej za 100 001 Kc
 zdani cely zisk 50 001 Kc. Koruna trzeb navic stoji 7 499 Kc. -/
@@ -27,7 +27,7 @@ theorem securities_cliff :
 
 /-- Totez pro kryptoaktiva (§ 4 odst. 1 pism. zj, stejny limit 100 000 Kc). -/
 def cryptoSale (p : Int) : Taxpayer :=
-  { employment := 600000, other := { cryptoProceeds := p, cryptoCost := 50000 } }
+  { employment := 600000, other := { crypto := { proceeds := p, cost := 50000 } } }
 
 theorem crypto_cliff :
     cash p2026 (cryptoSale 100001) + 7499 = cash p2026 (cryptoSale 100000) := by
@@ -95,5 +95,9 @@ theorem bonus_min_cliff :
 zaklad 300 100 Kc a dan o 15 Kc vyssi. Mez teto ztraty dokazuje `employee_more_pays`. -/
 theorem rounding_cliff :
     cash p2026 (employee 300100) + 14 = cash p2026 (employee 300099) := by decide
+
+theorem mixed_holding_periods :
+    let sales : Transfers := { annualTotal := some 110000, proceeds := 20000, cost := 12000 }
+    sales.gain securitiesExemptLimit = 8000 ∧ sales.gain cryptoExemptLimit = 8000 := by decide
 
 end CzLaw.Zdp.Dpfo

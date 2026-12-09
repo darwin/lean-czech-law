@@ -102,8 +102,7 @@ Model je záměrně úzký. Co nedělá (v kódu značka `-- MODEL:`):
 - § 6 odst. 4 (srážková daň z malých dohod), § 8 (kapitálový majetek), § 16a (samostatný základ), § 36,
 - přenos daňové ztráty (§ 34), společníky v. o. s. a k. s., příjmy ze zahraničí, nerezidenty,
 - měsíční poměr slev a zvýhodnění (§ 35ba odst. 3, § 35c odst. 10): počítá se celý rok,
-- časový test u cenných papírů a kryptoaktiv: vstup jsou jen příjmy, které časový test neosvobodil (to je
-  zároveň výkladová volba, viz otázka 2), a model nemá strop 40 mil. Kč u kryptoaktiv (§ 4 odst. 3),
+- `cpUhrn` a `kryptoUhrn` jsou samostatné roční úhrny pro hodnotový test, včetně převodů osvobozených dobou držby. Do `cpPrijmy` či `kryptoPrijmy` patří zbývající převody a do nákladů jen výdaje k nim. Při vynechání úhrnu jej tvoří samotné zadané příjmy. Časový test i dopad stropu 40 mil. Kč u krypta (§ 4 odst. 3) posoudí uživatel,
 - limit úroků 150 000 Kč platí za domácnost; vstup je podíl poplatníka a počet měsíců placení.
 
 Knihovna i CLI podporují pouze zdaňovací období 2026. Typ `Params` vybírá sadu právních pravidel a mezd platnou pro daný rok.

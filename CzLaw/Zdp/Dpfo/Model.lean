@@ -48,16 +48,20 @@ structure Rent where
   actualExpenses : Int := 0
   deriving Repr
 
+/-- § 4 odst. 1 pism. t a zj: hodnotovy test pred posouzenim doby drzby. -/
+structure Transfers where
+  /-- Prijmy, ktere zbydou k posouzeni po casovem testu. -/
+  proceeds : Int := 0
+  cost : Int := 0
+  /-- Uhrn pro hodnotovy test vcetne dlouhodobych prevodu. Pri vynechani se
+  predpoklada, ze vsechny prevody reprezentuje pole proceeds. -/
+  annualTotal : Option Int := none
+  deriving Repr
+
 /-- Ostatni prijmy § 10 (vybrane druhy). -/
 structure Other where
-  /-- § 10 odst. 1 pism. b) bod 2: uhrn prijmu z prevodu cennych papiru, ktere
-  neosvobozuje casovy test (§ 4 odst. 1 pism. u). -/
-  securitiesProceeds : Int := 0
-  securitiesCost : Int := 0
-  /-- Prijmy z prevodu kryptoaktiv, ktere neosvobozuje casovy test (§ 4 odst. 1
-  pism. zk); osvobozeni do limitu § 4 odst. 1 pism. zj. -/
-  cryptoProceeds : Int := 0
-  cryptoCost : Int := 0
+  securities : Transfers := {}
+  crypto : Transfers := {}
   /-- § 10 odst. 1 pism. a): prilezitostne cinnosti a prilezitostny najem movitych veci. -/
   occasional : Int := 0
   occasionalCost : Int := 0
@@ -169,15 +173,17 @@ nepresahne limit, je osvobozen cely; jinak se zdani cely rozdil prijmu a vydaju.
 def exemptUpTo (limit proceeds cost : Int) : Int :=
   if proceeds ≤ limit then 0 else pos (proceeds - cost)
 
+/-- § 4 odst. 1 pism. t, zj a § 10 odst. 4: po prekroceni rocniho limitu
+vstoupi do dilciho zakladu jen prevody bez jineho osvobozeni a jejich vydaje. -/
+def Transfers.gain (s : Transfers) (limit : Int) : Int :=
+  if s.annualTotal.getD s.proceeds ≤ limit then 0 else pos (s.proceeds - s.cost)
+
 /-- § 10: dilci zaklad dane z vybranych druhu ostatnich prijmu.
--- MODEL: cenne papiry a kryptoaktiva jsou samostatne druhy prijmu. Casovy test
-(§ 4 odst. 1 pism. u, zk) resi uzivatel tim, co do vstupu zahrne, a do uhrnu pro
-limit 100 000 Kc se pocitaji jen prijmy, ktere casovy test neosvobodil (vyklad A
-v doc/otazky.md). Strop 40 mil. Kc pro osvobozeni kryptoaktiv casovym testem
-(§ 4 odst. 3) model nema. -/
+-- MODEL: casovy test (§ 4 odst. 1 pism. u, zk) a strop 40 mil. Kc u krypta
+(§ 4 odst. 3) posoudi uzivatel. Uhrn pro hodnotovy test zahrnuje i prevody
+osvobozene dobou drzby. -/
 def partial10 (t : Taxpayer) : Int :=
-  exemptUpTo securitiesExemptLimit t.other.securitiesProceeds t.other.securitiesCost +
-  exemptUpTo cryptoExemptLimit t.other.cryptoProceeds t.other.cryptoCost +
+  t.other.securities.gain securitiesExemptLimit + t.other.crypto.gain cryptoExemptLimit +
   exemptUpTo otherIncomeExemptLimit t.other.occasional t.other.occasionalCost
 
 /-- § 5 odst. 2 a 3: zaklad dane je soucet dilcich zakladu; ztrata z § 7 a § 9
@@ -300,8 +306,8 @@ zpusob uplatneni rozhoduje jen o dani. Diky tomu jsou varianty pausal × skutecn
 vydaje srovnatelne. Slouzi i vetam typu "vyplati se vydelat vic". -/
 def cash (p : Params) (t : Taxpayer) : Int :=
   pos t.employment + t.selfEmployed.income + t.rent.income +
-  (t.other.securitiesProceeds - t.other.securitiesCost) +
-  (t.other.cryptoProceeds - t.other.cryptoCost) +
+  (t.other.securities.proceeds - t.other.securities.cost) +
+  (t.other.crypto.proceeds - t.other.crypto.cost) +
   (t.other.occasional - t.other.occasionalCost) -
   t.selfEmployed.actualExpenses - t.rent.actualExpenses -
   (compute p t).net

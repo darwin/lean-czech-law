@@ -15,15 +15,7 @@ volba modelu a dopad. Odpověď odborníka se zapracuje do modelu a otázka se o
 
 ## 2. Co se počítá do limitu 100 000 Kč u cenných papírů a kryptoaktiv (§ 4 odst. 1 písm. t a zj)
 
-> příjmy z úplatného převodu cenných papírů, pokud jejich úhrn u poplatníka nepřesáhne ve zdaňovacím období
-> částku 100 000 Kč
-
-- **Čtení A (model):** do úhrnu se počítají jen příjmy, které neosvobodil časový test (písm. u, zk).
-- **Čtení B (doslovné):** úhrn tvoří všechny příjmy z převodu cenných papírů, i ty osvobozené časovým testem.
-  Kdo prodá dlouhodobě držené cenné papíry za víc než 100 000 Kč, ztratí osvobození i pro krátkodobé obchody.
-- **Dopad:** věty `securities_cliff`, `crypto_cliff` a `securities_break_even` platí za čtení A; podle čtení B
-  by u poplatníka, který zároveň prodal dlouhodobé cenné papíry, neplatily.
-- Model nemá strop 40 mil. Kč pro osvobození kryptoaktiv časovým testem (§ 4 odst. 3).
+Vyřešeno 9. 12. 2026. Finanční správa posuzuje u cenných papírů nejdřív roční úhrn a potom dobu držby. Pro kryptoaktiva používá model stejný postup podle písm. zj) a zk). U dlouhodobého prodeje za 90 000 Kč a krátkodobého za 20 000 Kč se testuje 110 000 Kč. Při pořizovací ceně krátkodobé pozice 12 000 Kč vstoupí do § 10 její zisk 8 000 Kč. Věty o jediném prodeji mají v obou testech stejné vstupy. [Finanční správa](https://financnisprava.gov.cz/cs/dane/dane/dan-z-prijmu/fyzicke-osoby/ostatni), [Komora daňových poradců](https://www.kdpcr.cz/pro-media/temata-a-komentare/prodali-jste-kryptomeny-jak-se-pocita-casovy-test-pro-danove-osvobozeni)
 
 ## 3. Slevy podle § 35ba snižují daň nejvýš na nulu
 

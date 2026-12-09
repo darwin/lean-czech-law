@@ -100,7 +100,9 @@ def quotes : List Quote := [
   ⟨"p2026", "sb-2025-365_2026-01-01", "norma/par_1/odst_2",
     "Výše přepočítacího koeficientu pro úpravu všeobecného vyměřovacího základu za rok 2024 činí 1,0581."⟩,
   ⟨"p2026", "sb-2025-356_2025-09-24", "norma/bod_1",
-    "Pro stanovenou týdenní pracovní dobu 40 hodin činí měsíční minimální mzda 22 400 Kč"⟩
+    "Pro stanovenou týdenní pracovní dobu 40 hodin činí měsíční minimální mzda 22 400 Kč"⟩,
+  ⟨"Transfers.gain", "sb-1992-586_2026-08-01", "norma/cast_1/par_4/odst_1/pism_t",
+    "pokud jejich úhrn u poplatníka nepřesáhne ve zdaňovacím období částku 100 000 Kč"⟩
 ]
 
 end CzLaw.Zdp.Dpfo

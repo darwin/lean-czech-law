@@ -47,10 +47,20 @@ def expMode (o : InputObj) (key : String) : Except String ExpenseMode :=
   | .str "skutecne" => pure .actual
   | _ => throw s!"{o.path}.{key} musi byt pausal nebo skutecne"
 
+def parseTransfers (o : InputObj) (prefixKey : String) : Except String Transfers := do
+  let proceeds ← num o (prefixKey ++ "Prijmy")
+  let key := prefixKey ++ "Uhrn"
+  let total ← if (o.fields.get? key).isSome then do
+    let amount ← num o key
+    if amount < proceeds then throw s!"{o.path}.{key} je mensi nez {prefixKey}Prijmy"
+    pure (some amount)
+  else pure none
+  return { proceeds, cost := ← num o (prefixKey ++ "Naklady"), annualTotal := total }
+
 def parseTaxpayer (j : InputObj) : Except String Taxpayer := do
   let o ← j.object "osvc" ["remeslo", "zivnost", "najemObchodni", "jine", "vydaje", "skutecneVydaje"]
   let rj ← j.object "najem" ["prijmy", "vydaje", "skutecneVydaje"]
-  let x ← j.object "ostatni" ["cpPrijmy", "cpNaklady", "kryptoPrijmy", "kryptoNaklady",
+  let x ← j.object "ostatni" ["cpPrijmy", "cpNaklady", "cpUhrn", "kryptoPrijmy", "kryptoNaklady", "kryptoUhrn",
     "prilezitostne", "prilezitostneNaklady"]
   let d ← j.object "odpocty" ["dary", "uroky", "urokyMesicu", "sporeni"]
   let p ← j.object "osobni" ["manzelSDitetemDo3", "prijemManzela", "manzelZtpp",
@@ -93,10 +103,8 @@ def parseTaxpayer (j : InputObj) : Except String Taxpayer := do
       mode := (← expMode rj "vydaje")
       actualExpenses := (← num rj "skutecneVydaje") }
     other := {
-      securitiesProceeds := (← num x "cpPrijmy")
-      securitiesCost := (← num x "cpNaklady")
-      cryptoProceeds := (← num x "kryptoPrijmy")
-      cryptoCost := (← num x "kryptoNaklady")
+      securities := ← parseTransfers x "cp"
+      crypto := ← parseTransfers x "krypto"
       occasional := (← num x "prilezitostne")
       occasionalCost := (← num x "prilezitostneNaklady") }
     deductions := {
