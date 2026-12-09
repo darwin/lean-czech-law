@@ -324,7 +324,8 @@ structure Result where
   deriving Repr
 
 /-- Prijmy rozhodne pro narok na danovy bonus (§ 35c odst. 4).
--- MODEL: "prijem podle § 6 nebo 7" chapeme jako soucet prijmu z obou paragrafu. -/
+-- MODEL: "prijem podle § 6 nebo 7" chapeme jako soucet prijmu z obou paragrafu.
+Vstup je po vylouceni osvobozenych, vyjmutych a konecne srazkove zdanenych prijmu. -/
 def bonusIncome (t : Taxpayer) : Int := pos t.employment + pos t.selfEmployed.income
 
 def compute (p : Params) (t : Taxpayer) : Result :=

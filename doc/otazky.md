@@ -10,7 +10,7 @@ volba modelu a dopad. Odpověď odborníka se zapracuje do modelu a otázka se o
 
 - **Čtení A (model):** součet příjmů podle § 6 a § 7.
 - **Čtení B:** šestinásobek musí dosáhnout příjem z jednoho z paragrafů.
-- **Dopad:** jen u smíšených příjmů, kdy je každá složka pod 134 400 Kč a součet nad. Věta
+- **Dopad:** jen u smíšených příjmů, kdy je každá složka pod 134 400 Kč a součet činí alespoň 134 400 Kč. Při 67 200 Kč ze zaměstnání a 67 200 Kč ze živnosti model přizná roční bonus 15 204 Kč na jedno dítě. Věta
   `bonus_threshold_cliff` platí podle obou čtení (počítá jen se zaměstnáním).
 
 ## 2. Co se počítá do limitu 100 000 Kč u cenných papírů a kryptoaktiv (§ 4 odst. 1 písm. t a zj)

@@ -146,4 +146,9 @@ theorem fractional_gift_cap :
     let t : Taxpayer := { employment := 300142, deductions := { gifts := 100000 } }
     deductions t = 900426/10 ∧ reducedBase t = 210000 := by decide +kernel
 
+theorem mixed_bonus_income_at_threshold :
+    let t : Taxpayer := {
+      employment := 67200, selfEmployed := { trade := 67200 }, personal := { children := kids [false] } }
+    bonusIncome t = 134400 ∧ (compute p2026 t).annualBonus = 15204 := by decide +kernel
+
 end CzLaw.Zdp.Dpfo

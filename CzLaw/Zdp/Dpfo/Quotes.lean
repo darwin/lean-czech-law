@@ -162,7 +162,9 @@ def quotes : List Quote := [
   ⟨"Personal.children", "sb-1992-586_2026-08-01", "norma/cast_3/par_35c/odst_9",
     "v tomtéž kalendářním měsíci zdaňovacího období jen jeden z nich"⟩,
   ⟨"Personal.invalidity", "sb-1992-586_2026-08-01", "norma/cast_3/par_35ba/odst_1/pism_c",
-    "je-li poplatníkovi přiznán invalidní důchod"⟩
+    "je-li poplatníkovi přiznán invalidní důchod"⟩,
+  ⟨"bonusIncome", "sb-1992-586_2026-08-01", "norma/cast_3/par_35c/odst_4",
+    "Do těchto příjmů se nezahrnují příjmy od daně osvobozené, příjmy, z nichž je daň vybírána srážkou podle zvláštní sazby daně s výjimkou příjmů, u nichž se uplatní postup dle § 36 odst. 6 nebo 7 a příjmy, které jsou podle § 38f vyjmuty ze zdanění."⟩
 ]
 
 end CzLaw.Zdp.Dpfo
