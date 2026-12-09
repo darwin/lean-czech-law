@@ -15,51 +15,63 @@ Soubor se skutecnymi castkami patri mimo repozitar (viz AGENTS.md).
 
 open Lean CzLaw.Zdp.Dpfo
 
-def num (j : Json) (k : String) : Except String Int :=
-  match j.getObjValD k with
-  | .null => pure 0
-  | v => match v.getInt? with
-    | .ok i => pure i
-    | .error _ => throw s!"klic '{k}' musi byt cele cislo (Kc)"
+/-- Objekt varianty spolu s cestou pro diagnostiku. -/
+structure InputObj where
+  path : String
+  fields : Std.TreeMap.Raw String Json compare
 
-def flag (j : Json) (k : String) : Except String Bool :=
-  match j.getObjValD k with
-  | .null => pure false
-  | v => match v.getBool? with
-    | .ok b => pure b
-    | .error _ => throw s!"klic '{k}' musi byt true/false"
+def inputObj (path : String) (value : Json) (keys : List String) : Except String InputObj := do
+  let .ok fields := value.getObj? | throw s!"{path} musi byt objekt"
+  for (key, _) in fields.toList do
+    unless keys.contains key do throw s!"{path}.{key}: neznamy klic"
+  return ⟨path, fields⟩
 
-def expMode (j : Json) (k : String) : Except String ExpenseMode :=
-  match j.getObjValD k with
-  | .null => pure .flat
-  | v => match v.getStr? with
-    | .ok "pausal" => pure .flat
-    | .ok "skutecne" => pure .actual
-    | _ => throw s!"klic '{k}' musi byt \"pausal\" nebo \"skutecne\""
+def InputObj.field (o : InputObj) (key : String) (fallback : Json) : Json :=
+  (o.fields.get? key).getD fallback
 
-def parseTaxpayer (j : Json) : Except String Taxpayer := do
-  let o := j.getObjValD "osvc"
-  let rj := j.getObjValD "najem"
-  let x := j.getObjValD "ostatni"
-  let d := j.getObjValD "odpocty"
-  let p := j.getObjValD "osobni"
-  let inv ← match p.getObjValD "invalidita" with
-    | .null => pure Invalidity.none
-    | v => match v.getStr? with
-      | .ok "zadna" => pure .none
-      | .ok "1-2" => pure .firstOrSecond
-      | .ok "3" => pure .third
-      | _ => throw "osobni.invalidita musi byt \"zadna\", \"1-2\" nebo \"3\""
-  let children ← match p.getObjValD "deti" with
-    | .null => pure []
-    | v => match v.getArr? with
-      | .ok a => (a.toList.zip (List.range a.size)).mapM fun (k, i) => match k with
-        | .bool b => pure ({ order := i + 1, ztpp := b } : Child)
-        | o => do
-          let n ← num o "poradi"
-          if n < 1 then throw "osobni.deti[].poradi je poradi v domacnosti od 1"
-          pure { order := n.toNat, ztpp := ← flag o "ztpp" }
-      | .error _ => throw "osobni.deti je seznam: true/false (ZTP/P) nebo {\"poradi\": n, \"ztpp\": b}"
+def InputObj.object (o : InputObj) (key : String) (keys : List String) : Except String InputObj :=
+  inputObj (o.path ++ "." ++ key) (o.field key (Json.mkObj [])) keys
+
+def num (o : InputObj) (key : String) : Except String Int := do
+  let .ok i := (o.field key (toJson (0 : Int))).getInt?
+    | throw s!"{o.path}.{key} musi byt cele cislo (Kc)"
+  return i
+
+def flag (o : InputObj) (key : String) : Except String Bool := do
+  let .bool b := o.field key (.bool false) | throw s!"{o.path}.{key} musi byt true/false"
+  return b
+
+def expMode (o : InputObj) (key : String) : Except String ExpenseMode :=
+  match o.field key (.str "pausal") with
+  | .str "pausal" => pure .flat
+  | .str "skutecne" => pure .actual
+  | _ => throw s!"{o.path}.{key} musi byt pausal nebo skutecne"
+
+def parseTaxpayer (j : InputObj) : Except String Taxpayer := do
+  let o ← j.object "osvc" ["remeslo", "zivnost", "najemObchodni", "jine", "vydaje", "skutecneVydaje"]
+  let rj ← j.object "najem" ["prijmy", "vydaje", "skutecneVydaje"]
+  let x ← j.object "ostatni" ["cpPrijmy", "cpNaklady", "kryptoPrijmy", "kryptoNaklady",
+    "prilezitostne", "prilezitostneNaklady"]
+  let d ← j.object "odpocty" ["dary", "uroky", "urokyMesicu", "sporeni"]
+  let p ← j.object "osobni" ["manzelSDitetemDo3", "prijemManzela", "manzelZtpp",
+    "invalidita", "ztpp", "deti"]
+  let inv ← match p.field "invalidita" (.str "zadna") with
+    | .str "zadna" => pure Invalidity.none
+    | .str "1-2" => pure .firstOrSecond
+    | .str "3" => pure .third
+    | _ => throw s!"{p.path}.invalidita musi byt zadna, 1-2 nebo 3"
+  let .arr a := p.field "deti" (.arr #[]) | throw s!"{p.path}.deti musi byt seznam"
+  let children ← a.toList.zipIdx.mapM fun (v, i) => do
+    let path := s!"{p.path}.deti[{i}]"
+    match v with
+    | .bool b => pure ({ order := i + 1, ztpp := b } : Child)
+    | _ =>
+      let child ← inputObj path v ["poradi", "ztpp"]
+      let n ← num child "poradi"
+      if n < 1 then throw s!"{path}.poradi musi byt kladne cele cislo"
+      pure { order := n.toNat, ztpp := ← flag child "ztpp" }
+  let .ok months := (d.field "urokyMesicu" (toJson 12)).getNat?
+    | throw s!"{d.path}.urokyMesicu musi byt pocet mesicu 0 az 12"
   pure {
     employment := (← num j "zamestnani")
     selfEmployed := {
@@ -83,11 +95,7 @@ def parseTaxpayer (j : Json) : Except String Taxpayer := do
     deductions := {
       gifts := (← num d "dary")
       mortgageInterest := (← num d "uroky")
-      mortgageMonths := (← match d.getObjValD "urokyMesicu" with
-        | .null => pure 12
-        | v => match v.getNat? with
-          | .ok m => pure m
-          | .error _ => throw "odpocty.urokyMesicu je pocet mesicu 0 az 12")
+      mortgageMonths := months
       retirement := (← num d "sporeni") }
     personal := {
       spouseWithToddler := (← flag p "manzelSDitetemDo3")
@@ -132,15 +140,22 @@ def table (vs : List (String × Taxpayer)) : String := Id.run do
     out := out ++ padR 30 label ++ String.join (vs.map fun (_, t) => padL w (fmt (f p2026 t))) ++ "\n"
   return out
 
+def parseVariants (value : Json) : Except String (List (String × Taxpayer)) := do
+  let root ← inputObj "$" value ["popis", "varianty"]
+  if let some v := root.fields.get? "popis" then
+    unless v.getStr?.isOk do throw "$.popis musi byt text"
+  let some (.arr vs) := root.fields.get? "varianty" | throw "$.varianty musi byt seznam"
+  vs.toList.zipIdx.mapM fun (value, i) => do
+    let j ← inputObj s!"$.varianty[{i}]" value ["nazev", "zamestnani", "osvc", "najem", "ostatni", "odpocty", "osobni"]
+    let .str name := j.field "nazev" (.str s!"varianta {i + 1}")
+      | throw s!"{j.path}.nazev musi byt text"
+    return (name, ← parseTaxpayer j)
+
 def main (args : List String) : IO UInt32 := do
   match args with
   | [path] =>
     let txt ← IO.FS.readFile path
-    match (Json.parse txt >>= fun j => do
-        let vs ← (j.getObjValD "varianty").getArr?
-        vs.toList.mapM fun v => do
-          let n := match v.getObjValD "nazev" with | .str s => s | _ => "?"
-          pure (n, ← parseTaxpayer v)) with
+    match Json.parse txt >>= parseVariants with
     | .ok vs =>
       IO.println s!"Dan z prijmu fyzickych osob za rok {p2026.year} (zakon c. 586/1992 Sb., zneni od 1. 8. 2026)"
       IO.println ""
