@@ -144,7 +144,13 @@ def quotes : List Quote := [
   ⟨"Deductions.retirement", "sb-1992-586_2026-08-01", "norma/cast_1/par_15/odst_7",
     "pouze část měsíčního příspěvku, která převyšuje částku, od které náleží nejvyšší státní příspěvek"⟩,
   ⟨"Deductions.retirement", "sb-1992-586_2026-08-01", "norma/cast_1/par_15/odst_6",
-    "na jeho daňově podporované produkty spoření na stáří a daňově podporované pojištění dlouhodobé péče"⟩
+    "na jeho daňově podporované produkty spoření na stáří a daňově podporované pojištění dlouhodobé péče"⟩,
+  ⟨"compute", "sb-1992-586_2026-08-01", "norma/cast_3/par_34/odst_4",
+    "odpočet na podporu výzkumu a vývoje nebo odpočet na podporu odborného vzdělávání"⟩,
+  ⟨"credits35ba", "sb-1992-586_2026-08-01", "norma/cast_3/par_35ba/odst_1",
+    "daň vypočtená podle § 16, případně snížená podle § 35, 35a nebo § 35b"⟩,
+  ⟨"childBenefit", "sb-1992-586_2026-08-01", "norma/cast_3/par_35c/odst_1",
+    "pokud neuplatňuje slevu na dani podle § 35a nebo § 35b"⟩
 ]
 
 end CzLaw.Zdp.Dpfo

@@ -327,6 +327,7 @@ structure Result where
 def bonusIncome (t : Taxpayer) : Int := pos t.employment + pos t.selfEmployed.income
 
 def compute (p : Params) (t : Taxpayer) : Result :=
+  -- MODEL: bez odpoctu na vyzkum ci vzdelavani (§ 34 odst. 4) a bez slev § 35, 35a a 35b.
   let rb := reducedBase t p
   let d16 := tax16 p rb
   let c := credits35ba t.personal
