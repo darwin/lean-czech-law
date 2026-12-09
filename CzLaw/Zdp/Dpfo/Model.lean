@@ -158,6 +158,7 @@ def SelfEmployed.flatExpenses (s : SelfEmployed) : Rat :=
   min (percent flatBizRentPct s.bizRent) flatBizRentCap +
   min (percent flatOtherPct s.other) flatOtherCap
 
+-- MODEL: rozdeleni mezi osoby je hotove a zvoleny pausal je pripustny podle § 12.
 def SelfEmployed.expenses (s : SelfEmployed) : Rat :=
   match s.mode with
   | .flat => s.flatExpenses

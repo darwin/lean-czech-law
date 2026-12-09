@@ -132,7 +132,15 @@ def quotes : List Quote := [
   ⟨"CashFlow.afterTax", "sb-1992-586_2026-08-01", "norma/cast_1/par_3/odst_2",
     "příjem peněžní i nepeněžní dosažený i směnou"⟩,
   ⟨"unusedLoss", "sb-1992-586_2026-08-01", "norma/cast_1/par_5/odst_3",
-    "se sníží úhrn dílčích základů daně zjištěných podle jednotlivých druhů příjmů uvedených v § 7 až 10"⟩
+    "se sníží úhrn dílčích základů daně zjištěných podle jednotlivých druhů příjmů uvedených v § 7 až 10"⟩,
+  ⟨"SelfEmployed.expenses", "sb-1992-586_2026-08-01", "norma/cast_1/par_12/odst_2",
+    "pouze v prokázané výši"⟩,
+  ⟨"Rent", "sb-1992-586_2026-08-01", "norma/cast_1/par_9/odst_2",
+    "se zdaňují jen u jednoho z nich"⟩,
+  ⟨"SelfEmployed", "sb-1992-586_2026-08-01", "norma/cast_1/par_13/odst_1",
+    "mohou být rozděleny mezi poplatníka a s ním spolupracující osoby"⟩,
+  ⟨"SelfEmployed.other", "sb-1992-586_2026-08-01", "norma/cast_1/par_7/odst_6",
+    "je samostatným základem daně pro daň vybíranou srážkou podle zvláštní sazby daně"⟩
 ]
 
 end CzLaw.Zdp.Dpfo
