@@ -33,8 +33,8 @@ def InputObj.object (o : InputObj) (key : String) (keys : List String) : Except 
   inputObj (o.path ++ "." ++ key) (o.field key (Json.mkObj [])) keys
 
 def num (o : InputObj) (key : String) : Except String Int := do
-  let .ok i := (o.field key (toJson (0 : Int))).getInt?
-    | throw s!"{o.path}.{key} musi byt cele cislo (Kc)"
+  let .ok i := (o.field key (toJson (0 : Nat))).getNat?
+    | throw s!"{o.path}.{key} musi byt nezaporne cele cislo"
   return i
 
 def flag (o : InputObj) (key : String) : Except String Bool := do
@@ -72,6 +72,7 @@ def parseTaxpayer (j : InputObj) : Except String Taxpayer := do
       pure { order := n.toNat, ztpp := ← flag child "ztpp" }
   let .ok months := (d.field "urokyMesicu" (toJson 12)).getNat?
     | throw s!"{d.path}.urokyMesicu musi byt pocet mesicu 0 az 12"
+  if months > 12 then throw s!"{d.path}.urokyMesicu musi byt pocet mesicu 0 az 12"
   pure {
     employment := (← num j "zamestnani")
     selfEmployed := {

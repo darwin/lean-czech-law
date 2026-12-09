@@ -57,6 +57,7 @@ Chybějící klíč je nula nebo `false`. `skutecneVydaje` se odečítají od zb
 `vydaje` rozhoduje jen o tom, co se uplatní v dani. `deti` je seznam: prostý `true`/`false` (průkaz ZTP/P) bere
 děti v pořadí 1, 2, 3…; objekt `{"poradi": n, "ztpp": b}` určí pořadí dítěte v domácnosti, které rozhoduje
 o částce i tehdy, když si rodiče děti rozdělí (§ 35c odst. 1).
+Hrubé příjmy, výdaje a odpočty se zadávají nezáporně, počet měsíců je 0 až 12. Ztráta může vzniknout až rozdílem příjmů a uznatelných výdajů. Vratky vyžadující záporný vstup jsou mimo rozsah výpočtu.
 Soubor se skutečnými částkami držte mimo repozitář.
 
 ## Struktura
