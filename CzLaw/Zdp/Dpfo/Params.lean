@@ -14,19 +14,23 @@ ho `tools/check_quotes.py`.
 
 namespace CzLaw.Zdp.Dpfo
 
-/-- Parametry jednoho zdanovaciho obdobi. -/
-structure Params where
-  year : Nat
-  /-- Prumerna mzda (§ 21g odst. 2 → zakon o pojistnem na socialni zabezpeceni). -/
-  averageWage : Int
-  /-- Mesicni minimalni mzda ucinna k 1. dni obdobi (§ 21g odst. 1). -/
-  minimumWage : Int
+/-- Obdobi, pro ktera model obsahuje uplnou sadu pravidel a parametru. -/
+inductive Params where
+  | tax2026
   deriving Repr
 
-/-- Rok 2026: prumerna mzda 48 967 Kc (narizeni vlady c. 365/2025 Sb. — vseobecny
-vymerovaci zaklad 46 278 Kc × koeficient 1,0581, zaokrouhleno nahoru), minimalni mzda
-22 400 Kc (sdeleni MPSV c. 356/2025 Sb.). -/
-def p2026 : Params := { year := 2026, averageWage := 48967, minimumWage := 22400 }
+def p2026 : Params := .tax2026
+
+def Params.year : Params → Nat
+  | .tax2026 => 2026
+
+/-- § 21g odst. 2 a § 23b odst. 4 zakona c. 589/1992 Sb., k 1. lednu 2026. -/
+def Params.averageWage : Params → Int
+  | .tax2026 => 48967
+
+/-- § 21g odst. 1 a sdeleni MPSV c. 356/2025 Sb. k pocatku obdobi. -/
+def Params.minimumWage : Params → Int
+  | .tax2026 => 22400
 
 /-- Kontrola odvozeni prumerne mzdy pro rok 2026 podle § 23b odst. 4 zakona
 c. 589/1992 Sb.: vseobecny vymerovaci zaklad za rok 2024 (46 278 Kc) × prepocitaci

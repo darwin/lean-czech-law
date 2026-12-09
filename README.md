@@ -104,6 +104,8 @@ Model je záměrně úzký. Co nedělá (v kódu značka `-- MODEL:`):
   zároveň výkladová volba, viz otázka 2), a model nemá strop 40 mil. Kč u kryptoaktiv (§ 4 odst. 3),
 - limit úroků 150 000 Kč platí za domácnost; vstup je podíl poplatníka a počet měsíců placení.
 
+Knihovna i CLI podporují pouze zdaňovací období 2026. Typ `Params` vybírá sadu právních pravidel a mezd platnou pro daný rok.
+
 Výkladová rozhodnutí modelu (např. „příjem podle § 6 nebo 7“ jako součet) jsou v
 [`doc/otazky.md`](doc/otazky.md).
 
