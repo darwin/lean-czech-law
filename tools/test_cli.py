@@ -71,6 +71,13 @@ class CommandLineTests(unittest.TestCase):
                 result = self.calculate({"varianty": [{"odpocty": invalid}]})
                 self.assert_error(result, 1, "$.varianty[0].odpocty.urokyDomacnostMesicu")
 
+    def test_expense_modes(self):
+        business = {"zivnost": 1000000, "skutecneVydaje": 700000}
+        rows = self.table({"osvc": business}, {"osvc": dict(business, vydaje="skutecne")},
+                          {"najem": {"prijmy": 100000, "vydaje": "skutecne", "skutecneVydaje": 40000}})
+        self.assertEqual(rows["dilci zaklad § 7"], ["400 000", "300 000", "0"])
+        self.assertEqual(rows["dilci zaklad § 9"], ["0", "0", "60 000"])
+
     def test_income_and_rounding(self):
         rows = self.table(
             {"ostatni": {"cpUhrn": 110000, "cpPrijmy": 20000, "cpNaklady": 12000}},
@@ -84,7 +91,7 @@ class CommandLineTests(unittest.TestCase):
         self.assertNotIn("penezni tok po rocni DPFO", rows)
 
     def test_assessment_and_annual_bonus(self):
-        rent = {"najem": {"prijmy": 205700, "vydaje": "skutecne"}}
+        rent = {"najem": {"prijmy": 205700, "vydaje": "skutecne", "skutecneVydaje": 0}}
         children = {"osobni": {"deti": [False, False]}}
         rows = self.table(rent, dict(rent, vybranoSrazkou=True),
                           dict(children, zamestnani=134399), dict(children, zamestnani=134400))
@@ -111,6 +118,8 @@ class CommandLineTests(unittest.TestCase):
             ({"varianty": [{"nazev": False}]}, "$.varianty[0].nazev"),
             ({"varianty": [{"nazev": " "}]}, "$.varianty[0].nazev"),
             ({"varianty": [{"najem": {"vydaje": "chyba"}}]}, "$.varianty[0].najem.vydaje"),
+            ({"varianty": [{"najem": {"prijmy": 1, "vydaje": "skutecne"}}]}, "$.varianty[0].najem.skutecneVydaje"),
+            ({"varianty": [{"osvc": {"zivnost": 1, "vydaje": "skutecne"}}]}, "$.varianty[0].osvc.skutecneVydaje"),
             ({"varianty": [{"odpocty": {"urokyMesicu": 13}}]}, "$.varianty[0].odpocty.urokyMesicu"),
             ({"varianty": [{"odpocty": {"dary": -1}}]}, "$.varianty[0].odpocty.dary"),
             ({"varianty": [{"ostatni": {"cpPrijmy": 100000.01}}]}, "$.varianty[0].ostatni.cpPrijmy"),

@@ -50,6 +50,14 @@ def expMode (o : InputObj) (key : String) : Except String ExpenseMode :=
 def optionalAmount (o : InputObj) (key : String) : Except String (Option Int) :=
   if (o.fields.get? key).isSome then some <$> num o key else pure none
 
+/-- Zpusob vydaju a jejich skutecna vyse. Pri volbe `skutecne` je castka povinna, aby jeji
+opomenuti neznamenalo nulove vydaje. -/
+def expenses (o : InputObj) : Except String (ExpenseMode × Int) := do
+  let mode ← expMode o "vydaje"
+  if mode == .actual && (o.fields.get? "skutecneVydaje").isNone then
+    throw s!"{o.path}.skutecneVydaje je povinne pri volbe skutecne"
+  return (mode, ← num o "skutecneVydaje")
+
 def parseTransfers (o : InputObj) (prefixKey : String) : Except String Transfers := do
   let proceeds ← num o (prefixKey ++ "Prijmy")
   let key := prefixKey ++ "Uhrn"
@@ -101,6 +109,8 @@ def parseTaxpayer (j : InputObj) : Except String Taxpayer := do
   let d ← j.object "odpocty" ["dary", "uroky", "urokyMesicu", "urokyStare", "urokyStareMesicu",
     "urokyDomacnostMesicu", "urokyPodilPoLimitu", "sporeni"]
   let interest ← parseInterest d
+  let (mode, actualExpenses) ← expenses o
+  let (rentMode, rentExpenses) ← expenses rj
   let p ← j.object "osobni" ["manzelSDitetemDo3", "prijemManzela", "manzelZtpp",
     "invalidita", "ztpp", "deti"]
   let inv ← match p.field "invalidita" (.str "zadna") with
@@ -132,12 +142,8 @@ def parseTaxpayer (j : InputObj) : Except String Taxpayer := do
       trade := (← num o "zivnost")
       bizRent := (← num o "najemObchodni")
       other := (← num o "jine")
-      mode := (← expMode o "vydaje")
-      actualExpenses := (← num o "skutecneVydaje") }
-    rent := {
-      income := (← num rj "prijmy")
-      mode := (← expMode rj "vydaje")
-      actualExpenses := (← num rj "skutecneVydaje") }
+      mode, actualExpenses }
+    rent := { income := (← num rj "prijmy"), mode := rentMode, actualExpenses := rentExpenses }
     other := {
       securities := ← parseTransfers x "cp"
       crypto := ← parseTransfers x "krypto"

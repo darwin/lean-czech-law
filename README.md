@@ -74,7 +74,7 @@ lze vynechat celé skupiny údajů. Pro vynechaná pole platí tyto výchozí ho
 | --- | --- |
 | `nazev` | `varianta 1`, `varianta 2` atd. Zadaný název musí být neprázdný jednořádkový text. |
 | Částky a příznaky | 0 Kč a `false`, včetně `vybranoSrazkou`. |
-| `osvc.vydaje`, `najem.vydaje` | `pausal` |
+| `osvc.vydaje`, `najem.vydaje` | `pausal`. Při volbě `skutecne` je pole `skutecneVydaje` povinné. |
 | `urokyMesicu`, `urokyStareMesicu` | 12 měsíců v příslušném režimu. |
 | `urokyDomacnostMesicu` | Delší z obou období. Při souběhu obou režimů jen po část roku je pole povinné. |
 | `cpUhrn`, `kryptoUhrn` | Příjmy zadané v `cpPrijmy`, resp. `kryptoPrijmy`. |
@@ -83,7 +83,7 @@ lze vynechat celé skupiny údajů. Pro vynechaná pole platí tyto výchozí ho
 | `tok` | Peněžní tok se neurčuje. Při zadání objektu jsou povinná obě pole `prijato` a `zaplaceno`. |
 
 Neznámý klíč, chybný typ nebo výslovné `null` ukončí výpočet chybou s cestou k poli.
-`skutecneVydaje` určuje daňové výdaje při volbě `skutecne`. `deti` je seznam: prostý `true`/`false` (průkaz ZTP/P) bere
+`skutecneVydaje` určuje daňové výdaje při volbě `skutecne`. Bez něj CLI tuto volbu odmítne, aby opomenutá částka neznamenala nulové výdaje. Při volbě `pausal` se pole nepoužije a může zůstat pro porovnání variant. `deti` je seznam: prostý `true`/`false` (průkaz ZTP/P) bere
 děti v pořadí 1, 2, 3…; objekt `{"poradi": n, "ztpp": b}` určí pořadí dítěte v domácnosti, které rozhoduje
 o částce i tehdy, když si rodiče děti rozdělí (§ 35c odst. 1).
 Každé přidělené pořadí musí být kladné a v seznamu jedinečné. Samotné druhé či třetí dítě lze zadat objektem.
