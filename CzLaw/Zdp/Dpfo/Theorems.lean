@@ -169,8 +169,19 @@ theorem employee_zero_tax {e : Int} (h0 : 0 ≤ e) (h : e < 205700) :
   simp
   omega
 
-/-- ... a od 205 700 Kc uz dan plati. -/
-theorem employee_pays_from : (compute p2026 (employee 205700)).annualNet = 15 := by decide +kernel
+/-- Prvni kladna vypoctena dan pri samotne zakladni sleve. -/
+theorem employee_first_tax : (compute p2026 (employee 205700)).annualNet = 15 := by decide +kernel
+
+/-- Kazda mzda od 205 700 Kc vede v tomto scenari ke kladne vypoctene dani. -/
+theorem employee_pays_from {e : Int} (h : 205700 ≤ e) :
+    0 < (compute p2026 (employee e)).taxComputed := by
+  have lower := tax16_mono p2026 (roundDown100_mono (show 205700 ≤ pos e by unfold pos; omega))
+  change 30855 ≤ tax16 p2026 (roundDown100 (pos e)) at lower
+  simp only [compute, employee_reducedBase]
+  change 0 < pos (tax16 p2026 (roundDown100 (pos e)) - 30840) -
+    min 0 (pos (tax16 p2026 (roundDown100 (pos e)) - 30840))
+  simp only [pos] at lower ⊢
+  omega
 
 /-! ## Obecne invarianty -/
 
@@ -182,6 +193,62 @@ theorem result_bounds (p : Params) (t : Taxpayer) :
   simp only [compute]
   refine ⟨?_, ?_, ?_⟩ <;> (try unfold assessedTax) <;> repeat' split
   all_goals simp only [pos, bonusMin] at * <;> omega
+
+/-- § 5 odst. 3: ztrata z ostatnich cinnosti nesnizi dilci zaklad § 6. -/
+theorem employment_protected (t : Taxpayer) : (partial6 t : Rat) ≤ taxBase t := by
+  unfold taxBase
+  grind
+
+theorem taxBase_nonneg (t : Taxpayer) : 0 ≤ taxBase t := by
+  have := employment_protected t
+  have h := Rat.intCast_nonneg.mpr (pos_nonneg t.employment)
+  change 0 ≤ (partial6 t : Rat) at h
+  grind
+
+private theorem mortgageCap_nonneg (m : Nat) (annual : Int) (h : 0 ≤ annual) :
+    0 ≤ mortgageCap m annual := by
+  unfold mortgageCap
+  exact Int.ediv_nonneg (Int.mul_nonneg h (Int.natCast_nonneg _)) (by decide)
+
+theorem interest_nonneg (d : Deductions) : 0 ≤ d.interest := by
+  have hn := mortgageCap_nonneg d.mortgageMonths mortgageInterestCap (by decide)
+  have ho := mortgageCap_nonneg d.legacyMonths legacyMortgageCap (by decide)
+  dsimp only [Deductions.interest, pos]
+  have h : 0 ≤ legacyMortgageCap := by decide
+  omega
+
+/-- § 15: nezdanitelne casti lze uplatnit pouze do vyse zakladu. -/
+theorem deductions_bounds (p : Params) (t : Taxpayer) :
+    0 ≤ deductions t p ∧ deductions t p ≤ taxBase t := by
+  have hb := taxBase_nonneg t
+  have hi := Rat.intCast_nonneg.mpr (interest_nonneg t.deductions)
+  have hg := Rat.intCast_nonneg.mpr (pos_nonneg t.deductions.gifts)
+  have hr := Rat.intCast_nonneg.mpr (show 0 ≤ min (pos t.deductions.retirement) 48000 by unfold pos; omega)
+  cases p
+  simp only [deductions, giftDeduction, Params.giftMaxPct, percent, retirementCap]
+  split <;> grind
+
+/-- § 35c odst. 3 a 4: narok vznika prave pri splneni obou dolnich mezi. -/
+theorem positive_bonus_iff (p : Params) (t : Taxpayer) :
+    0 < (compute p t).annualBonus ↔ bonusIncomeThreshold p ≤ bonusIncome t ∧
+      bonusMin ≤ (compute p t).childBenefit - (compute p t).childCredit := by
+  simp only [compute]
+  split <;> simp only [bonusMin] at * <;> omega
+
+theorem eligible_bonus_amount (p : Params) (t : Taxpayer)
+    (income : bonusIncomeThreshold p ≤ bonusIncome t)
+    (amount : bonusMin ≤ (compute p t).childBenefit - (compute p t).childCredit) :
+    (compute p t).annualBonus = (compute p t).childBenefit - (compute p t).childCredit := by
+  simp only [compute] at amount ⊢
+  simp [income, amount]
+
+/-- § 35c: pri kladnem bonusu je vypoctena i predepsana dan nulova. -/
+theorem positive_bonus_zero_tax (p : Params) (t : Taxpayer) (h : 0 < (compute p t).annualBonus) :
+    (compute p t).taxComputed = 0 ∧ (compute p t).taxDue = 0 := by
+  have eligible := (positive_bonus_iff p t).mp h
+  simp only [compute, bonusMin] at eligible ⊢
+  unfold assessedTax
+  split <;> (try split) <;> omega
 
 /-! ## § 7 — pausalni vydaje -/
 
@@ -208,5 +275,9 @@ theorem partial7_flat_le_actual_iff (s : SelfEmployed) :
 theorem exempt_all_or_nothing (limit proceeds cost : Int) (h : limit < proceeds) :
     exemptUpTo limit proceeds cost = pos (proceeds - cost) := by
   simp only [exemptUpTo]; split <;> omega
+
+/-- § 10 odst. 3 pism. a): osvobozeni zahrnuje i samotnou mez. -/
+theorem exempt_at_or_below {limit proceeds cost : Int} (h : proceeds ≤ limit) :
+    exemptUpTo limit proceeds cost = 0 := by simp [exemptUpTo, h]
 
 end CzLaw.Zdp.Dpfo

@@ -208,4 +208,15 @@ theorem expense_modes_same_tax :
     let actual := { t with selfEmployed := { t.selfEmployed with mode := .actual } }
     partial7 t < partial7 actual ∧ (compute p2026 t).taxComputed = (compute p2026 actual).taxComputed := by decide +kernel
 
+theorem rate_transition :
+    tax16 p2026 1762800 = 264420 ∧ tax16 p2026 1762900 = 264443 := by decide +kernel
+
+theorem deduction_boundaries :
+    giftDeduction 40000 800 = 0 ∧ giftDeduction 40000 801 = 801 ∧
+    giftDeduction 100000 999 = 0 ∧ giftDeduction 100000 1000 = 1000 ∧
+    mortgageCap 1 = 12500 ∧ mortgageCap 12 = 150000 ∧ mortgageCap 1 legacyMortgageCap = 25000 := by decide +kernel
+
+theorem spouse_income_boundary :
+    spouseCredit (spouseCase 68000).personal = 24840 ∧ spouseCredit (spouseCase 68001).personal = 0 := by decide +kernel
+
 end CzLaw.Zdp.Dpfo
