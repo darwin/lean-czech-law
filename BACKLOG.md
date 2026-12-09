@@ -25,4 +25,8 @@ Historii lze dohledat příkazem `git log -S '<id>' -- BACKLOG.md`. Přidělená
 
 [Detail](backlog/backlog_bod_zvratu_pausalniho_rezimu.md)
 
+### [backlog_bod_zvratu_se_slevami] Bod zvratu paušálního režimu se slevami na manžela a děti
+
+[Detail](backlog/backlog_bod_zvratu_se_slevami.md)
+
 ## Sledovat
