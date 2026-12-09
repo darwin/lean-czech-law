@@ -114,7 +114,11 @@ def quotes : List Quote := [
   ⟨"Deductions.interest", "sb-2020-386_2021-01-01", "novela/cast_2/cl_4/bod_3",
     "obstarané před 1. lednem 2021 se použijí § 15 odst. 3 a 4"⟩,
   ⟨"Deductions.interest", "sb-2020-386_2021-01-01", "novela/cast_2/cl_4/bod_4",
-    "obstaraných před 1. lednem 2021 se použijí § 15 odst. 3 a 4"⟩
+    "obstaraných před 1. lednem 2021 se použijí § 15 odst. 3 a 4"⟩,
+  ⟨"Deductions.allocatedInterest", "sb-1992-586_2026-08-01", "norma/cast_1/par_15/odst_4",
+    "uplatní odpočet buď jedna z nich, anebo každá z nich, a to rovným dílem"⟩,
+  ⟨"Deductions.allocatedInterest", "sb-1992-586_2026-08-01", "norma/cast_1/par_15/odst_5",
+    "uplatní odpočet jeden z nich, nebo každý z nich, a to rovným dílem"⟩
 ]
 
 end CzLaw.Zdp.Dpfo

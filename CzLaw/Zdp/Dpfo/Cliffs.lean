@@ -118,4 +118,7 @@ theorem mixed_interest_caps :
     ({ mortgageInterest := 200000, legacyInterest := 300000 } : Deductions).interest = 300000 ∧
     ({ mortgageInterest := 200000, mortgageMonths := 2, legacyInterest := 50000 } : Deductions).interest = 75000 := by decide
 
+theorem shared_mortgage :
+    ({ mortgageInterest := 200000, allocatedInterest := some 75000 } : Deductions).interest = 75000 := by decide
+
 end CzLaw.Zdp.Dpfo

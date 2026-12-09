@@ -74,13 +74,15 @@ structure Other where
 structure Deductions where
   /-- § 15 odst. 1: hodnota bezuplatnych plneni (daru). -/
   gifts : Int := 0
-  /-- § 15 odst. 3: zaplacene uroky z uveru na bydleni (podil poplatnika). -/
+  /-- § 15 odst. 3: uznatelne uroky z novych uveru cele domacnosti. -/
   mortgageInterest : Int := 0
   /-- § 15 odst. 4: pocet mesicu placeni uroku (limit se krati na dvanactiny). -/
   mortgageMonths : Nat := 12
   /-- Cl. IV body 3 a 4 zakona c. 386/2020 Sb.: vcetne prislusneho refinancovani. -/
   legacyInterest : Int := 0
   legacyMonths : Nat := 12
+  /-- § 15 odst. 4 a 5: podil poplatnika po uplatneni limitu cele domacnosti. -/
+  allocatedInterest : Option Int := none
   /-- § 15 odst. 6: odecitatelne prispevky na produkty sporeni na stari. -/
   retirement : Int := 0
   deriving Repr
@@ -216,11 +218,12 @@ se mesicni limity urci pro kazdy rezim a celkovy odpocet je nejvyse 300 000 Kc. 
 def Deductions.interest (d : Deductions) : Int :=
   let recent := min (pos d.mortgageInterest) (mortgageCap d.mortgageMonths)
   let legacy := min (pos d.legacyInterest) (mortgageCap d.legacyMonths legacyMortgageCap)
-  min (recent + legacy) legacyMortgageCap
+  let household := min (recent + legacy) legacyMortgageCap
+  min household (pos (d.allocatedInterest.getD household))
 
 /-- Uhrn nezdanitelnych casti, nejvyse do vyse zakladu dane.
--- MODEL: limit 150 000 Kc plati za domacnost (§ 15 odst. 4); vstup je podil
-poplatnika. -/
+-- MODEL: vstup je uhrn uznatelnych uroku domacnosti. Jediny uplatnujici
+pouzije cely odpocet; pri rozdeleni uzivatel zada svuj podil po omezeni. -/
 def deductions (t : Taxpayer) (p : Params := p2026) : Int :=
   let b := taxBase t
   min b (giftDeduction b (pos t.deductions.gifts) p +

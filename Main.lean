@@ -47,6 +47,9 @@ def expMode (o : InputObj) (key : String) : Except String ExpenseMode :=
   | .str "skutecne" => pure .actual
   | _ => throw s!"{o.path}.{key} musi byt pausal nebo skutecne"
 
+def optionalAmount (o : InputObj) (key : String) : Except String (Option Int) :=
+  if (o.fields.get? key).isSome then some <$> num o key else pure none
+
 def parseTransfers (o : InputObj) (prefixKey : String) : Except String Transfers := do
   let proceeds ← num o (prefixKey ++ "Prijmy")
   let key := prefixKey ++ "Uhrn"
@@ -71,7 +74,7 @@ def parseTaxpayer (j : InputObj) : Except String Taxpayer := do
   let x ← j.object "ostatni" ["cpPrijmy", "cpNaklady", "cpUhrn", "kryptoPrijmy", "kryptoNaklady", "kryptoUhrn",
     "cpBezTestu", "cpNakladyBezTestu", "kryptoBezTestu", "kryptoNakladyBezTestu",
     "prilezitostne", "prilezitostneNaklady"]
-  let d ← j.object "odpocty" ["dary", "uroky", "urokyMesicu", "urokyStare", "urokyStareMesicu", "sporeni"]
+  let d ← j.object "odpocty" ["dary", "uroky", "urokyMesicu", "urokyStare", "urokyStareMesicu", "urokyPodilPoLimitu", "sporeni"]
   let p ← j.object "osobni" ["manzelSDitetemDo3", "prijemManzela", "manzelZtpp",
     "invalidita", "ztpp", "deti"]
   let inv ← match p.field "invalidita" (.str "zadna") with
@@ -119,6 +122,7 @@ def parseTaxpayer (j : InputObj) : Except String Taxpayer := do
       mortgageMonths := ← monthsPaid d "urokyMesicu"
       legacyInterest := ← num d "urokyStare"
       legacyMonths := ← monthsPaid d "urokyStareMesicu"
+      allocatedInterest := ← optionalAmount d "urokyPodilPoLimitu"
       retirement := (← num d "sporeni") }
     personal := {
       spouseWithToddler := (← flag p "manzelSDitetemDo3")
