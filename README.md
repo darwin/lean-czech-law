@@ -103,6 +103,7 @@ Model je záměrně úzký. Co nedělá (v kódu značka `-- MODEL:`):
 - přenos daňové ztráty (§ 34), společníky v. o. s. a k. s., příjmy ze zahraničí, nerezidenty,
 - měsíční poměr slev a zvýhodnění (§ 35ba odst. 3, § 35c odst. 10): počítá se celý rok,
 - `cpUhrn` a `kryptoUhrn` jsou samostatné roční úhrny pro hodnotový test, včetně převodů osvobozených dobou držby. Do `cpPrijmy` či `kryptoPrijmy` patří zbývající převody a do nákladů jen výdaje k nim. Při vynechání úhrnu jej tvoří samotné zadané příjmy. Časový test i dopad stropu 40 mil. Kč u krypta (§ 4 odst. 3) posoudí uživatel,
+- `cpBezTestu`, `kryptoBezTestu` a příslušné `cpNakladyBezTestu`, `kryptoNakladyBezTestu` patří zdanitelným převodům v § 10 bez nároku na hodnotové osvobození. Příkladem je krátkodobý převod elektronického peněžního tokenu. Token do `kryptoUhrn` nepatří. U obchodního majetku posuďte zařazení do § 7 a zákonné výluky po ukončení činnosti (§ 4 odst. 1 písm. t, u, zj a zk). Při souběhu vyplňte roční úhrn podle příslušného písmene. Každý zdanitelný převod zadejte jen jednou. Pro časový test kmenového listu platí pět let, u papírů nabytých uplatněním kvalifikované zaměstnanecké opce podle § 6a se osvobození podle písm. u) neuplatní,
 - limit úroků 150 000 Kč platí za domácnost; vstup je podíl poplatníka a počet měsíců placení.
 
 Knihovna i CLI podporují pouze zdaňovací období 2026. Typ `Params` vybírá sadu právních pravidel a mezd platnou pro daný rok.

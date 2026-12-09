@@ -100,4 +100,11 @@ theorem mixed_holding_periods :
     let sales : Transfers := { annualTotal := some 110000, proceeds := 20000, cost := 12000 }
     sales.gain securitiesExemptLimit = 8000 ∧ sales.gain cryptoExemptLimit = 8000 := by decide
 
+theorem excluded_token_gain :
+    ({ excludedProceeds := 20000, excludedCost := 12000 } : Transfers).gain cryptoExemptLimit = 8000 := by decide
+
+theorem taxable_transfers_share_costs :
+    ({ proceeds := 110000, cost := 112000, excludedProceeds := 5000 } : Transfers).gain
+      securitiesExemptLimit = 3000 := by decide
+
 end CzLaw.Zdp.Dpfo

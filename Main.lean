@@ -55,12 +55,16 @@ def parseTransfers (o : InputObj) (prefixKey : String) : Except String Transfers
     if amount < proceeds then throw s!"{o.path}.{key} je mensi nez {prefixKey}Prijmy"
     pure (some amount)
   else pure none
-  return { proceeds, cost := ← num o (prefixKey ++ "Naklady"), annualTotal := total }
+  return {
+    proceeds, cost := ← num o (prefixKey ++ "Naklady"), annualTotal := total
+    excludedProceeds := ← num o (prefixKey ++ "BezTestu")
+    excludedCost := ← num o (prefixKey ++ "NakladyBezTestu") }
 
 def parseTaxpayer (j : InputObj) : Except String Taxpayer := do
   let o ← j.object "osvc" ["remeslo", "zivnost", "najemObchodni", "jine", "vydaje", "skutecneVydaje"]
   let rj ← j.object "najem" ["prijmy", "vydaje", "skutecneVydaje"]
   let x ← j.object "ostatni" ["cpPrijmy", "cpNaklady", "cpUhrn", "kryptoPrijmy", "kryptoNaklady", "kryptoUhrn",
+    "cpBezTestu", "cpNakladyBezTestu", "kryptoBezTestu", "kryptoNakladyBezTestu",
     "prilezitostne", "prilezitostneNaklady"]
   let d ← j.object "odpocty" ["dary", "uroky", "urokyMesicu", "sporeni"]
   let p ← j.object "osobni" ["manzelSDitetemDo3", "prijemManzela", "manzelZtpp",

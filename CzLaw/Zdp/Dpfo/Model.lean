@@ -56,6 +56,9 @@ structure Transfers where
   /-- Uhrn pro hodnotovy test vcetne dlouhodobych prevodu. Pri vynechani se
   predpoklada, ze vsechny prevody reprezentuje pole proceeds. -/
   annualTotal : Option Int := none
+  /-- Zdanitelne prevody tehoz druhu bez naroku na hodnotove osvobozeni. -/
+  excludedProceeds : Int := 0
+  excludedCost : Int := 0
   deriving Repr
 
 /-- Ostatni prijmy § 10 (vybrane druhy). -/
@@ -176,7 +179,8 @@ def exemptUpTo (limit proceeds cost : Int) : Int :=
 /-- § 4 odst. 1 pism. t, zj a § 10 odst. 4: po prekroceni rocniho limitu
 vstoupi do dilciho zakladu jen prevody bez jineho osvobozeni a jejich vydaje. -/
 def Transfers.gain (s : Transfers) (limit : Int) : Int :=
-  if s.annualTotal.getD s.proceeds ≤ limit then 0 else pos (s.proceeds - s.cost)
+  let ordinary := if s.annualTotal.getD s.proceeds ≤ limit then 0 else s.proceeds - s.cost
+  pos (ordinary + s.excludedProceeds - s.excludedCost)
 
 /-- § 10: dilci zaklad dane z vybranych druhu ostatnich prijmu.
 -- MODEL: casovy test (§ 4 odst. 1 pism. u, zk) a strop 40 mil. Kc u krypta
@@ -306,8 +310,8 @@ zpusob uplatneni rozhoduje jen o dani. Diky tomu jsou varianty pausal × skutecn
 vydaje srovnatelne. Slouzi i vetam typu "vyplati se vydelat vic". -/
 def cash (p : Params) (t : Taxpayer) : Int :=
   pos t.employment + t.selfEmployed.income + t.rent.income +
-  (t.other.securities.proceeds - t.other.securities.cost) +
-  (t.other.crypto.proceeds - t.other.crypto.cost) +
+  (t.other.securities.proceeds - t.other.securities.cost + t.other.securities.excludedProceeds - t.other.securities.excludedCost) +
+  (t.other.crypto.proceeds - t.other.crypto.cost + t.other.crypto.excludedProceeds - t.other.crypto.excludedCost) +
   (t.other.occasional - t.other.occasionalCost) -
   t.selfEmployed.actualExpenses - t.rent.actualExpenses -
   (compute p t).net
