@@ -6,6 +6,10 @@ Výpočet daně za rok je spustitelná funkce, vlastnosti zákona jsou věty ov�
 v modelu má doslovnou citaci ustanovení, kterou skript ověřuje proti otevřeným datům
 [e-Sbírky](https://opendata.eselpoint.cz/).
 
+This Lean 4 model computes annual Czech personal income tax for 2026. Its proofs cover selected tax rules and
+thresholds. A command-line tool compares JSON scenarios, and the build checks statutory quotations against the
+official e-Sbírka texts.
+
 Projekt navazuje na úvahy o jazyce [Catala](https://catala-lang.org) (2023–2025) a na kanadský projekt
 [lean-canadian-law](https://github.com/richardsondx/lean-canadian-law), který v Leanu kontroluje křížové odkazy
 federálních zákonů. Tady jde o krok dál: model zachycuje i výpočet, ne jen strukturu.
@@ -26,13 +30,25 @@ federálních zákonů. Tady jde o krok dál: model zachycuje i výpočet, ne je
 
 ## Jak to spustit
 
+K sestavení potřebujete Lean 4 s Lake. Příkaz `just check` navíc používá `just`, Bash a Python 3.9 nebo novější
+(pouze standardní knihovnu). Verzi Leanu pro tento projekt vybere `elan` podle souboru `lean-toolchain`.
+
+- Na macOS s Homebrew nainstalujte nástroje příkazem `brew install elan-init just python`. [Balíček elan-init](https://formulae.brew.sh/formula/elan-init)
+- Na Ubuntu 24.04 nainstalujte `sudo apt install just python3 git curl`, potom spusťte instalátor elanu a v novém terminálu přejděte do adresáře projektu. [Instalace elanu](https://lean-lang.org/install/manual/), [balíčky just pro další systémy](https://just.systems/man/en/packages.html)
+
 ```bash
-lake build                          # sestaví model a ověří všechny věty
-just check                          # build + citace + nález
+lake build
+just check
 lake exe dpfo examples/varianty.json
 ```
 
-Lean nainstaluje `brew install elan-init`; verzi drží `lean-toolchain`.
+Poslední příkaz porovná šest syntetických variant. [Vstupní JSON](examples/varianty.json) · [Očekávaný výstup](examples/varianty.txt)
+
+Jedno ustanovení včetně jeho podřízených uzlů zobrazíte takto:
+
+```bash
+python3 tools/law_show.py sources/esbirka/sb-1992-586/2026-08-01.jsonl norma/cast_1/par_16
+```
 
 ### Formát variant
 
@@ -52,7 +68,22 @@ Lean nainstaluje `brew install elan-init`; verzi drží `lean-toolchain`.
 ]}
 ```
 
-Chybějící klíč je nula nebo `false`. `skutecneVydaje` určuje daňové výdaje při volbě `skutecne`. `deti` je seznam: prostý `true`/`false` (průkaz ZTP/P) bere
+Kořenový objekt musí mít neprázdný seznam `varianty`. Volitelný text `popis` slouží jako poznámka. V každé variantě
+lze vynechat celé skupiny údajů. Pro vynechaná pole platí tyto výchozí hodnoty.
+
+| Pole | Výchozí hodnota |
+| --- | --- |
+| `nazev` | `varianta 1`, `varianta 2` atd. Zadaný název musí být neprázdný jednořádkový text. |
+| Částky a příznaky | 0 Kč a `false`, včetně `vybranoSrazkou`. |
+| `osvc.vydaje`, `najem.vydaje` | `pausal` |
+| `urokyMesicu`, `urokyStareMesicu` | 12 měsíců v příslušném režimu. |
+| `cpUhrn`, `kryptoUhrn` | Příjmy zadané v `cpPrijmy`, resp. `kryptoPrijmy`. |
+| `urokyPodilPoLimitu` | Celý uznatelný odpočet domácnosti připadá tomuto poplatníkovi. |
+| `osobni.invalidita`, `osobni.deti` | `zadna` a prázdný seznam. Další možnosti invalidity jsou `1-2` a `3`. |
+| `tok` | Peněžní tok se neurčuje. Při zadání objektu jsou povinná obě pole `prijato` a `zaplaceno`. |
+
+Neznámý klíč, chybný typ nebo výslovné `null` ukončí výpočet chybou s cestou k poli.
+`skutecneVydaje` určuje daňové výdaje při volbě `skutecne`. `deti` je seznam: prostý `true`/`false` (průkaz ZTP/P) bere
 děti v pořadí 1, 2, 3…; objekt `{"poradi": n, "ztpp": b}` určí pořadí dítěte v domácnosti, které rozhoduje
 o částce i tehdy, když si rodiče děti rozdělí (§ 35c odst. 1).
 Každé přidělené pořadí musí být kladné a v seznamu jedinečné. Samotné druhé či třetí dítě lze zadat objektem.

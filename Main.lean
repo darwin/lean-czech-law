@@ -7,7 +7,7 @@ import CzLaw
 Pouziti: `lake exe dpfo <soubor.json>`
 
 Soubor nese seznam variant; kazda varianta je jeden poplatnik za rok 2026. Vystup je
-tabulka radku vypoctu (sloupec = varianta). Chybejici klic znamena nulu nebo `false`.
+tabulka radku vypoctu (sloupec = varianta). Vychozi hodnoty jednotlivych poli urcuje parser.
 Format popisuje README, priklad je `examples/varianty.json`.
 
 Soubor se skutecnymi castkami patri mimo repozitar (viz AGENTS.md).
@@ -195,10 +195,14 @@ def parseVariants (value : Json) : Except String (List Variant) := do
   if let some v := root.fields.get? "popis" then
     unless v.getStr?.isOk do throw "$.popis musi byt text"
   let some (.arr vs) := root.fields.get? "varianty" | throw "$.varianty musi byt seznam"
+  if vs.isEmpty then throw "$.varianty musi obsahovat alespon jednu variantu"
   vs.toList.zipIdx.mapM fun (value, i) => do
     let j ← inputObj s!"$.varianty[{i}]" value ["nazev", "tok", "zamestnani", "vybranoSrazkou", "osvc", "najem", "ostatni", "odpocty", "osobni"]
     let .str name := j.field "nazev" (.str s!"varianta {i + 1}")
       | throw s!"{j.path}.nazev musi byt text"
+    if name.trimAscii.isEmpty || name.toList.any (fun c =>
+        c.toNat < 32 || (127 ≤ c.toNat && c.toNat ≤ 159) || c.toNat == 0x2028 || c.toNat == 0x2029) then
+      throw s!"{j.path}.nazev musi byt neprazdny jednoradkovy text"
     let flow ← if (j.fields.get? "tok").isSome then do
       let f ← j.object "tok" ["prijato", "zaplaceno"]
       for key in ["prijato", "zaplaceno"] do
@@ -210,8 +214,9 @@ def parseVariants (value : Json) : Except String (List Variant) := do
 def main (args : List String) : IO UInt32 := do
   match args with
   | [path] =>
-    let txt ← IO.FS.readFile path
-    match Json.parse txt >>= parseVariants with
+    let input ← (IO.FS.readFile path).toBaseIO
+    let parsed := input.mapError (fun e => s!"nelze precist soubor {path}: {e}")
+    match parsed >>= Json.parse >>= parseVariants with
     | .ok vs =>
       IO.println s!"Dan z prijmu fyzickych osob za rok {p2026.year} (zakon c. 586/1992 Sb., zneni od 1. 8. 2026)"
       IO.println ""
