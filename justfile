@@ -22,5 +22,5 @@ fetch:
 sources:
     python3 -I tools/esel_extract.py --bulk {{bulk}} --out .tmp/esel/out \
       --act sb/1992/586 --act sb/2009/280 --act sb/1992/589 --act sb/1992/592 \
-      --act sb/2022/128 --act sb/2025/356 --act sb/2025/365
+      --act sb/2020/386 --act sb/2022/128 --act sb/2025/356 --act sb/2025/365
     python3 -I tools/law_text.py .tmp/esel/out sources/esbirka

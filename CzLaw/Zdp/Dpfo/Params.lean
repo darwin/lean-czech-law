@@ -91,6 +91,8 @@ def Params.giftMaxPct : Params → Nat
   | .tax2026 => 30
 /-- § 15 odst. 4: uroky z uveru na bydleni nejvyse 150 000 Kc za domacnost. -/
 def mortgageInterestCap : Int := 150000
+/-- § 15 odst. 4 ZDP pred rokem 2021 a cl. IV body 3 a 4 zakona c. 386/2020 Sb. -/
+def legacyMortgageCap : Int := 300000
 /-- § 15 odst. 6: produkty sporeni na stari a pojisteni dlouhodobe pece nejvyse 48 000 Kc. -/
 def retirementCap : Int := 48000
 

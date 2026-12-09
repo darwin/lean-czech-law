@@ -111,4 +111,11 @@ theorem gift_cap_2026 :
     let t : Taxpayer := { employment := 1000000, deductions := { gifts := 300000 } }
     deductions t = 300000 ∧ (compute p2026 t).taxDue = 74160 := by decide
 
+theorem legacy_interest_2026 :
+    (compute p2026 { employment := 600000, deductions := { legacyInterest := 300000 } }).taxDue = 14160 := by decide
+
+theorem mixed_interest_caps :
+    ({ mortgageInterest := 200000, legacyInterest := 300000 } : Deductions).interest = 300000 ∧
+    ({ mortgageInterest := 200000, mortgageMonths := 2, legacyInterest := 50000 } : Deductions).interest = 75000 := by decide
+
 end CzLaw.Zdp.Dpfo

@@ -108,7 +108,13 @@ def quotes : List Quote := [
   ⟨"Transfers.excludedProceeds", "sb-1992-586_2026-08-01", "norma/cast_1/par_4/odst_1/pism_t",
     "které jsou nebo byly zahrnuty do obchodního majetku"⟩,
   ⟨"Params.giftMaxPct", "sb-2022-128_2025-02-11", "norma/par_1/odst_1",
-    "(1) Za zdaňovací období let 2022 až 2026 lze podle § 15 odst. 1 zákona o daních z příjmů od základu daně odečíst hodnotu bezúplatného plnění v úhrnu nejvýše 30 % ze základu daně."⟩
+    "(1) Za zdaňovací období let 2022 až 2026 lze podle § 15 odst. 1 zákona o daních z příjmů od základu daně odečíst hodnotu bezúplatného plnění v úhrnu nejvýše 30 % ze základu daně."⟩,
+  ⟨"legacyMortgageCap", "sb-1992-586_2020-11-03", "norma/cast_1/par_15/odst_4",
+    "nesmí překročit 300 000 Kč"⟩,
+  ⟨"Deductions.interest", "sb-2020-386_2021-01-01", "novela/cast_2/cl_4/bod_3",
+    "obstarané před 1. lednem 2021 se použijí § 15 odst. 3 a 4"⟩,
+  ⟨"Deductions.interest", "sb-2020-386_2021-01-01", "novela/cast_2/cl_4/bod_4",
+    "obstaraných před 1. lednem 2021 se použijí § 15 odst. 3 a 4"⟩
 ]
 
 end CzLaw.Zdp.Dpfo

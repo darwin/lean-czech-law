@@ -60,13 +60,18 @@ def parseTransfers (o : InputObj) (prefixKey : String) : Except String Transfers
     excludedProceeds := ← num o (prefixKey ++ "BezTestu")
     excludedCost := ← num o (prefixKey ++ "NakladyBezTestu") }
 
+def monthsPaid (d : InputObj) (key : String) : Except String Nat := do
+  let .ok m := (d.field key (toJson 12)).getNat? | throw s!"{d.path}.{key} musi byt pocet mesicu 0 az 12"
+  if m > 12 then throw s!"{d.path}.{key} musi byt pocet mesicu 0 az 12"
+  return m
+
 def parseTaxpayer (j : InputObj) : Except String Taxpayer := do
   let o ← j.object "osvc" ["remeslo", "zivnost", "najemObchodni", "jine", "vydaje", "skutecneVydaje"]
   let rj ← j.object "najem" ["prijmy", "vydaje", "skutecneVydaje"]
   let x ← j.object "ostatni" ["cpPrijmy", "cpNaklady", "cpUhrn", "kryptoPrijmy", "kryptoNaklady", "kryptoUhrn",
     "cpBezTestu", "cpNakladyBezTestu", "kryptoBezTestu", "kryptoNakladyBezTestu",
     "prilezitostne", "prilezitostneNaklady"]
-  let d ← j.object "odpocty" ["dary", "uroky", "urokyMesicu", "sporeni"]
+  let d ← j.object "odpocty" ["dary", "uroky", "urokyMesicu", "urokyStare", "urokyStareMesicu", "sporeni"]
   let p ← j.object "osobni" ["manzelSDitetemDo3", "prijemManzela", "manzelZtpp",
     "invalidita", "ztpp", "deti"]
   let inv ← match p.field "invalidita" (.str "zadna") with
@@ -90,9 +95,6 @@ def parseTaxpayer (j : InputObj) : Except String Taxpayer := do
     if seen.contains child.order.val then
       throw s!"{p.path}.deti[{i}].poradi: poradi {child.order.val} je pouzito dvakrat"
     seen := seen.insert child.order.val
-  let .ok months := (d.field "urokyMesicu" (toJson 12)).getNat?
-    | throw s!"{d.path}.urokyMesicu musi byt pocet mesicu 0 az 12"
-  if months > 12 then throw s!"{d.path}.urokyMesicu musi byt pocet mesicu 0 az 12"
   pure {
     employment := (← num j "zamestnani")
     selfEmployed := {
@@ -114,7 +116,9 @@ def parseTaxpayer (j : InputObj) : Except String Taxpayer := do
     deductions := {
       gifts := (← num d "dary")
       mortgageInterest := (← num d "uroky")
-      mortgageMonths := months
+      mortgageMonths := ← monthsPaid d "urokyMesicu"
+      legacyInterest := ← num d "urokyStare"
+      legacyMonths := ← monthsPaid d "urokyStareMesicu"
       retirement := (← num d "sporeni") }
     personal := {
       spouseWithToddler := (← flag p "manzelSDitetemDo3")

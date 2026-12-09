@@ -78,6 +78,9 @@ structure Deductions where
   mortgageInterest : Int := 0
   /-- § 15 odst. 4: pocet mesicu placeni uroku (limit se krati na dvanactiny). -/
   mortgageMonths : Nat := 12
+  /-- Cl. IV body 3 a 4 zakona c. 386/2020 Sb.: vcetne prislusneho refinancovani. -/
+  legacyInterest : Int := 0
+  legacyMonths : Nat := 12
   /-- § 15 odst. 6: odecitatelne prispevky na produkty sporeni na stari. -/
   retirement : Int := 0
   deriving Repr
@@ -206,7 +209,14 @@ def giftDeduction (base gifts : Int) (p : Params := p2026) : Int :=
   else 0
 
 /-- § 15 odst. 4: limit uroku 150 000 Kc, pri placeni jen po cast roku 1/12 za kazdy mesic. -/
-def mortgageCap (months : Nat) : Int := mortgageInterestCap * (min months 12 : Nat) / 12
+def mortgageCap (months : Nat) (annual : Int := mortgageInterestCap) : Int := annual * (min months 12 : Nat) / 12
+
+/-- § 15 odst. 4 a cl. IV zakona c. 386/2020 Sb.: pri soubehu obou rezimu
+se mesicni limity urci pro kazdy rezim a celkovy odpocet je nejvyse 300 000 Kc. -/
+def Deductions.interest (d : Deductions) : Int :=
+  let recent := min (pos d.mortgageInterest) (mortgageCap d.mortgageMonths)
+  let legacy := min (pos d.legacyInterest) (mortgageCap d.legacyMonths legacyMortgageCap)
+  min (recent + legacy) legacyMortgageCap
 
 /-- Uhrn nezdanitelnych casti, nejvyse do vyse zakladu dane.
 -- MODEL: limit 150 000 Kc plati za domacnost (§ 15 odst. 4); vstup je podil
@@ -214,7 +224,7 @@ poplatnika. -/
 def deductions (t : Taxpayer) (p : Params := p2026) : Int :=
   let b := taxBase t
   min b (giftDeduction b (pos t.deductions.gifts) p +
-    min (pos t.deductions.mortgageInterest) (mortgageCap t.deductions.mortgageMonths) +
+    t.deductions.interest +
     min (pos t.deductions.retirement) retirementCap)
 
 /-- § 16 odst. 2: zaklad snizeny o nezdanitelne casti, zaokrouhleny na sta Kc dolu. -/
