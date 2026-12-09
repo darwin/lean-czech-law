@@ -14,7 +14,7 @@ initialize lawRule : Lean.TagAttribute ← Lean.registerTagAttribute `law_rule "
 
 structure Quote where
   /-- Definice v modelu, ktere se citace tyka. -/
-  id : Lean.Name
+  ids : List Lean.Name
   /-- Predpis a zneni: `sb-<rok>-<cislo>_<datum zneni>`, napr. `sb-1992-586_2026-08-01`. -/
   source : String
   /-- ELI cesta uzlu uvnitr dokumentu, napr. `norma/cast_1/par_16/odst_1/pism_a`. -/

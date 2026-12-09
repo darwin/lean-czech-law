@@ -44,7 +44,9 @@ theorem averageWage2026_derivation :
 
 /-- § 16 odst. 1: hranice pro sazbu 23 % je 36nasobek prumerne mzdy. -/
 def rateThresholdMultiple : Int := 36
+/-- § 16 odst. 1 pism. a): sazba dolniho pasma. -/
 def rateBasic : Int := 15
+/-- § 16 odst. 1 pism. b): sazba horniho pasma. -/
 def rateHigh : Int := 23
 
 /-- Hranice 23% pasma pro dane obdobi. -/
@@ -56,18 +58,23 @@ theorem rateThreshold2026 : rateThreshold p2026 = 1762812 := by decide
 
 /-- § 7 odst. 7 pism. a): 80 %, nejvyse 1 600 000 Kc. -/
 def flatCraftPct : Nat := 80
+/-- § 7 odst. 7 pism. a): strop vydaju za obdobi. -/
 def flatCraftCap : Int := 1600000
 /-- § 7 odst. 7 pism. b): 60 %, nejvyse 1 200 000 Kc. -/
 def flatTradePct : Nat := 60
+/-- § 7 odst. 7 pism. b): strop vydaju za obdobi. -/
 def flatTradeCap : Int := 1200000
 /-- § 7 odst. 7 pism. c): 30 %, nejvyse 600 000 Kc. -/
 def flatBizRentPct : Nat := 30
+/-- § 7 odst. 7 pism. c): strop vydaju za obdobi. -/
 def flatBizRentCap : Int := 600000
 /-- § 7 odst. 7 pism. d): 40 %, nejvyse 800 000 Kc. -/
 def flatOtherPct : Nat := 40
+/-- § 7 odst. 7 pism. d): strop vydaju za obdobi. -/
 def flatOtherCap : Int := 800000
 /-- § 9 odst. 4: 30 %, nejvyse 600 000 Kc. -/
 def flatRentPct : Nat := 30
+/-- § 9 odst. 4: strop vydaju z najmu. -/
 def flatRentCap : Int := 600000
 
 /-! ## Osvobozeni s limitem -/
@@ -87,6 +94,7 @@ def otherIncomeExemptLimit : Int := 50000
 /-- § 15 odst. 1: dary se odecitaji, pokud presahnou 2 % zakladu dane nebo cini aspon
 1 000 Kc. -/
 def giftMinPct : Int := 2
+/-- § 15 odst. 1: minimalni uhrn bez ohledu na procentni hranici. -/
 def giftMinAmount : Int := 1000
 /-- § 1 odst. 1 zakona c. 128/2022 Sb.: zvyseny strop pro obdobi 2022 az 2026. -/
 def Params.giftMaxPct : Params → Nat
@@ -117,13 +125,16 @@ def creditZtpp : Int := 16140
 
 /-- § 35c odst. 1: 15 204 Kc na prvni, 22 320 Kc na druhe, 27 840 Kc na treti a dalsi dite. -/
 def childFirst : Int := 15204
+/-- § 35c odst. 1: druhe vyzivovane dite. -/
 def childSecond : Int := 22320
+/-- § 35c odst. 1: treti a kazde dalsi vyzivovane dite. -/
 def childThird : Int := 27840
 /-- § 35c odst. 3: danovy bonus lze uplatnit, cini-li aspon 100 Kc. -/
 def bonusMin : Int := 100
 /-- § 35c odst. 4: bonus jen pri prijmu podle § 6 nebo 7 aspon 6nasobku minimalni mzdy. -/
 def bonusIncomeMultiple : Int := 6
 
+/-- § 35c odst. 4: sestinasobek minimalni mzdy. -/
 def bonusIncomeThreshold (p : Params) : Int := bonusIncomeMultiple * p.minimumWage
 
 theorem bonusIncomeThreshold2026 : bonusIncomeThreshold p2026 = 134400 := by decide
@@ -134,5 +145,8 @@ attribute [law_rule]
   creditTaxpayer creditZtpp cryptoExemptLimit flatBizRentPct flatCraftPct flatOtherPct
   flatRentPct flatTradePct legacyMortgageCap mortgageInterestCap otherIncomeExemptLimit p2026
   rateBasic rateHigh retirementCap securitiesExemptLimit spouseIncomeLimit
+
+attribute [law_rule] rateThresholdMultiple rateThreshold flatCraftCap flatTradeCap flatBizRentCap
+  flatOtherCap flatRentCap giftMinPct giftMinAmount childSecond childThird bonusIncomeThreshold
 
 end CzLaw.Zdp.Dpfo

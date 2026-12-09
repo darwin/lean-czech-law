@@ -25,7 +25,7 @@ def main():
         node = laws[source].get(q["path"])
         excerpt = " ".join(q["text"].split())
         if not excerpt or node is None or excerpt not in node:
-            errors.append(f"{q['id']}: {source} {q['path']} — {q['text']}")
+            errors.append(f"{q['ids']}: {source} {q['path']} — {q['text']}")
     if errors:
         raise SystemExit("\n".join(errors))
     print(f"Overeno {len(entries)} citaci.")

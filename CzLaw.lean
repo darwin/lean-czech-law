@@ -15,9 +15,11 @@ run_cmd do
   let env ← Lean.getEnv
   let mut covered : Lean.NameSet := {}
   for q in allQuotes do
-    unless env.contains q.id do throwError "Neznama deklarace v citaci: {q.id}"
-    if q.text.trimAscii.isEmpty then throwError "Prazdna citace: {q.id}"
-    covered := covered.insert q.id
+    if q.ids.isEmpty || q.text.trimAscii.isEmpty then
+      throwError "Prazdny seznam deklaraci nebo prazdna citace: {q.path}"
+    for id in q.ids do
+      unless env.contains id do throwError "Neznama deklarace v citaci: {id}"
+      covered := covered.insert id
   for (name, _) in env.constants.toList do
     if `CzLaw |>.isPrefixOf name then
       if lawRule.hasTag env name && !covered.contains name then

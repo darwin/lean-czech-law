@@ -1,3 +1,5 @@
+import CzLaw.Quote
+
 /-!
 # CzLaw.DanovyRad — zakon c. 280/2009 Sb., danovy rad
 
@@ -14,5 +16,7 @@ def roundUpFromHalere (h : Int) : Int := (h + 99) / 100
 theorem roundUpFromHalere_spec (h : Int) :
     100 * roundUpFromHalere h - 100 < h ∧ h ≤ 100 * roundUpFromHalere h := by
   unfold roundUpFromHalere; omega
+
+attribute [law_rule] roundUpFromHalere
 
 end CzLaw.DanovyRad

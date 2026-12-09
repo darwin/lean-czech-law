@@ -150,6 +150,7 @@ structure Taxpayer where
 nejsou modelovany; vstup jsou prijmy, ktere do zakladu dane patri. -/
 def partial6 (t : Taxpayer) : Int := pos t.employment
 
+/-- § 7 odst. 3: uhrn zahrnutych prijmu pred vydaji. -/
 def SelfEmployed.income (s : SelfEmployed) : Int := s.craft + s.trade + s.bizRent + s.other
 
 /-- § 7 odst. 7: pausalni vydaje, kazde pismeno se svym stropem.
@@ -161,6 +162,7 @@ def SelfEmployed.flatExpenses (s : SelfEmployed) : Rat :=
   min (percent flatOtherPct s.other) flatOtherCap
 
 -- MODEL: rozdeleni mezi osoby je hotove a zvoleny pausal je pripustny podle § 12.
+/-- § 7 odst. 3 a 7: vydaje zvoleneho rezimu. -/
 def SelfEmployed.expenses (s : SelfEmployed) : Rat :=
   match s.mode with
   | .flat => s.flatExpenses
@@ -171,6 +173,7 @@ def SelfEmployed.expenses (s : SelfEmployed) : Rat :=
 -- Upravy pri zmene zpusobu vydaju mezi roky (§ 23 odst. 8) patri mimo tento vypocet.
 def partial7 (t : Taxpayer) : Rat := t.selfEmployed.income - t.selfEmployed.expenses
 
+/-- § 9 odst. 3 a 4: skutecne nebo pausalni vydaje. -/
 def Rent.expenses (r : Rent) : Rat :=
   match r.mode with
   | .flat => min (percent flatRentPct r.income) flatRentCap
@@ -258,6 +261,7 @@ def tax16 (p : Params) (b : Int) : Int :=
 
 /-! ## Slevy § 35ba a zvyhodneni § 35c -/
 
+/-- § 35bb odst. 1 a 2: narok a vyse slevy na manzela. -/
 def spouseCredit (x : Personal) : Int :=
   if x.spouseWithToddler ∧ x.spouseIncome ≤ spouseIncomeLimit then
     (if x.spouseZtpp then 2 * creditSpouse else creditSpouse)
@@ -277,10 +281,12 @@ def childAmount (c : Child) : Int :=
   let a := if c.order.val = 1 then childFirst else if c.order.val = 2 then childSecond else childThird
   if c.ztpp then 2 * a else a
 
+/-- § 35c odst. 1 a 7: soucet naroku podle poradi a ZTP/P. -/
 def childrenBenefit : List Child → Int
   | [] => 0
   | c :: cs => childAmount c + childrenBenefit cs
 
+/-- § 35c odst. 1: celkove zvyhodneni poplatnika. -/
 def childBenefit (x : Personal) : Int := childrenBenefit x.children
 
 /-- § 38b: celkove zdanitelne prijmy pred odectenim vydaju. -/
@@ -330,6 +336,7 @@ structure Result where
 Vstup je po vylouceni osvobozenych, vyjmutych a konecne srazkove zdanenych prijmu. -/
 def bonusIncome (t : Taxpayer) : Int := pos t.employment + pos t.selfEmployed.income
 
+/-- § 16ab, § 35ba, § 35c a § 38b: rocni vypocet a predepsana dan. -/
 def compute (p : Params) (t : Taxpayer) : Result :=
   -- MODEL: bez odpoctu na vyzkum ci vzdelavani (§ 34 odst. 4) a bez slev § 35, 35a a 35b.
   let rb := reducedBase t p
@@ -369,5 +376,8 @@ attribute [law_rule]
   SelfEmployed.flatExpenses SelfEmployed.other Transfers.cost Transfers.excludedProceeds
   Transfers.gain assessedTax bonusIncome childAmount childBenefit compute credits35ba exemptUpTo
   giftDeduction mortgageCap partial10 reducedBase spouseCredit tax16 taxBase unusedLoss
+
+attribute [law_rule] partial6 partial7 partial9 deductions Deductions.gifts taxableIncome Result.taxComputed
+  Result.taxDue Transfers.withinLimit SelfEmployed.income childrenBenefit
 
 end CzLaw.Zdp.Dpfo
