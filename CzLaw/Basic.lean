@@ -40,4 +40,19 @@ theorem pos_nonneg (x : Int) : 0 ≤ pos x := by
 theorem ceil_mono {a b : Rat} (h : a ≤ b) : a.ceil ≤ b.ceil :=
   Rat.ceil_le_iff.mpr (Rat.le_trans h Rat.le_ceil)
 
+/-- Soucet `k` stejnych castek zaokrouhlenych nahoru neni mensi nez jejich soucet zaokrouhleny
+jednou. -/
+theorem ceil_nsmul_le (k : Nat) (x : Rat) : ((k : Rat) * x).ceil ≤ k * x.ceil := by
+  rw [Rat.ceil_le_iff, Rat.intCast_mul, Rat.intCast_natCast]
+  exact Rat.mul_le_mul_of_nonneg_left Rat.le_ceil Rat.natCast_nonneg
+
+/-- Soucet `k` stejnych castek zaokrouhlenych nahoru prevysi jejich soucet zaokrouhleny jednou
+mene nez o `k` korun. -/
+theorem nsmul_ceil_lt {k : Nat} (hk : 0 < k) (x : Rat) : k * x.ceil < ((k : Rat) * x).ceil + k := by
+  rw [← Rat.intCast_lt_intCast, Rat.intCast_add, Rat.intCast_mul, Rat.intCast_natCast]
+  have lt : (k : Rat) * x.ceil < k * (x + 1) := Rat.mul_lt_mul_of_pos_left Rat.ceil_lt (Rat.natCast_pos.mpr hk)
+  have le : (k : Rat) * x ≤ ((k : Rat) * x).ceil := Rat.le_ceil
+  rw [Rat.mul_add, Rat.mul_one] at lt
+  grind
+
 end CzLaw
