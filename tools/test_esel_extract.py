@@ -1,4 +1,4 @@
-"""Regrese struktury exportu a publikace az po dohledani cele davky."""
+"""Regrese struktury exportu, publikace az po dohledani cele davky a otisku prilozenych textu."""
 
 import gzip
 import json
@@ -8,6 +8,7 @@ from pathlib import Path
 
 from esel_extract import extract, items
 from law_text import convert
+from source_manifest import file_digests, integrity_errors
 
 
 class ExportTest(unittest.TestCase):
@@ -72,6 +73,22 @@ class ExportTest(unittest.TestCase):
         self.write("004PravniAktFragment.json.gz", json.dumps({"položky": [fragment]}))
         extract(self.directory, out, {"sb/2000/1"}, set())
         self.assertEqual({p.name for p in out.iterdir()}, {"sb-2000-1_2001-01-01.jsonl", "versions.json"})
+
+    def test_attached_text_integrity(self):
+        version = self.directory / "sb-2000-1" / "2001-01-01.jsonl"
+        version.parent.mkdir()
+        version.write_text("{}\n", encoding="utf-8")
+        index = self.directory / "index.json"
+        index.write_text("{}\n", encoding="utf-8")
+        expected = file_digests(self.directory)
+        self.assertEqual(set(expected), {"index.json", "sb-2000-1/2001-01-01.jsonl"})
+        self.assertEqual(integrity_errors(self.directory, expected), [])
+        version.write_text("{} \n", encoding="utf-8")
+        index.unlink()
+        (self.directory / "extra.md").touch()
+        self.assertEqual(integrity_errors(self.directory, expected), [
+            "extra.md: soubor neni v manifestu", "index.json: soubor chybi",
+            "sb-2000-1/2001-01-01.jsonl: obsah neodpovida manifestu"])
 
 
 if __name__ == "__main__":

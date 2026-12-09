@@ -6,8 +6,9 @@ bulk := ".tmp/esel/.bulk"
 build:
     lake build
 
-# overi model, citace, historicka zneni, extrakci zdroju a rozhrani prikazu
+# overi model, prilozene texty, citace, historicka zneni, extrakci zdroju a rozhrani prikazu
 check: build
+    python3 -BEs tools/source_manifest.py verify
     python3 -I tools/check_quotes.py
     python3 -BEs tools/test_check_quotes.py
     python3 -BEs tools/test_esel_extract.py
@@ -18,6 +19,7 @@ check: build
 fetch:
     python3 -BEs tools/source_manifest.py fetch --bulk "{{bulk}}"
 
-# znovu vytahne zneni podle manifestu z overenych exportu
+# znovu vytahne zneni podle manifestu z overenych exportu a zapise jejich otisky
 sources:
     python3 -BEs tools/source_manifest.py build --bulk "{{bulk}}"
+    python3 -BEs tools/source_manifest.py record

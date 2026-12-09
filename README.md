@@ -106,7 +106,7 @@ Soubor se skutečnými částkami držte mimo repozitář.
 | `CzLaw/Zdp/Dpfo/Cliffs.lean` | skoky, pásmo do bodu zvratu a početní regrese |
 | `CzLaw/Zdp/Dpfo/Quotes.lean` | DPFO: doslovné citace ustanovení |
 | `Main.lean` | CLI `dpfo` pro varianty |
-| `sources/esbirka/<předpis>/<znění>` | text znění vygenerovaný z otevřených dat e-Sbírky (needitovat) |
+| `sources/esbirka/<předpis>/<znění>` | text znění vygenerovaný z otevřených dat e-Sbírky (needitovat, otisky hlídá `just check`) |
 | `tools/` | extrakce z e-Sbírky, kontrola citací, ověření nálezu |
 | `doc/otazky.md` | otevřené otázky a vyřešená výkladová rozhodnutí |
 
@@ -124,6 +124,8 @@ pod ním téma, protože jeden zákon může nést víc samostatných výpočtů
 ## Zdroj dat
 
 [Manifest dávky](sources/manifest.json) uvádí vydání, URL, velikost a SHA-256 každého exportu, původní ELI, účinnost a očekávaný počet uzlů každého znění. Příkaz `just fetch` ověří tři archivy (cca 1,8 GB) před nahrazením místních souborů. `just sources` ověří jejich totožnost, účinnost nedatovaného sdělení podle metadat a propojení fragmentů před zveřejněním celé sady.
+
+Po obnově zapíše `just sources` do manifestu SHA-256 každého přiloženého souboru. `just check` tyto otisky ověřuje, takže ruční úprava textu znění, chybějící nebo přebytečný soubor kontrolou neprojde. Nezávislé sestavení jinam porovná s manifestem `python3 -BEs tools/source_manifest.py verify --out <adresář>`.
 
 Adresy vydavatele poskytují denní export. Pokud už obsahují novější dávku, použijte archivované soubory odpovídající hashům, např. `just bulk=/cesta/k/davce sources`. Pro běžný `just check` jsou potřebná znění přiložena v repozitáři.
 

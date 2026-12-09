@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Obnovi presne vydani exportu nebo z nej vytvori vsechna pozadovana zneni."""
+"""Obnovi presne vydani exportu, vytvori z nej pozadovana zneni a hlida jejich otisky.
+
+fetch   stahne a overi exporty vydani z manifestu
+build   z overenych exportu vytvori prilozene texty
+record  zapise SHA-256 prilozenych textu do manifestu
+verify  overi prilozene texty proti otiskum v manifestu
+"""
 
 import argparse
 import hashlib
@@ -11,17 +17,46 @@ from urllib.request import urlopen
 
 from esel_extract import extract, items
 from law_text import convert, write_history
-from source_batch import manifest, output_directory, version_key
+from source_batch import MANIFEST, manifest, output_directory, version_key, write_manifest
 
 
-def matches(path, entry):
-    if not path.is_file() or path.stat().st_size != entry["bytes"]:
-        return False
+def sha256(path):
     digest = hashlib.sha256()
     with path.open("rb") as file:
         for chunk in iter(lambda: file.read(4 << 20), b""):
             digest.update(chunk)
-    return digest.hexdigest() == entry["sha256"]
+    return digest.hexdigest()
+
+
+def matches(path, entry):
+    return path.is_file() and path.stat().st_size == entry["bytes"] and sha256(path) == entry["sha256"]
+
+
+def file_digests(directory):
+    """SHA-256 kazdeho souboru pod adresarem, klicem je relativni cesta."""
+    return {path.relative_to(directory).as_posix(): sha256(path)
+            for path in sorted(directory.rglob("*")) if path.is_file()}
+
+
+def integrity_errors(directory, expected):
+    """Chybejici, zmenene a nezapsane soubory proti otiskum z manifestu."""
+    actual = file_digests(directory)
+    errors = [f"{name}: soubor chybi" for name in expected.keys() - actual.keys()]
+    errors += [f"{name}: soubor neni v manifestu" for name in actual.keys() - expected.keys()]
+    errors += [f"{name}: obsah neodpovida manifestu"
+               for name in actual.keys() & expected.keys() if actual[name] != expected[name]]
+    return sorted(errors)
+
+
+def verify(target, batch):
+    expected = batch.get("files")
+    if not expected:
+        raise SystemExit("Manifest neuvadi otisky prilozenych textu. Zapise je just sources.")
+    errors = integrity_errors(target, expected)
+    if errors:
+        errors.append("Prilozene texty neodpovidaji manifestu. Obnovi je just sources.")
+        raise SystemExit("\n".join(errors))
+    print(f"Overeno {len(expected)} prilozenych souboru vydani {batch['release']}.")
 
 
 def fetch(bulk, batch):
@@ -63,17 +98,23 @@ def build(bulk, raw, target, batch):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["fetch", "build"])
-    parser.add_argument("--bulk", type=Path, required=True)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("command", choices=["fetch", "build", "record", "verify"])
+    parser.add_argument("--bulk", type=Path, help="adresar s exporty (fetch, build)")
     parser.add_argument("--raw", type=Path, default=Path(".tmp/esel/out"))
-    parser.add_argument("--out", type=Path, default=Path("sources/esbirka"))
+    parser.add_argument("--out", type=Path, default=MANIFEST.parent / "esbirka")
     args = parser.parse_args()
     batch = manifest()
+    if args.command in ("fetch", "build") and args.bulk is None:
+        parser.error(f"prikaz {args.command} vyzaduje --bulk")
     if args.command == "fetch":
         fetch(args.bulk, batch)
-    else:
+    elif args.command == "build":
         build(args.bulk, args.raw, args.out, batch)
+    elif args.command == "record":
+        write_manifest(dict(batch, files=file_digests(args.out)))
+    else:
+        verify(args.out, batch)
 
 
 if __name__ == "__main__":

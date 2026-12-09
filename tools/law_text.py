@@ -7,7 +7,8 @@ Pro kazde vybrane zneni zapise:
 - `<predpis>/<zneni>.md` — citelny prepis s ELI cestou u kazdeho uzlu.
 
 Pouziti: law_text.py <adresar s extrakci> <cilovy adresar> [<predpis>_<zneni> ...]
-Bez vyctu zneni prevede vsechna zneni z manifestu.
+Bez vyctu zneni prevede vsechna zneni z manifestu. Otisky zmenenych souboru v sources/esbirka/
+pak zapise `source_manifest.py record`, jinak je `just check` odmitne.
 """
 
 import html

@@ -1,0 +1,2 @@
+# prilozene texty overuje just check podle SHA-256, proto bez prevodu koncu radku
+sources/esbirka/** -text
