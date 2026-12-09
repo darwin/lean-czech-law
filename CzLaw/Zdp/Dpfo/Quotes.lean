@@ -168,7 +168,9 @@ def quotes : List Quote := [
   ⟨"Transfers.cost", "sb-1992-586_2026-08-01", "norma/cast_1/par_10/odst_5",
     "výdaje související s uskutečněním úplatného převodu a platby za obchodování na trhu s cennými papíry při pořízení cenných papírů"⟩,
   ⟨"Other.occasional", "sb-1992-586_2026-08-01", "norma/cast_1/par_10/odst_4",
-    "částka 1 000 Kč na jedno včelstvo"⟩
+    "částka 1 000 Kč na jedno včelstvo"⟩,
+  ⟨"partial10", "sb-1992-586_2026-08-01", "norma/cast_1/par_10/odst_1/pism_b/bod_3",
+    "jiné věci"⟩
 ]
 
 end CzLaw.Zdp.Dpfo

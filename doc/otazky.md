@@ -30,9 +30,9 @@ Model bere základ daně podle § 5 (součet dílčích základů, před odečte
 
 ## 5. Kryptoaktiva jako druh příjmu v § 10
 
-Model bere příjmy z převodu kryptoaktiv jako samostatný druh příjmu, takže se ztráta (§ 10 odst. 4) nezapočítá
-s cennými papíry ani s jinými věcmi. Patří kryptoaktiva pod „jiné věci“ (§ 10 odst. 1 písm. b) bod 3) spolu
-s dalšími movitými věcmi?
+GFŘ řadí soukromý převod kryptoměny mimo podnikání mezi úplatné převody jiné věci podle § 10 odst. 1 písm. b) bodu 3. Model v této skupině přijímá pouze kryptoaktiva. Za rok sečte příjmy a uznatelné výdaje všech jejich zdanitelných převodů a až potom omezí ztrátu podle § 10 odst. 4. Cenné papíry jsou samostatná skupina podle bodu 2. [Informace GFŘ k transakcím s kryptoměnami, část 3](https://financnisprava.gov.cz/assets/cs/prilohy/d-seznam-dani/Info_kryptomeny_GFR.pdf)
+
+**Otevřeno.** Které další zdanitelné převody jiných věcí patří pro § 10 odst. 4 do téhož druhu příjmu? Při budoucím rozšíření je třeba rozhodnout rozsah skupiny před započtením výdajů. Samostatné omezení ztráty na každé jednotlivé věci může změnit základ.
 
 ## 6. Které znění platí pro rok 2026
 

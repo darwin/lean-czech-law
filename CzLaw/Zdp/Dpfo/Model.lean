@@ -199,7 +199,8 @@ def Transfers.gain (s : Transfers) (limit : Int) : Int :=
 /-- § 10: dilci zaklad dane z vybranych druhu ostatnich prijmu.
 -- MODEL: casovy test (§ 4 odst. 1 pism. u, zk) a strop 40 mil. Kc u krypta
 (§ 4 odst. 3) posoudi uzivatel. Uhrn pro hodnotovy test zahrnuje i prevody
-osvobozene dobou drzby. -/
+osvobozene dobou drzby.
+-- MODEL: z jinych veci podle § 10 odst. 1 pism. b) bodu 3 zadavame pouze kryptoaktiva. -/
 def partial10 (t : Taxpayer) : Int :=
   t.other.securities.gain securitiesExemptLimit + t.other.crypto.gain cryptoExemptLimit +
   exemptUpTo otherIncomeExemptLimit t.other.occasional t.other.occasionalCost
