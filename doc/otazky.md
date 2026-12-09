@@ -1,7 +1,6 @@
-# Otevřené výkladové otázky
+# Výkladové otázky a rozhodnutí
 
-Místa, kde text zákona připouští víc čtení a model si musel vybrat. U každé otázky je ustanovení, obě čtení,
-volba modelu a dopad. Odpověď odborníka se zapracuje do modelu a otázka se odsud smaže.
+U otevřených otázek uvádíme volbu modelu a její dopad. Vyřešené otázky uchováváme s datem rozhodnutí a zdrojem.
 
 ## 1. „Příjem podle § 6 nebo 7“ pro nárok na daňový bonus (§ 35c odst. 4)
 
@@ -19,14 +18,11 @@ Vyřešeno 9. 12. 2026. Finanční správa posuzuje u cenných papírů nejdří
 
 ## 3. Slevy podle § 35ba snižují daň nejvýš na nulu
 
-Model počítá daň po slevách jako `max(daň § 16 − slevy, 0)`. Zákon to výslovně neříká; vyplývá to nepřímo
-z § 35c odst. 2 a 3 (zvýhodnění se uplatní do výše „daně vypočtené podle § 16 snížené o slevy“, bonus vzniká jen
-ze zvýhodnění). Je někde výslovná opora?
+Vyřešeno 9. 12. 2026. Podle § 35c odst. 2 se sleva na dítě uplatní do výše daně po předchozích slevách. Pokyny k přiznání za rok 2026 pro řádek 71 výslovně předepisují při záporném rozdílu nulu. To odpovídá výpočtu `max(daň § 16 − slevy, 0)`. [§ 35c odst. 2](../sources/esbirka/sb-1992-586/2026-08-01.md), [pokyny, ř. 71](https://www.zakonyprolidi.cz/disk/cs/file/2025/2025c386z0386p002u002.pdf)
 
 ## 4. Základ pro 2 % a 30 % u darů (§ 15 odst. 1)
 
-Model bere základ daně podle § 5 (součet dílčích základů, před odečtením ostatních nezdanitelných částí), včetně
-§ 6. Odpovídá to praxi?
+Vyřešeno 9. 12. 2026. § 15 odst. 1 vztahuje dolní hranici darů k základu daně. Podle řádku 46 se obě procentní hranice počítají ze základu na řádku 42, včetně zaměstnání a před dalšími odpočty. Zvýšený strop pro rok 2026 stanoví zákon č. 128/2022 Sb. [§ 15 odst. 1](../sources/esbirka/sb-1992-586/2026-08-01.md), [§ 1 zvláštního zákona](../sources/esbirka/sb-2022-128/2025-02-11.md), [pokyny, ř. 46](https://www.zakonyprolidi.cz/disk/cs/file/2025/2025c386z0386p002u002.pdf)
 
 ## 5. Kryptoaktiva jako druh příjmu v § 10
 

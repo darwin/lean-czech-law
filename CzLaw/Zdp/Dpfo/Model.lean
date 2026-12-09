@@ -335,8 +335,7 @@ def compute (p : Params) (t : Taxpayer) : Result :=
   let rb := reducedBase t p
   let d16 := tax16 p rb
   let c := credits35ba t.personal
-  -- MODEL: slevy § 35ba snizuji dan nejvyse na nulu (zakon to rika jen neprimo,
-  -- pres § 35c odst. 2 a 3)
+  -- MODEL: slevy § 35ba snizuji dan nejvyse na nulu (§ 35c odst. 2 a 3, pokyny k radku 71)
   let after := pos (d16 - c)
   let cb := childBenefit t.personal
   let cc := min cb after
