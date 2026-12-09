@@ -13,14 +13,14 @@ namespace CzLaw.Zdp.Dpfo
 /-! ## § 16 — sazba -/
 
 /-- Dan § 16 je neklesajici v zakladu dane. -/
-theorem tax16_mono (p : Params) (_hp : 0 ≤ p.averageWage) {b b' : Int} (h : b ≤ b') :
+theorem tax16_mono (p : Params) {b b' : Int} (h : b ≤ b') :
     tax16 p b ≤ tax16 p b' := by
   simp only [tax16, DanovyRad.roundUpFromHalere, rateThreshold, rateThresholdMultiple, rateBasic, rateHigh, pos]
   omega
 
 /-- Mezni sazba nikdy neprekroci 23 %: kazdych 100 Kc zakladu navic zvysi dan nejvys
 o 23 Kc (plus 1 Kc ze zaokrouhleni nahoru). -/
-theorem tax16_marginal (p : Params) (_hp : 0 ≤ p.averageWage) {b b' : Int} (h : b ≤ b') :
+theorem tax16_marginal (p : Params) {b b' : Int} (h : b ≤ b') :
     tax16 p b' - tax16 p b ≤ 23 * (b' - b) / 100 + 1 := by
   simp only [tax16, DanovyRad.roundUpFromHalere, rateThreshold, rateThresholdMultiple, rateBasic, rateHigh, pos]
   omega
@@ -52,26 +52,36 @@ theorem childrenBenefit_nonneg : ∀ (cs : List Child), 0 ≤ childrenBenefit cs
 theorem childBenefit_nonneg (x : Personal) : 0 ≤ childBenefit x :=
   childrenBenefit_nonneg x.children
 
+@[simp] theorem empty_business_income : ({} : SelfEmployed).income = 0 := rfl
+@[simp] theorem empty_business_expenses : ({} : SelfEmployed).expenses = 0 := rfl
+@[simp] theorem empty_rent_expenses : ({} : Rent).expenses = 0 := rfl
+
+@[simp] theorem employee_partial10 (e : Int) (x : Personal) :
+    partial10 (employee e x) = 0 := rfl
+
 theorem employee_taxBase (e : Int) (x : Personal) : taxBase (employee e x) = pos e := by
-  simp only [taxBase, employee, partial6, partial7, partial9, partial10, SelfEmployed.income,
-    SelfEmployed.expenses, SelfEmployed.flatExpenses, Rent.expenses, exemptUpTo]
-  repeat' split
-  all_goals
-    simp only [pos, pctUp, flatCraftPct, flatTradePct, flatBizRentPct, flatOtherPct,
-      flatCraftCap, flatTradeCap, flatBizRentCap, flatOtherCap, flatRentPct, flatRentCap,
-      securitiesExemptLimit, cryptoExemptLimit, otherIncomeExemptLimit] at *
-    omega
+  rw [taxBase, employee_partial10]
+  simp [partial6, partial7, partial9, employee, show pos 0 = 0 from rfl]
+
+@[simp] theorem giftDeduction_zero {b : Int} (hb : 0 ≤ b) : giftDeduction b 0 = 0 := by
+  unfold giftDeduction
+  split <;> simp only [giftMinPct, giftMinAmount] at * <;> omega
+
+@[simp] theorem employee_deductions (e : Int) (x : Personal) :
+    deductions (employee e x) = 0 := by
+  rw [deductions, employee_taxBase]
+  have h := pos_nonneg e
+  change min (pos e) (giftDeduction (pos e) 0 + 0 + 0) = 0
+  rw [giftDeduction_zero h]
+  omega
 
 theorem employee_reducedBase (e : Int) (x : Personal) :
     reducedBase (employee e x) = roundDown100 (pos e) := by
-  simp only [reducedBase, deductions, employee_taxBase, giftDeduction]
+  simp only [reducedBase, employee_deductions, employee_taxBase, Int.sub_zero]
+  have := pos_nonneg e
   congr 1
-  simp only [employee]
-  repeat' split
-  all_goals
-    simp only [pos, pctDown, giftMinPct, giftMinAmount, giftMaxPct, mortgageCap,
-      mortgageInterestCap, retirementCap] at *
-    omega
+  unfold pos
+  omega
 
 /-- Saldo zamestnance bez deti (zjednodusena forma pro dalsi vety). -/
 theorem employee_net (e : Int) (x : Personal) (hx : x.children = []) :
@@ -100,9 +110,9 @@ theorem employee_more_pays (x : Personal) (hx : x.children = []) {e e' : Int}
   have he : pos e = e := by simp only [pos]; omega
   have he' : pos e' = e' := by simp only [pos]; omega
   rw [employee_cash e x hx, employee_cash e' x hx, he, he']
-  have m := tax16_marginal p2026 (by decide) (roundDown100_mono h)
+  have m := tax16_marginal p2026 (roundDown100_mono h)
   have r1 := roundDown100_gt e
-  have r2 := roundDown100_le e' (by omega)
+  have r2 := roundDown100_le e'
   have r3 := roundDown100_mono h
   generalize tax16 p2026 (roundDown100 e) = a at *
   generalize tax16 p2026 (roundDown100 e') = a' at *
@@ -122,8 +132,8 @@ theorem employee_more_pays_hundreds (x : Personal) (hx : x.children = []) {n n' 
   have r : roundDown100 (100 * n) = 100 * n := by simp only [roundDown100]; omega
   have r' : roundDown100 (100 * n') = 100 * n' := by simp only [roundDown100]; omega
   rw [employee_cash _ x hx, employee_cash _ x hx, he, he', r, r']
-  have m := tax16_marginal p2026 (by decide) (b := 100 * n) (b' := 100 * n') (by omega)
-  have mono := tax16_mono p2026 (by decide) (b := 100 * n) (b' := 100 * n') (by omega)
+  have m := tax16_marginal p2026 (b := 100 * n) (b' := 100 * n') (by omega)
+  have mono := tax16_mono p2026 (b := 100 * n) (b' := 100 * n') (by omega)
   generalize tax16 p2026 (100 * n) = a at *
   generalize tax16 p2026 (100 * n') = a' at *
   simp only [pos]

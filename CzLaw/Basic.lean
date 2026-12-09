@@ -24,7 +24,7 @@ def pctUp (p : Nat) (x : Int) : Int := (x * p + 99) / 100
 /-- Orizne zapornou hodnotu na nulu. -/
 def pos (x : Int) : Int := max x 0
 
-theorem roundDown100_le (x : Int) (_h : 0 ≤ x) : roundDown100 x ≤ x := by
+theorem roundDown100_le (x : Int) : roundDown100 x ≤ x := by
   unfold roundDown100; omega
 
 theorem roundDown100_gt (x : Int) : x - 100 < roundDown100 x := by
