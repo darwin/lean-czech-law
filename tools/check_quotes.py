@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Overi citace z Leanu proti textum e-Sbirky a hodnoty ciselnych deklaraci proti citacim.
 
-Citovany uzel zakona zdanovaciho obdobi musi mit stejny text ve vsech znenich ucinnych v tomto obdobi.
+Citovany uzel predpisu, ktery manifest vaze na obdobi modelu, musi mit stejny text ve vsech znenich
+ucinnych v tomto obdobi.
 """
 
 from fractions import Fraction
@@ -87,20 +88,23 @@ def main():
             errors.append(f"{q['ids']}: {q['source']} {q['path']} — {q['text']}")
     errors += value_errors(entries, values)
     batch = manifest()
-    period = batch["taxPeriod"]
-    dates = [date for act, date in map(version_key, batch["versions"]) if act == period["act"]]
-    versions = period_versions(dates, period)
-    act = period["act"].replace("/", "-")
-    errors += period_errors(entries, nodes, act, versions)
+    period = batch["period"]
+    in_force = {}
+    for law in period["acts"]:
+        dates = [date for act, date in map(version_key, batch["versions"]) if act == law]
+        act = law.replace("/", "-")
+        in_force[act] = period_versions(dates, period)
+        errors += period_errors(entries, nodes, act, in_force[act])
     if errors:
         raise SystemExit("\n".join(errors))
     declarations = {name for q in entries for name in q["ids"]}
     kinds = [sum(q["kind"] == kind for q in entries) for kind in KINDS]
     amounts = sum(len(numbers) for numbers in values.values())
-    cited = {q["path"] for q in entries if q["source"].partition("_")[::2] == (act, versions[-1])}
     print(f"Overeno {len(entries)} citaci pro {len(declarations)} deklaraci: {kinds[0]} opor pravidel, "
           f"{kinds[1]} podminek vstupu, {kinds[2]} mimo model. Overeno {amounts} ciselnych hodnot.")
-    print(f"Citovane uzly {act} ({len(cited)}) jsou shodne ve znenich obdobi: {', '.join(versions)}.")
+    for act, versions in in_force.items():
+        cited = {q["path"] for q in entries if q["source"].partition("_")[::2] == (act, versions[-1])}
+        print(f"Citovane uzly {act} ({len(cited)}) jsou shodne ve znenich obdobi: {', '.join(versions)}.")
 
 
 if __name__ == "__main__":

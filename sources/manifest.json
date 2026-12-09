@@ -54,6 +54,21 @@
       "fragments": 608
     },
     {
+      "eli": "/eli/cz/sb/1992/592/2026-01-01/dokument",
+      "effective": "2026-01-01",
+      "fragments": 680
+    },
+    {
+      "eli": "/eli/cz/sb/1992/592/2026-05-27/dokument",
+      "effective": "2026-05-27",
+      "fragments": 682
+    },
+    {
+      "eli": "/eli/cz/sb/1992/592/2026-11-01/dokument",
+      "effective": "2026-11-01",
+      "fragments": 681
+    },
+    {
       "eli": "/eli/cz/sb/2009/280/2026-01-01/dokument",
       "effective": "2026-01-01",
       "fragments": 2411
@@ -99,8 +114,11 @@
       "norma/cast_3/par_35c/odst_7"
     ]
   },
-  "taxPeriod": {
-    "act": "sb/1992/586",
+  "period": {
+    "acts": [
+      "sb/1992/586",
+      "sb/1992/592"
+    ],
     "from": "2026-01-01",
     "through": "2026-12-31"
   },
@@ -120,6 +138,12 @@
     "sb-1992-586/2027-01-01.md": "561acce8f564fde17fe9619993943d79e27234380aaa9a10e08d692a740d27e1",
     "sb-1992-589/2026-01-01.jsonl": "11396d0ad3dbf4eee5e628bd98324608a1741491f6b8ed160beabe1ae66eea64",
     "sb-1992-589/2026-01-01.md": "56987bdd14cc8ac4fc6805e0cbad1605db9106c331ef0637648dd3b00a2900d8",
+    "sb-1992-592/2026-01-01.jsonl": "41b949cb10ddde94437a0f3c276a43c4f43c51e7cf9c88249a9d25bafed2ee88",
+    "sb-1992-592/2026-01-01.md": "e6b354ab7a7fb49019ce04a97dd2df65e92e0c77a5a667efbb82082d5b54e6c9",
+    "sb-1992-592/2026-05-27.jsonl": "64379f6675b6c0913892731377dd701ec7ae969cbef67490e0737965be7d2743",
+    "sb-1992-592/2026-05-27.md": "9f6da21e22d51c68438ec2c4a11bafbb08cfd64e1c4ad05049269f89303712d2",
+    "sb-1992-592/2026-11-01.jsonl": "a941292d665f928737cda8d84b3269d739930982c3463600f0d9154dcaef1bd6",
+    "sb-1992-592/2026-11-01.md": "5ca0c0220ea33a74be300313a6d5e58442ee734ae6eede148f51a7d402c12ea1",
     "sb-2009-280/2026-01-01.jsonl": "25e8c0bd01322ccd3bd6f1ebdf2b0a00b6f4cc1a980260b428545e31c1ca63d9",
     "sb-2009-280/2026-01-01.md": "902239de08530e3d67ae66796d6787c885578982e9a4f31c263dc13761e2855b",
     "sb-2020-386/2021-01-01.jsonl": "e014a30967f7512116b3b078cb6189f2ebf613e698b29ad1dfb035001812afce",

@@ -117,7 +117,7 @@ Struktura je `CzLaw/<předpis>/<téma>/` a jmenný prostor ji kopíruje (`CzLaw.
 zažitou zkratkou (`Zdp` = zákon o daních z příjmů, `DanovyRad`, do budoucna třeba `Pojistne` nebo `Dph`);
 pod ním téma, protože jeden zákon může nést víc samostatných výpočtů (`Zdp/Dpfo`, `Zdp/Dppo`).
 
-1. Přidejte znění do `sources/manifest.json` a obnovte přiložené texty příkazem `just sources`.
+1. Přidejte znění do `sources/manifest.json` a obnovte přiložené texty příkazem `just sources`. Předpis, jehož pravidla model používá pro celé období, zapište také do `period.acts` se všemi zněními účinnými v tomto období.
 2. Přidejte modul s pravidly a modul `Quotes.lean` ve stejném tématu. Právně významné deklarace označte atributem `law_rule`. V citaci uveďte druh (`.rule`, `.input`, `.excluded`), jména deklarací, znění, cestu ELI a doslovný úryvek. Částku ze zákona zaveďte jako samostatnou číselnou konstantu `law_rule`, její citace musí částku obsahovat.
 3. Přidejte importy nových modulů (včetně vět) do kořene `CzLaw.lean` a seznam citací tématu do `CzLaw.allQuotes`. Tím Lake téma při sestavení zpracuje a exportér předá všechny jeho citace ke kontrole.
 4. Spusťte `just check`. Samostatné téma s pravidly a citacemi ukazuje `CzLaw/DanovyRad/Rounding/`.
@@ -126,7 +126,7 @@ pod ním téma, protože jeden zákon může nést víc samostatných výpočtů
 
 [Manifest dávky](sources/manifest.json) uvádí vydání, URL, velikost a SHA-256 každého exportu, původní ELI, účinnost a očekávaný počet uzlů každého znění. Příkaz `just fetch` ověří tři archivy (cca 1,8 GB) před nahrazením místních souborů. `just sources` ověří jejich totožnost, účinnost nedatovaného sdělení podle metadat a propojení fragmentů před zveřejněním celé sady.
 
-Klíč `taxPeriod` v manifestu vymezuje zdaňovací období. `just sources` vyžaduje všechna znění zákona, která v něm byla účinná, a `just check` ověří, že se v nich citované uzly neliší.
+Klíč `period` v manifestu vymezuje období modelu a předpisy, jejichž pravidla se v něm používají (`acts`). `just sources` vyžaduje všechna znění těchto předpisů, která v období byla účinná, a `just check` ověří, že se v nich citované uzly neliší.
 
 Po obnově zapíše `just sources` do manifestu SHA-256 každého přiloženého souboru. `just check` tyto otisky ověřuje, takže ruční úprava textu znění, chybějící nebo přebytečný soubor kontrolou neprojde. Nezávislé sestavení jinam porovná s manifestem `python3 -BEs tools/source_manifest.py verify --out <adresář>`.
 
