@@ -13,6 +13,24 @@ moduly pojistneho OSVC. Druhy citaci popisuje `CzLaw.Quote`.
 namespace CzLaw.Zdp.PausalniRezim
 
 def quotes : List Quote := [
+  ⟨.rule, [``ordinaryAfterFlat], "sb-1992-586_2026-08-01", "norma/cast_4/hlava_1/par_38g/odst_7",
+    "Daňové přiznání je povinen podat poplatník, který byl alespoň část zdaňovacího období poplatníkem v paušálním režimu a jehož daň za toto zdaňovací období není rovna paušální dani."⟩,
+  ⟨.rule, [``PaidAdvances.balances], "sb-1992-586_2026-08-01", "norma/cast_3/par_38a/odst_1",
+    "se zaplacené zálohy na daň, splatné v jeho průběhu, započítávají na úhradu skutečné výše daně"⟩,
+  ⟨.rule, [``PaidAdvances.balances], "sb-1992-586_2026-08-01", "norma/cast_3/par_35c/odst_12",
+    "přesahuje částku daňového bonusu vypočteného za zdaňovací období, považuje se vzniklý rozdíl za daňový nedoplatek"⟩,
+  ⟨.rule, [``PaidAdvances.balances], "sb-1992-589_2026-11-01", "norma/par_13a/odst_10",
+    "se pro účely stanovení přeplatku nebo doplatku na pojistném na důchodovém pojištění hledí jako na zálohy na pojistné zaplacené za rozhodné období"⟩,
+  ⟨.rule, [``PaidAdvances.balances], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_8/odst_7",
+    "se hledí jako na zálohy zaplacené příslušné zdravotní pojišťovně"⟩,
+  ⟨.input, [``PaidAdvances.balances], "sb-1992-586_2026-08-01", "norma/cast_4/hlava_3/par_38lm/odst_2",
+    "zaniká ve výši plateb, které byly převedeny na centrální účet České správy sociálního zabezpečení a na zvláštní účet veřejného zdravotního pojištění"⟩,
+  ⟨.rule, [``ordinaryAfterFlat], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_3a/odst_7",
+    "osoby samostatně výdělečně činné, která byla alespoň po část rozhodného období poplatníkem v paušálním režimu a jejíž daň z příjmů není rovna paušální dani, se nepoužijí odstavce 3 a 4"⟩,
+  ⟨.rule, [``ordinaryAfterFlat], "sb-1995-155_2026-11-01", "norma/cast_2/hlava_2/dil_2/par_10/odst_2",
+    "pokud její příjem z vedlejší samostatné výdělečné činnosti dosáhl v kalendářním roce aspoň rozhodné částky"⟩,
+  ⟨.input, [``ordinaryAfterFlat], "sb-1992-586_2026-08-01", "norma/cast_3/par_38b/frag_2459243",
+    "byla-li z těchto příjmů vybrána daň nebo záloha na daň srážkou"⟩,
   -- § 2a odst. 1: podminky vstupu do pausalniho rezimu.
   ⟨.input, [``flatTaxBand], "sb-1992-586_2026-08-01", "norma/cast_1/par_2a/odst_1",
     "Poplatníkem v paušálním režimu je od prvního dne rozhodného zdaňovacího období poplatník daně z příjmů fyzických osob, který"⟩,

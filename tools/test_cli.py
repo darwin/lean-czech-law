@@ -350,8 +350,9 @@ class CommandLineTests(unittest.TestCase):
             flat(1, {"zivnost": 800000}, najem={"prijmy": 50000}, tok={"prijato": 850000, "zaplaceno": 0}),
             {"zamestnani": 600000, "tok": {"prijato": 600000, "zaplaceno": 0}}]})
         header = result.stdout.splitlines()
-        self.assertIn("§ 2a, § 7a a § 38lk zakona c. 586/1992 Sb.", header[1])
-        self.assertEqual(header[2], "")
+        self.assertIn("Zdravotni pojistne OSVC", header[1])
+        self.assertIn("Duchodove pojistne OSVC", header[2])
+        self.assertIn("§ 2a, § 7a a § 38lk zakona c. 586/1992 Sb.", header[3])
         rows = self.rows(result, 9)
         self.assertEqual(rows["dilci zaklad § 7"], ["-"] * 5 + ["320 000", "320 000", "-", "0"])
         self.assertEqual(rows["predepsana dan § 38b"], ["-"] * 5 + ["32 160", "22 410", "-", "59 160"])
@@ -380,7 +381,39 @@ class CommandLineTests(unittest.TestCase):
                          ["-16", "90 992", "-4", "-1", "215 722", "-", "-", "-16", "-"])
         self.assertEqual(rows["penezni tok po rocni DPFO"],
                          ["498 800", "440 445", "-", "-", "-", "867 840", "-", "848 800", "540 840"])
-        self.assertEqual(rows["penezni tok po DPFO a pojistnem"], ["390 072", "299 065"] + ["-"] * 5 + ["740 072", "-"])
+        self.assertEqual(rows["penezni tok po DPFO a pojistnem"],
+                         ["390 072", "299 065", "-", "-", "-", "768 120", "-", "740 072", "-"])
+
+    def test_return_after_flat_regime(self):
+        basic = {"pausalniRezim": {"pasmo": 1, "mesicu": 1}, "zamestnani": 134400,
+                 "osobni": {"deti": [False]}, "tok": {"prijato": 134400, "zaplaceno": 0}}
+        side = dict(basic, pojistne={"duchodoveVedlejsiMesicu": 1, "zdravotniMinimumMesicu": 0})
+        paid = {"dan": 100, "duchodove": 5756, "zdravotni": 3306, "vyplaceneBonusy": 1200,
+                "srazeneZalohy": 800, "ostatniDanoveZalohy": 600,
+                "ostatniZdravotniZalohy": 100, "ostatniDuchodoveZalohy": 400}
+        def credit(v, a):
+            return dict(v, pausalniRezim=dict(v["pausalniRezim"], zaplaceneZalohy=a))
+        rows = self.table(basic, side, credit(side, paid),
+                          credit(side, {"dan": 0, "duchodove": 0, "zdravotni": 0}),
+                          dict(credit(side, paid), zamestnani=0))
+        self.assertEqual(rows["zdravotni: mesicu s minimem § 3a"], ["12"] * 4 + ["-"])
+        self.assertEqual(rows["zdravotni: pojistne OSVC § 2"], ["39 664"] * 4 + ["-"])
+        self.assertEqual(rows["duchodove: ucast na pojisteni § 10"], ["ano", "ne", "ne", "ne", "-"])
+        self.assertEqual(rows["duchodove: pojistne OSVC § 7/1"], ["5 005", "0", "0", "0", "-"])
+        self.assertEqual(rows["rocni narok na bonus"], ["15 204"] * 4 + ["-"])
+        self.assertEqual(rows["z pausalnich zaloh: dan (r. 86)"], ["-", "-", "100", "0", "-"])
+        self.assertEqual(rows["vyporadani: doplatek/preplatek DPFO"], ["-", "-", "-15 504", "-15 204", "-"])
+        self.assertEqual(rows["vyporadani: doplatek/preplatek duchodove"], ["-", "-", "-6 156", "0", "-"])
+        self.assertEqual(rows["vyporadani: doplatek/preplatek zdravotni"], ["-", "-", "36 258", "39 664", "-"])
+        self.assertEqual(rows["penezni tok po DPFO a pojistnem"][1:4], ["109 940"] * 3)
+
+    def test_withheld_advance_in_return(self):
+        def variant(withheld):
+            return {"zamestnani": 205700, "pausalniRezim": {"pasmo": 1, "zaplaceneZalohy":
+                    {"dan": 100, "duchodove": 0, "zdravotni": 0, "srazeneZalohy": withheld}}}
+        rows = self.table(variant(0), variant(15))
+        self.assertEqual(rows["predepsana dan § 38b"], ["0", "15"])
+        self.assertEqual(rows["vyporadani: doplatek/preplatek DPFO"], ["-100", "-100"])
 
     def test_flat_regime_notification(self):
         def variant(income, chosen, notified=None):
@@ -417,9 +450,11 @@ class CommandLineTests(unittest.TestCase):
                           "$.varianty[0].pausalniRezim.pojistne: neznamy klic")
         self.assert_error(self.calculate({"varianty": [{"pausalniRezim": [1]}]}), 1,
                           "$.varianty[0].pausalniRezim musi byt objekt")
-        both = {"pausalniRezim": {"pasmo": 1}, "pojistne": {"zdravotniMinimumMesicu": 12}}
-        self.assert_error(self.calculate({"varianty": [both]}), 1,
-                          "$.varianty[0]: pausalniRezim a pojistne nelze uvest soucasne")
+        for paid, error in [({"dan": 100}, ".duchodove je povinne"),
+                            ({"dan": None}, ".dan musi byt nezaporne"), (None, " musi byt objekt")]:
+            regime = {"pasmo": 1, "zaplaceneZalohy": paid}
+            self.assert_error(self.calculate({"varianty": [{"pausalniRezim": regime}]}), 1,
+                              "$.varianty[0].pausalniRezim.zaplaceneZalohy" + error)
 
     def test_official_forms(self):
         paths = sorted((EXAMPLES / "formulare").glob("*.json"))

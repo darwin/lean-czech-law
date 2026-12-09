@@ -10,6 +10,7 @@
     {"tok": {"prijato": 700000, "zaplaceno": 0}, "nazev": "CP 100 000", "zamestnani": 600000, "ostatni": {"cpPrijmy": 100000, "cpNaklady": 50000}},
     {"tok": {"prijato": 700001, "zaplaceno": 0}, "nazev": "CP 100 001", "zamestnani": 600000, "ostatni": {"cpPrijmy": 100001, "cpNaklady": 50000}},
     {"tok": {"prijato": 134399, "zaplaceno": 0}, "nazev": "2 deti 134399", "zamestnani": 134399, "osobni": {"deti": [false, false]}},
-    {"tok": {"prijato": 134400, "zaplaceno": 0}, "nazev": "2 deti 134400", "zamestnani": 134400, "osobni": {"deti": [false, false]}}
+    {"tok": {"prijato": 134400, "zaplaceno": 0}, "nazev": "2 deti 134400", "zamestnani": 134400, "osobni": {"deti": [false, false]}},
+    {"nazev": "uroky 50 001", "osvc": {"zivnost": 800000}, "kapital": {"zapujcky": [{"uroky": 50001, "zaplaceneUroky": 50001}]}, "pausalniRezim": {"pasmo": 1, "zaplaceneZalohy": {"dan": 1200, "duchodove": 69072, "zdravotni": 39672}}, "tok": {"prijato": 850001, "zaplaceno": 50001}}
   ]
 }

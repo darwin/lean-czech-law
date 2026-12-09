@@ -219,4 +219,10 @@ theorem three_variants_cash_2026 :
         SocialniPojistne.Osvc.premium p2026 .main 12 tradeActual] = 335876 := by
   decide +kernel
 
+/-- § 3a odst. 7 zakona c. 592/1992 Sb.: pocet mesicu pro duchodove ani vyse zaplacenych zaloh
+nezmeni zdravotni pojistne v prehledu po nesplneni § 7a. -/
+theorem ordinaryAfterFlat_health (p : Params) (t : Taxpayer) (a : SocialniPojistne.Osvc.Activity)
+    (m d : Nat) (paid : Option PaidAdvances) :
+    (ordinaryAfterFlat p t a m d paid).health = ZdravotniPojistne.Osvc.compute p 12 t := rfl
+
 end CzLaw.Zdp.PausalniRezim

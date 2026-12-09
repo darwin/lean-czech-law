@@ -142,6 +142,53 @@ eviduji na spolecnem osobnim danovem uctu. -/
 -- MODEL: compute dosazuje predepsane zalohy. Platby, stav uctu ani vraceni preplatku (§ 38lm) nezjistuje.
 def settlement (amount advances : Int) : Int := amount - advances
 
+/-! ## Priznani a prehledy, pokud dan neni rovna pausalni dani -/
+
+/-- § 38lk odst. 2 a § 38lm odst. 2: skutecne zaplacena danova cast a castky pripsane obema
+pojistovnam za dany rok. Dalsi zalohy jsou uz po odecteni drive vracenych castek. -/
+structure PaidAdvances where
+  flatTax : Int
+  flatPension : Int
+  flatHealth : Int
+  withheldTax : Int := 0
+  otherTax : Int := 0
+  paidBonuses : Int := 0
+  otherPension : Int := 0
+  otherHealth : Int := 0
+  deriving Repr
+
+/-- Doplatek (kladny) nebo preplatek (zaporny) u kazdeho prijemce. -/
+structure Balances where
+  tax : Int
+  pension : Int
+  health : Int
+  deriving Repr
+
+/-- § 38a odst. 1 a § 35c odst. 12 ZDP, § 13a odst. 10 zakona c. 589/1992 Sb. a § 8 odst. 7
+zakona c. 592/1992 Sb.: pripsane castky a jiz vyplacene bonusy se vyporadaji s rocni povinnosti. -/
+def PaidAdvances.balances (a : PaidAdvances) (netTax pension health : Int) : Balances :=
+  { tax := netTax + a.paidBonuses - a.withheldTax - a.otherTax - a.flatTax,
+    pension := pension - a.otherPension - a.flatPension, health := health - a.otherHealth - a.flatHealth }
+
+structure OrdinaryReturn where
+  tax : Dpfo.Result
+  pension : SocialniPojistne.Osvc.Result
+  health : ZdravotniPojistne.Osvc.Result
+  balances : Option Balances
+  deriving Repr
+
+/-- § 38g odst. 7 ZDP: bezne priznani a oba prehledy po nesplneni § 7a.
+§ 3a odst. 7 zakona c. 592/1992 Sb. vylucuje kraceni minima.
+Zdravotni minimum je celorocni i pri ucasti v rezimu jen po cast roku. -/
+-- MODEL: podle pokynu CSSZ pro vyporadani prehledu se priznana vedlejsi cinnost posoudi podle
+-- § 10 odst. 2 a 3 zakona c. 155/1995 Sb. Pripad dobrovolne ucasti ani smiseny rok nepocitame.
+def ordinaryAfterFlat (p : Params) (t : Taxpayer) (activity : SocialniPojistne.Osvc.Activity)
+    (minimumMonths decisiveMonths : Nat) (paid : Option PaidAdvances := none) : OrdinaryReturn :=
+  let tax := Dpfo.compute p { t with withheld := t.withheld || paid.any (fun a => a.withheldTax > 0) }
+  let pension := SocialniPojistne.Osvc.compute p activity minimumMonths t decisiveMonths
+  let health := ZdravotniPojistne.Osvc.compute p ZdravotniPojistne.Osvc.minimumMultiple t
+  { tax, pension, health, balances := paid.map (·.balances tax.annualNet pension.premium health.premium) }
+
 /-! ## Vysledek -/
 
 /-- Dan rovna pausalni dani a pausalni pojistna za rok. -/
@@ -193,6 +240,6 @@ attribute [law_rule]
   thirdBandLimit qualifyingSharePct otherIncomeLimit firstBandTaxAdvance secondBandTaxAdvance
   thirdBandTaxAdvance taxAdvance activityForBands mostly incomeLimit withinBand
   admissibleBands onlyMinorOtherIncome flatTaxBand flatTax annualAmount flatAdvance advancesTotal
-  settlement
+  settlement PaidAdvances.balances ordinaryAfterFlat
 
 end CzLaw.Zdp.PausalniRezim
