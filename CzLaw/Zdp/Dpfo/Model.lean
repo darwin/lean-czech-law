@@ -235,7 +235,7 @@ def unusedLoss (t : Taxpayer) : Rat := max (-(partial7 t + partial9 t + partial1
 /-- § 15 odst. 1: dary jen nad 2 % zakladu dane nebo od 1 000 Kc, v roce 2026 nejvyse 30 % (§ 1 zakona c. 128/2022 Sb.). -/
 -- MODEL: prijemce, ucel, oceneni a podil na daru jiz byly overeny.
 -- MODEL: procentni strop ponechavame presny az do zaokrouhleni snizeneho zakladu (§ 16 odst. 2),
--- priznani v celych Kc ho orizne na koruny (doc/otazky.md, otazka 9).
+-- radek 46 priznani prebira cele Kc zadane poplatnikem (doc/otazky.md, otazka 9).
 def giftDeduction (base : Rat) (gifts : Int) (p : Params := p2026) : Rat :=
   if base * giftMinPct < (gifts : Rat) * 100 ∨ giftMinAmount ≤ gifts then
     min gifts (percent p.giftMaxPct base)

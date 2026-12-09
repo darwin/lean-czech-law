@@ -20,6 +20,12 @@ FORM_CASE_KEYS = {"nazev", "popis", "obdobi", "overeno", "obdobiModelu", "srovna
                   "hodnoty", "odchylky"}
 
 
+def form_number(token):
+    """Cele castky lze predat zpet do JSON pro CLI. Zlomky v porovnavanych radcich zustavaji presne."""
+    number = Decimal(token)
+    return int(number) if number == number.to_integral_value() else number
+
+
 def invoke(*args):
     return subprocess.run(args, capture_output=True, text=True, encoding="utf-8")
 
@@ -384,27 +390,37 @@ class CommandLineTests(unittest.TestCase):
         paths = sorted((EXAMPLES / "formulare").glob("*.json"))
         self.assertTrue(paths)
         for path in paths:
-            form = json.loads(path.read_text(encoding="utf-8"), parse_float=Decimal)
-            self.assertEqual(set(form), {"formular", "radky", "priklady"})
-            self.assertLessEqual({"nazev", "struktura", "url"}, set(form["formular"]))
-            labels = {row: spec["model"] for row, spec in form["radky"].items() if "model" in spec}
-            for case in form["priklady"]:
-                with self.subTest(form=path.name, case=case["nazev"]):
-                    self.check_form_case(form["radky"], labels, case)
+            form = json.loads(path.read_text(encoding="utf-8"), parse_float=form_number)
+            with self.subTest(form=path.name):
+                self.check_form_metadata(form)
+                labels = {row: spec["model"] for row, spec in form["radky"].items() if "model" in spec}
+                for case in form["priklady"]:
+                    with self.subTest(case=case["nazev"]):
+                        self.check_form_case(form["radky"], labels, case)
+
+    def check_form_metadata(self, form):
+        self.assertEqual(set(form), {"formular", "radky", "priklady"})
+        for key in ("nazev", "struktura", "url"):
+            self.assertTrue(form["formular"][key].strip(), key)
+        self.assertIsInstance(form["priklady"], list)
+        self.assertTrue(form["priklady"], "Formular neobsahuje zadny overeny priklad.")
 
     def check_form_case(self, known, labels, case):
         """Radky, ktere formular i model pocitaji, se shoduji az na odchylky zapsane s duvodem."""
         self.assertLessEqual(set(case), FORM_CASE_KEYS)
         self.assertTrue(case["popis"].strip())
         date.fromisoformat(case["overeno"])
-        self.assertEqual("srovnatelnost" in case, case["obdobi"] != case["obdobiModelu"])
+        different_years = case["obdobi"] != case["obdobiModelu"]
+        self.assertEqual("srovnatelnost" in case, different_years)
+        if different_years:
+            self.assertTrue(case["srovnatelnost"].strip(), "Chybi duvod srovnatelnosti ruznych obdobi.")
         values, deviations = case["hodnoty"], case.get("odchylky", {})
         model = deviations.get("model", {})
         if "odchylky" in case:
             self.assertEqual(set(deviations), {"duvod", "model"})
             self.assertTrue(deviations["duvod"].strip() and model)
         compared = set(values) & set(labels)
-        self.assertTrue(compared)
+        self.assertTrue(compared - set(case["zadano"]), "Chybi porovnatelny radek dopocitany formularem.")
         self.assertLessEqual(set(values), set(known))
         self.assertLessEqual(case["zadano"].items(), values.items())
         self.assertLessEqual(set(model), compared)
@@ -415,6 +431,20 @@ class CommandLineTests(unittest.TestCase):
             with self.subTest(row=row):
                 self.assertNotEqual(model.get(row), values[row])
                 self.assertEqual(amount(rows[labels[row]][0]), model.get(row, values[row]))
+
+    def test_form_requires_recorded_calculation(self):
+        form = json.loads((EXAMPLES / "formulare" / "dpfdp7.json").read_text(encoding="utf-8"), parse_float=form_number)
+        with self.assertRaises(AssertionError):
+            self.check_form_metadata(dict(form, priklady=[]))
+        with self.assertRaises(AssertionError):
+            self.check_form_metadata(dict(form, formular=dict(form["formular"], struktura=" ")))
+        case = form["priklady"][0]
+        labels = {row: spec["model"] for row, spec in form["radky"].items() if "model" in spec}
+        for invalid in (dict(case, obdobi=2000, srovnatelnost=" "), dict(case, zadano=case["hodnoty"])):
+            with self.assertRaises(AssertionError):
+                self.check_form_case(form["radky"], labels, invalid)
+        self.assertEqual(json.dumps(form_number("9007199254740993.0")), "9007199254740993")
+        self.assertEqual(form_number("90042.6"), Decimal("90042.6"))
 
     def test_wide_columns(self):
         names = ["Varianta se shodnym zacatkem A", "Varianta se shodnym zacatkem B"]
