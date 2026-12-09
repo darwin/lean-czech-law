@@ -54,6 +54,16 @@
       "fragments": 608
     },
     {
+      "eli": "/eli/cz/sb/1992/589/2026-07-01/dokument",
+      "effective": "2026-07-01",
+      "fragments": 608
+    },
+    {
+      "eli": "/eli/cz/sb/1992/589/2026-11-01/dokument",
+      "effective": "2026-11-01",
+      "fragments": 607
+    },
+    {
       "eli": "/eli/cz/sb/1992/592/2026-01-01/dokument",
       "effective": "2026-01-01",
       "fragments": 680
@@ -67,6 +77,16 @@
       "eli": "/eli/cz/sb/1992/592/2026-11-01/dokument",
       "effective": "2026-11-01",
       "fragments": 681
+    },
+    {
+      "eli": "/eli/cz/sb/1995/155/2026-01-01/dokument",
+      "effective": "2026-01-01",
+      "fragments": 1087
+    },
+    {
+      "eli": "/eli/cz/sb/1995/155/2026-11-01/dokument",
+      "effective": "2026-11-01",
+      "fragments": 1086
     },
     {
       "eli": "/eli/cz/sb/2009/280/2026-01-01/dokument",
@@ -99,6 +119,11 @@
       "fragments": 44
     },
     {
+      "eli": "/eli/cz/sb/2026/90/2026-07-01/dokument",
+      "effective": "2026-07-01",
+      "fragments": 26
+    },
+    {
       "eli": "/eli/cz/sb/2026/180/2027-01-01/dokument",
       "effective": "2027-01-01",
       "fragments": 504
@@ -117,7 +142,9 @@
   "period": {
     "acts": [
       "sb/1992/586",
-      "sb/1992/592"
+      "sb/1992/589",
+      "sb/1992/592",
+      "sb/1995/155"
     ],
     "from": "2026-01-01",
     "through": "2026-12-31"
@@ -138,12 +165,20 @@
     "sb-1992-586/2027-01-01.md": "561acce8f564fde17fe9619993943d79e27234380aaa9a10e08d692a740d27e1",
     "sb-1992-589/2026-01-01.jsonl": "11396d0ad3dbf4eee5e628bd98324608a1741491f6b8ed160beabe1ae66eea64",
     "sb-1992-589/2026-01-01.md": "56987bdd14cc8ac4fc6805e0cbad1605db9106c331ef0637648dd3b00a2900d8",
+    "sb-1992-589/2026-07-01.jsonl": "c0d223d783b5a18aca2fa5bfd359030bc7655b4b2eeaf43a20e02409b4b73ed1",
+    "sb-1992-589/2026-07-01.md": "d399774146b5600da76ef110c9af9097d1655317e614a7961ce5734866cb5efd",
+    "sb-1992-589/2026-11-01.jsonl": "03851ac8035ad8844fd36a3aed7e73e6cf996f9f019d1038fb82377905ed5b19",
+    "sb-1992-589/2026-11-01.md": "3ba2a1ff44cd6f661981c7133552c3d416b4ee2256580eaea834764e4602ec9e",
     "sb-1992-592/2026-01-01.jsonl": "41b949cb10ddde94437a0f3c276a43c4f43c51e7cf9c88249a9d25bafed2ee88",
     "sb-1992-592/2026-01-01.md": "e6b354ab7a7fb49019ce04a97dd2df65e92e0c77a5a667efbb82082d5b54e6c9",
     "sb-1992-592/2026-05-27.jsonl": "64379f6675b6c0913892731377dd701ec7ae969cbef67490e0737965be7d2743",
     "sb-1992-592/2026-05-27.md": "9f6da21e22d51c68438ec2c4a11bafbb08cfd64e1c4ad05049269f89303712d2",
     "sb-1992-592/2026-11-01.jsonl": "a941292d665f928737cda8d84b3269d739930982c3463600f0d9154dcaef1bd6",
     "sb-1992-592/2026-11-01.md": "5ca0c0220ea33a74be300313a6d5e58442ee734ae6eede148f51a7d402c12ea1",
+    "sb-1995-155/2026-01-01.jsonl": "ecf93e0df0231cf2db915d0c8db3ebe8b6c8d13396ec0247df5595c4c1b356dd",
+    "sb-1995-155/2026-01-01.md": "908d45e3d0a079aceed7af6f96e911b865f841085b093b3841050f378ffafe4a",
+    "sb-1995-155/2026-11-01.jsonl": "509f2e624adc50a1f2dc89a0de4a288f613118a88545cf1f447bc05ff611c90a",
+    "sb-1995-155/2026-11-01.md": "663c074e2ec55287aedf9a9457eaa16381f21b10882d65821afdd02ace3ce5a4",
     "sb-2009-280/2026-01-01.jsonl": "25e8c0bd01322ccd3bd6f1ebdf2b0a00b6f4cc1a980260b428545e31c1ca63d9",
     "sb-2009-280/2026-01-01.md": "902239de08530e3d67ae66796d6787c885578982e9a4f31c263dc13761e2855b",
     "sb-2020-386/2021-01-01.jsonl": "e014a30967f7512116b3b078cb6189f2ebf613e698b29ad1dfb035001812afce",
@@ -157,6 +192,8 @@
     "sb-2025-365/2026-01-01.jsonl": "615aa7e8b70218f7858f2eb038d1d16db997ca99cd0623d2340dcc36e4939a21",
     "sb-2025-365/2026-01-01.md": "6b9ab170f28f8b810c8d6f2e134c4e6c21ea67d1c2e31c7a6cb6ca28d811b4ee",
     "sb-2026-180/2027-01-01.jsonl": "34b41ce7fecded7746e6d4f97fe37ef84d06e9a67e533c1dba7603c3160fd889",
-    "sb-2026-180/2027-01-01.md": "241ec26b8e1fdf435ea7264bba2643f25785aed2a56bd264ded55ed2c50eeadb"
+    "sb-2026-180/2027-01-01.md": "241ec26b8e1fdf435ea7264bba2643f25785aed2a56bd264ded55ed2c50eeadb",
+    "sb-2026-90/2026-07-01.jsonl": "3e6e4fd06ba90d5d630bb799768ab51e94c798b23e6ecf0aa7a0790c7bd22b1d",
+    "sb-2026-90/2026-07-01.md": "0573f2d0a95fdfb160f98f6b6cf4fd4eef98af9360ae42413c5b77670f61aaff"
   }
 }
