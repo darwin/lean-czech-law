@@ -120,7 +120,7 @@ def flatTax (b : Band) (months : Nat) : Int := (min months 12 : Nat) * taxAdvanc
 a zdravotni pojisteni za rok. Vsechna tri se povazuji za vymerena uplynutim lhuty pro podani
 danoveho priznani. -/
 -- MODEL: pojistne v kazdem systemu zaokrouhlujeme jednou z rocniho zakladu pasma.
--- Zda sprava eviduje takto vypoctene castky, zustava otevrene (doc/otazky.md, otazka 10).
+-- Pri stejnem pasmu a radne uhrazenych zalohach FS uvadi nulove vyporadani (doc/otazky.md, otazka 10).
 def annualAmount (p : Params) (b : Band) (months : Nat) : Int :=
   flatTax b months + SocialniPojistne.Osvc.flatPremium p b months +
     ZdravotniPojistne.Osvc.flatPremium p b months
@@ -224,6 +224,14 @@ def compute (p : Params) (chosen : Band) (months : Nat) (t : Taxpayer) (notified
   { income := (activityForBands t).income, admissible := admissibleBands (activityForBands t),
     onlyMinorOtherIncome := onlyMinorOtherIncome t, monthlyAdvance := flatAdvance p chosen, advances,
     amounts, settlement := amounts.map fun a => settlement a.total advances }
+
+/-- Vydaj poplatnika pri radne uhrade vsech zaloh a dani odpovidajici zvolenemu pasmu.
+-- MODEL: podle pokynu FS pro tento pripad neni treba na konci roku doplacet a nevznika preplatek.
+Jde o scenar plne uhrady, stav osobniho uctu neni vstupem. -/
+def Result.costIfPaidInFull (r : Result) (chosen : Band) : Option Int := do
+  let a ← r.amounts
+  guard (a.band = chosen)
+  return r.advances
 
 /-- Konstrukce modelu: penezni tok po dani rovne pausalni dani. -/
 -- MODEL: dan a pojistne priradime roku, za ktery se plati. Zalohy a preplatek nepocitame

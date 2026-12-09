@@ -399,7 +399,9 @@ def flatRows : List (String × (FlatRegime → Zdp.PausalniRezim.Result → Stri
    ("pausalni: duchodove pojistne § 5b/3", fun _ => amount fun a => fmt a.pension),
    ("pausalni: zdravotni pojistne § 3a/5", fun _ => amount fun a => fmt a.health),
    ("pausalni: dan a pojistne za rok", fun _ => amount fun a => fmt a.total),
-   ("pausalni: rozdil proti predepsanym zaloham", fun _ r => (r.settlement.map fmt).getD "-")]
+   ("pausalni: rozdil rocniho modelu proti zaloham", fun _ r => (r.settlement.map fmt).getD "-"),
+   ("pausalni: saldo pri radne uhrade stejneho pasma", fun f r =>
+     ((r.costIfPaidInFull f.chosen).map fun cost => fmt (cost - r.advances)).getD "-")]
 
 /-- Skutecne zaplacene casti pausalnich zaloh a vysledky priznani a obou prehledu. -/
 def balanceRows : List (String × (CzLaw.Zdp.PausalniRezim.PaidAdvances → CzLaw.Zdp.PausalniRezim.Balances → Int)) := [
@@ -421,6 +423,12 @@ def table (vs : List Assessment) : String := Id.run do
   let showFlat := vs.any (·.flat.isSome)
   let showBalances := vs.any (fun v => v.flat.isSome && v.tax.isSome)
   let showNet := showFlow && (showHealth || showPension || showFlat)
+  let paidCash (r : Assessment) : Option Int := do
+    let flow ← r.variant.flow
+    let f ← r.variant.flat
+    let cost ← (← r.flat).costIfPaidInFull f.chosen
+    return flow.receipts - flow.payments - cost
+  let showPaidCash := vs.any fun r => (paidCash r).isSome
   let labels := ["Varianta"] ++ rows.map Prod.fst
     ++ (if showHealth then healthMonthsLabel :: healthRows.map Prod.fst else [])
     ++ (if showPension then pensionRows.map Prod.fst else [])
@@ -428,6 +436,7 @@ def table (vs : List Assessment) : String := Id.run do
     ++ (if showBalances then balanceRows.map Prod.fst else [])
     ++ (if showFlow then ["penezni tok po rocni DPFO"] else [])
     ++ (if showNet then ["penezni tok po DPFO a pojistnem"] else [])
+    ++ (if showPaidCash then ["penezni tok pri radne uhrade stejneho pasma"] else [])
   let width (cells : List String) := (cells.map displayWidth).foldl max 0
   let mut lines := labels.map (padR (width labels))
   for (r, i) in vs.zipIdx do
@@ -457,6 +466,7 @@ def table (vs : List Assessment) : String := Id.run do
     let net := if !showNet then [] else
       [if premiums.isEmpty then "-" else (afterTax.map fun n => fmt (n - premiums.sum)).getD "-"]
     let cells := [s!"{i + 1}. {v.name}"] ++ values ++ health ++ pension ++ flat ++ balances ++ flow ++ net
+      ++ (if showPaidCash then [((paidCash r).map fmt).getD "-"] else [])
     let padded := cells.map (padL (width cells))
     lines := List.zipWith (fun line cell => line ++ " | " ++ cell) lines padded
   return "\n".intercalate lines ++ "\n"

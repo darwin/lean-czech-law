@@ -377,12 +377,16 @@ class CommandLineTests(unittest.TestCase):
                          ["39 664", "43 092", "43 092", "31 752", "63 504", "-", "-", "39 664", "-"])
         self.assertEqual(rows["pausalni: dan a pojistne za rok"],
                          ["109 928", "200 936", "200 936", "162 833", "325 666", "-", "-", "109 928", "-"])
-        self.assertEqual(rows["pausalni: rozdil proti predepsanym zaloham"],
+        self.assertEqual(rows["pausalni: rozdil rocniho modelu proti zaloham"],
                          ["-16", "90 992", "-4", "-1", "215 722", "-", "-", "-16", "-"])
         self.assertEqual(rows["penezni tok po rocni DPFO"],
                          ["498 800", "440 445", "-", "-", "-", "867 840", "-", "848 800", "540 840"])
         self.assertEqual(rows["penezni tok po DPFO a pojistnem"],
                          ["390 072", "299 065", "-", "-", "-", "768 120", "-", "740 072", "-"])
+        self.assertEqual(rows["pausalni: saldo pri radne uhrade stejneho pasma"],
+                         ["0", "-", "0", "0", "-", "-", "-", "0", "-"])
+        self.assertEqual(rows["penezni tok pri radne uhrade stejneho pasma"],
+                         ["390 056", "-", "-", "-", "-", "-", "-", "740 056", "-"])
 
     def test_return_after_flat_regime(self):
         basic = {"pausalniRezim": {"pasmo": 1, "mesicu": 1}, "zamestnani": 134400,
