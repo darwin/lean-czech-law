@@ -107,4 +107,8 @@ theorem taxable_transfers_share_costs :
     ({ proceeds := 110000, cost := 112000, excludedProceeds := 5000 } : Transfers).gain
       securitiesExemptLimit = 3000 := by decide
 
+theorem gift_cap_2026 :
+    let t : Taxpayer := { employment := 1000000, deductions := { gifts := 300000 } }
+    deductions t = 300000 ∧ (compute p2026 t).taxDue = 74160 := by decide
+
 end CzLaw.Zdp.Dpfo

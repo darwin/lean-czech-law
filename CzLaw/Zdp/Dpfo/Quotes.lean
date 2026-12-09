@@ -106,7 +106,9 @@ def quotes : List Quote := [
   ⟨"Transfers.excludedProceeds", "sb-1992-586_2026-08-01", "norma/cast_1/par_4/odst_1/pism_zj",
     "s výjimkou elektronického peněžního tokenu"⟩,
   ⟨"Transfers.excludedProceeds", "sb-1992-586_2026-08-01", "norma/cast_1/par_4/odst_1/pism_t",
-    "které jsou nebo byly zahrnuty do obchodního majetku"⟩
+    "které jsou nebo byly zahrnuty do obchodního majetku"⟩,
+  ⟨"Params.giftMaxPct", "sb-2022-128_2025-02-11", "norma/par_1/odst_1",
+    "(1) Za zdaňovací období let 2022 až 2026 lze podle § 15 odst. 1 zákona o daních z příjmů od základu daně odečíst hodnotu bezúplatného plnění v úhrnu nejvýše 30 % ze základu daně."⟩
 ]
 
 end CzLaw.Zdp.Dpfo

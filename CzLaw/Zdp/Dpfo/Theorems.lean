@@ -146,7 +146,7 @@ theorem employee_zero_tax {e : Int} (h0 : 0 ≤ e) (h : e < 205700) :
   rw [employee_net e {} rfl]
   have he : pos e = e := by simp only [pos]; omega
   rw [he]
-  simp only [tax16, DanovyRad.roundUpFromHalere, rateThreshold, rateThresholdMultiple, rateBasic, rateHigh, p2026, Params.averageWage,
+  simp only [tax16, DanovyRad.roundUpFromHalere, rateThreshold, rateThresholdMultiple, rateBasic, rateHigh, Params.averageWage,
     credits35ba, spouseCredit, creditTaxpayer, creditSpouse, spouseIncomeLimit, pos,
     roundDown100]
   simp

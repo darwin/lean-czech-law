@@ -23,7 +23,7 @@ Model počítá daň po slevách jako `max(daň § 16 − slevy, 0)`. Zákon to 
 z § 35c odst. 2 a 3 (zvýhodnění se uplatní do výše „daně vypočtené podle § 16 snížené o slevy“, bonus vzniká jen
 ze zvýhodnění). Je někde výslovná opora?
 
-## 4. Základ pro 2 % a 15 % u darů (§ 15 odst. 1)
+## 4. Základ pro 2 % a 30 % u darů (§ 15 odst. 1)
 
 Model bere základ daně podle § 5 (součet dílčích základů, před odečtením ostatních nezdanitelných částí), včetně
 § 6. Odpovídá to praxi?

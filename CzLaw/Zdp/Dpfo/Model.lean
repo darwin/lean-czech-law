@@ -199,10 +199,10 @@ def taxBase (t : Taxpayer) : Int :=
 
 /-! ## Nezdanitelne casti zakladu dane § 15 -/
 
-/-- § 15 odst. 1: dary jen nad 2 % zakladu dane nebo od 1 000 Kc, nejvyse 15 %. -/
-def giftDeduction (base gifts : Int) : Int :=
+/-- § 15 odst. 1: dary jen nad 2 % zakladu dane nebo od 1 000 Kc, v roce 2026 nejvyse 30 % (§ 1 zakona c. 128/2022 Sb.). -/
+def giftDeduction (base gifts : Int) (p : Params := p2026) : Int :=
   if base * giftMinPct < gifts * 100 ∨ giftMinAmount ≤ gifts then
-    min gifts (pctDown giftMaxPct base)
+    min gifts (pctDown p.giftMaxPct base)
   else 0
 
 /-- § 15 odst. 4: limit uroku 150 000 Kc, pri placeni jen po cast roku 1/12 za kazdy mesic. -/
@@ -211,14 +211,14 @@ def mortgageCap (months : Nat) : Int := mortgageInterestCap * (min months 12 : N
 /-- Uhrn nezdanitelnych casti, nejvyse do vyse zakladu dane.
 -- MODEL: limit 150 000 Kc plati za domacnost (§ 15 odst. 4); vstup je podil
 poplatnika. -/
-def deductions (t : Taxpayer) : Int :=
+def deductions (t : Taxpayer) (p : Params := p2026) : Int :=
   let b := taxBase t
-  min b (giftDeduction b (pos t.deductions.gifts) +
+  min b (giftDeduction b (pos t.deductions.gifts) p +
     min (pos t.deductions.mortgageInterest) (mortgageCap t.deductions.mortgageMonths) +
     min (pos t.deductions.retirement) retirementCap)
 
 /-- § 16 odst. 2: zaklad snizeny o nezdanitelne casti, zaokrouhleny na sta Kc dolu. -/
-def reducedBase (t : Taxpayer) : Int := roundDown100 (pos (taxBase t - deductions t))
+def reducedBase (t : Taxpayer) (p : Params := p2026) : Int := roundDown100 (pos (taxBase t - deductions t p))
 
 /-! ## Dan § 16 -/
 
@@ -286,7 +286,7 @@ structure Result where
 def bonusIncome (t : Taxpayer) : Int := pos t.employment + pos t.selfEmployed.income
 
 def compute (p : Params) (t : Taxpayer) : Result :=
-  let rb := reducedBase t
+  let rb := reducedBase t p
   let d16 := tax16 p rb
   let c := credits35ba t.personal
   -- MODEL: slevy § 35ba snizuji dan nejvyse na nulu (zakon to rika jen neprimo,
@@ -298,7 +298,7 @@ def compute (p : Params) (t : Taxpayer) : Result :=
   let bonus := if bonusIncomeThreshold p ≤ bonusIncome t ∧ bonusMin ≤ raw then raw else 0
   let due := after - cc
   { partial6 := partial6 t, partial7 := partial7 t, partial9 := partial9 t,
-    partial10 := partial10 t, taxBase := taxBase t, deductions := deductions t,
+    partial10 := partial10 t, taxBase := taxBase t, deductions := deductions t p,
     reducedBase := rb, tax16 := d16, credits35ba := c, taxAfterCredits := after,
     childBenefit := cb, childCredit := cc, bonus := bonus, taxDue := due,
     net := due - bonus }

@@ -83,10 +83,12 @@ def otherIncomeExemptLimit : Int := 50000
 /-! ## § 15 — nezdanitelne casti zakladu dane -/
 
 /-- § 15 odst. 1: dary se odecitaji, pokud presahnou 2 % zakladu dane nebo cini aspon
-1 000 Kc; v uhrnu nejvyse 15 % zakladu dane. -/
+1 000 Kc. -/
 def giftMinPct : Int := 2
 def giftMinAmount : Int := 1000
-def giftMaxPct : Nat := 15
+/-- § 1 odst. 1 zakona c. 128/2022 Sb.: zvyseny strop pro obdobi 2022 az 2026. -/
+def Params.giftMaxPct : Params → Nat
+  | .tax2026 => 30
 /-- § 15 odst. 4: uroky z uveru na bydleni nejvyse 150 000 Kc za domacnost. -/
 def mortgageInterestCap : Int := 150000
 /-- § 15 odst. 6: produkty sporeni na stari a pojisteni dlouhodobe pece nejvyse 48 000 Kc. -/
