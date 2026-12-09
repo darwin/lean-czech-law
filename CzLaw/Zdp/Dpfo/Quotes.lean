@@ -164,7 +164,11 @@ def quotes : List Quote := [
   ⟨"Personal.invalidity", "sb-1992-586_2026-08-01", "norma/cast_3/par_35ba/odst_1/pism_c",
     "je-li poplatníkovi přiznán invalidní důchod"⟩,
   ⟨"bonusIncome", "sb-1992-586_2026-08-01", "norma/cast_3/par_35c/odst_4",
-    "Do těchto příjmů se nezahrnují příjmy od daně osvobozené, příjmy, z nichž je daň vybírána srážkou podle zvláštní sazby daně s výjimkou příjmů, u nichž se uplatní postup dle § 36 odst. 6 nebo 7 a příjmy, které jsou podle § 38f vyjmuty ze zdanění."⟩
+    "Do těchto příjmů se nezahrnují příjmy od daně osvobozené, příjmy, z nichž je daň vybírána srážkou podle zvláštní sazby daně s výjimkou příjmů, u nichž se uplatní postup dle § 36 odst. 6 nebo 7 a příjmy, které jsou podle § 38f vyjmuty ze zdanění."⟩,
+  ⟨"Transfers.cost", "sb-1992-586_2026-08-01", "norma/cast_1/par_10/odst_5",
+    "výdaje související s uskutečněním úplatného převodu a platby za obchodování na trhu s cennými papíry při pořízení cenných papírů"⟩,
+  ⟨"Other.occasional", "sb-1992-586_2026-08-01", "norma/cast_1/par_10/odst_4",
+    "částka 1 000 Kč na jedno včelstvo"⟩
 ]
 
 end CzLaw.Zdp.Dpfo

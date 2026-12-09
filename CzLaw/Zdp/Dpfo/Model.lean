@@ -66,6 +66,7 @@ structure Other where
   securities : Transfers := {}
   crypto : Transfers := {}
   /-- § 10 odst. 1 pism. a): prilezitostne cinnosti a prilezitostny najem movitych veci. -/
+  -- MODEL: bez zvlastniho vypoctu prijmu vcelare a vydaju zemedelske vyroby.
   occasional : Int := 0
   occasionalCost : Int := 0
   deriving Repr

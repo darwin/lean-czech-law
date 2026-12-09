@@ -76,7 +76,7 @@ def securitiesExemptLimit : Int := 100000
 /-- § 4 odst. 1 pism. zj): prijmy z prevodu kryptoaktiv, pokud jejich uhrn nepresahne
 100 000 Kc. -/
 def cryptoExemptLimit : Int := 100000
-/-- § 10 odst. 3 pism. a): ostatni prijmy jednoho druhu, pokud jejich uhrn nepresahne
+/-- § 10 odst. 3 pism. a): modelovany bezny prilezitostny prijem pism. a), pokud uhrn nepresahne
 50 000 Kc. -/
 def otherIncomeExemptLimit : Int := 50000
 
