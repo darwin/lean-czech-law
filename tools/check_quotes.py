@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
-"""Overi citace z Leanu proti textum e-Sbirky a hodnoty ciselnych deklaraci proti citacim."""
+"""Overi citace z Leanu proti textum e-Sbirky a hodnoty ciselnych deklaraci proti citacim.
+
+Citovany uzel zakona zdanovaciho obdobi musi mit stejny text ve vsech znenich ucinnych v tomto obdobi.
+"""
 
 from fractions import Fraction
 import json
 import re
 import subprocess
 from pathlib import Path
+
+from source_batch import manifest, period_versions, version_key
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -45,32 +50,57 @@ def value_errors(quotes, values):
     return errors
 
 
+def period_errors(quotes, nodes, act, versions):
+    """Uzel citovany ze zneni obdobi musi mit stejny text ve vsech znenich obdobi."""
+    errors = []
+    for quote in quotes:
+        cited_act, _, cited = quote["source"].partition("_")
+        if cited_act != act or cited not in versions:
+            continue
+        text = nodes(quote["source"]).get(quote["path"])
+        for version in versions:
+            if nodes(f"{act}_{version}").get(quote["path"]) != text:
+                errors.append(f"{quote['ids']}: {quote['path']} se ve zneni {version} lisi od zneni {cited}")
+    return errors
+
+
 def main():
     data = json.loads(subprocess.check_output(["lake", "exe", "lawQuotes"], cwd=ROOT, text=True))
     entries, values = data["quotes"], data["values"]
     if not entries or not values:
         raise SystemExit("V modelu chybi citace nebo ciselne hodnoty")
     laws = {}
-    errors = []
-    for q in entries:
-        source = q["source"]
+
+    def nodes(source):
         if source not in laws:
             act, version = source.split("_")
             path = ROOT / "sources" / "esbirka" / act / (version + ".jsonl")
             with path.open(encoding="utf-8") as file:
                 laws[source] = {r["path"]: normalized(r["text"]) for r in map(json.loads, file)}
-        node = laws[source].get(q["path"])
+        return laws[source]
+
+    errors = []
+    for q in entries:
+        node = nodes(q["source"]).get(q["path"])
         excerpt = normalized(q["text"])
         if not excerpt or node is None or excerpt not in node or q["kind"] not in KINDS:
-            errors.append(f"{q['ids']}: {source} {q['path']} — {q['text']}")
+            errors.append(f"{q['ids']}: {q['source']} {q['path']} — {q['text']}")
     errors += value_errors(entries, values)
+    batch = manifest()
+    period = batch["taxPeriod"]
+    dates = [date for act, date in map(version_key, batch["versions"]) if act == period["act"]]
+    versions = period_versions(dates, period)
+    act = period["act"].replace("/", "-")
+    errors += period_errors(entries, nodes, act, versions)
     if errors:
         raise SystemExit("\n".join(errors))
     declarations = {name for q in entries for name in q["ids"]}
     kinds = [sum(q["kind"] == kind for q in entries) for kind in KINDS]
     amounts = sum(len(numbers) for numbers in values.values())
+    cited = {q["path"] for q in entries if q["source"].partition("_")[::2] == (act, versions[-1])}
     print(f"Overeno {len(entries)} citaci pro {len(declarations)} deklaraci: {kinds[0]} opor pravidel, "
           f"{kinds[1]} podminek vstupu, {kinds[2]} mimo model. Overeno {amounts} ciselnych hodnot.")
+    print(f"Citovane uzly {act} ({len(cited)}) jsou shodne ve znenich obdobi: {', '.join(versions)}.")
 
 
 if __name__ == "__main__":

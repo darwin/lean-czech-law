@@ -9,7 +9,7 @@ build:
 # overi model, prilozene texty, citace, historicka zneni, extrakci zdroju a rozhrani prikazu
 check: build
     python3 -BEs tools/source_manifest.py verify
-    python3 -I tools/check_quotes.py
+    python3 -BEs tools/check_quotes.py
     python3 -BEs tools/test_check_quotes.py
     python3 -BEs tools/test_esel_extract.py
     python3 -BEs tools/findings.py

@@ -9,6 +9,7 @@ verify  overi prilozene texty proti otiskum v manifestu
 
 import argparse
 import hashlib
+import json
 import shutil
 import subprocess
 from pathlib import Path
@@ -17,7 +18,7 @@ from urllib.request import urlopen
 
 from esel_extract import extract, items
 from law_text import convert, write_history
-from source_batch import MANIFEST, manifest, output_directory, version_key, write_manifest
+from source_batch import MANIFEST, manifest, output_directory, period_versions, version_key, write_manifest
 
 
 def sha256(path):
@@ -89,6 +90,12 @@ def build(bulk, raw, target, batch):
         raise ValueError(f"Metadata nepotvrdila ucinnost: {metadata}")
     counts = {key: v["fragments"] for key, v in versions.items()}
     extract(bulk, raw, {act for act, _ in versions}, set(versions), counts, batch["bonusHistory"])
+    period = batch["taxPeriod"]
+    catalogue = json.loads((raw / "versions.json").read_text(encoding="utf-8"))
+    in_force = period_versions([e["version"] for e in catalogue if e["act"] == period["act"]], period)
+    missing = [date for date in in_force if (period["act"], date) not in versions]
+    if missing:
+        raise ValueError(f"Manifest neuvadi zneni ucinna ve zdanovacim obdobi: {missing}")
     with output_directory(target) as stage:
         write_history(raw, stage, batch["bonusHistory"])
         for (act, date), entry in versions.items():

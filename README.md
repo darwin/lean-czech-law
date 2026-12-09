@@ -125,6 +125,8 @@ pod ním téma, protože jeden zákon může nést víc samostatných výpočtů
 
 [Manifest dávky](sources/manifest.json) uvádí vydání, URL, velikost a SHA-256 každého exportu, původní ELI, účinnost a očekávaný počet uzlů každého znění. Příkaz `just fetch` ověří tři archivy (cca 1,8 GB) před nahrazením místních souborů. `just sources` ověří jejich totožnost, účinnost nedatovaného sdělení podle metadat a propojení fragmentů před zveřejněním celé sady.
 
+Klíč `taxPeriod` v manifestu vymezuje zdaňovací období. `just sources` vyžaduje všechna znění zákona, která v něm byla účinná, a `just check` ověří, že se v nich citované uzly neliší.
+
 Po obnově zapíše `just sources` do manifestu SHA-256 každého přiloženého souboru. `just check` tyto otisky ověřuje, takže ruční úprava textu znění, chybějící nebo přebytečný soubor kontrolou neprojde. Nezávislé sestavení jinam porovná s manifestem `python3 -BEs tools/source_manifest.py verify --out <adresář>`.
 
 Adresy vydavatele poskytují denní export. Pokud už obsahují novější dávku, použijte archivované soubory odpovídající hashům, např. `just bulk=/cesta/k/davce sources`. Pro běžný `just check` jsou potřebná znění přiložena v repozitáři.

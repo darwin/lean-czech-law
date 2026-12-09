@@ -34,6 +34,11 @@
       "fragments": 3180
     },
     {
+      "eli": "/eli/cz/sb/1992/586/2026-04-01/dokument",
+      "effective": "2026-04-01",
+      "fragments": 3177
+    },
+    {
       "eli": "/eli/cz/sb/1992/586/2026-08-01/dokument",
       "effective": "2026-08-01",
       "fragments": 3178
@@ -47,16 +52,6 @@
       "eli": "/eli/cz/sb/1992/589/2026-01-01/dokument",
       "effective": "2026-01-01",
       "fragments": 608
-    },
-    {
-      "eli": "/eli/cz/sb/1992/589/2026-11-01/dokument",
-      "effective": "2026-11-01",
-      "fragments": 607
-    },
-    {
-      "eli": "/eli/cz/sb/1992/592/2026-11-01/dokument",
-      "effective": "2026-11-01",
-      "fragments": 681
     },
     {
       "eli": "/eli/cz/sb/2009/280/2026-01-01/dokument",
@@ -104,6 +99,11 @@
       "norma/cast_3/par_35c/odst_7"
     ]
   },
+  "taxPeriod": {
+    "act": "sb/1992/586",
+    "from": "2026-01-01",
+    "through": "2026-12-31"
+  },
   "files": {
     "bonus-history.json": "9cdede99da982b607a6d3a369dcfe7a493c17820feeb29c3f28efc452de910ba",
     "sb-1992-586/2020-11-03.jsonl": "5e66831a2064566ec3f2f15d47a0418c1eca6541df1d8f6956b63b2618e9d672",
@@ -112,16 +112,14 @@
     "sb-1992-586/2021-01-01.md": "7a7b48985b3f01a9bde14ba98ee89b66fbefc6d8ac83a77108257ff463f20569",
     "sb-1992-586/2026-01-01.jsonl": "6407355dbd96602bcbc2f825a6cc665d8da708e066fa587d50e20c6007bf8710",
     "sb-1992-586/2026-01-01.md": "0f563c158763ec778cea84d9e1f5918ad8e5725cbfbd21b5e08d5ea14c17310a",
+    "sb-1992-586/2026-04-01.jsonl": "dbbfa24f22270d150f4963f1daffa2a2537e0fdb8333c13e16aef078a1d6f5e3",
+    "sb-1992-586/2026-04-01.md": "ac4613b5952953f92b4ac85aa1943ca008e31742e994e26a9e50480cae936e2a",
     "sb-1992-586/2026-08-01.jsonl": "63704a046cd11994eebb964eca79ca8691682c55e79556317193ba9ea88ea975",
     "sb-1992-586/2026-08-01.md": "728295c7f12ad63ff2fecc8e799f8ec211aae35e577c4c7cc7f4293b49235080",
     "sb-1992-586/2027-01-01.jsonl": "10fa7d075836cf3ab9efd1c0d89f5d0da708d1ba7a1bed6a6285fe16c7b139c0",
     "sb-1992-586/2027-01-01.md": "561acce8f564fde17fe9619993943d79e27234380aaa9a10e08d692a740d27e1",
     "sb-1992-589/2026-01-01.jsonl": "11396d0ad3dbf4eee5e628bd98324608a1741491f6b8ed160beabe1ae66eea64",
     "sb-1992-589/2026-01-01.md": "56987bdd14cc8ac4fc6805e0cbad1605db9106c331ef0637648dd3b00a2900d8",
-    "sb-1992-589/2026-11-01.jsonl": "03851ac8035ad8844fd36a3aed7e73e6cf996f9f019d1038fb82377905ed5b19",
-    "sb-1992-589/2026-11-01.md": "3ba2a1ff44cd6f661981c7133552c3d416b4ee2256580eaea834764e4602ec9e",
-    "sb-1992-592/2026-11-01.jsonl": "a941292d665f928737cda8d84b3269d739930982c3463600f0d9154dcaef1bd6",
-    "sb-1992-592/2026-11-01.md": "5ca0c0220ea33a74be300313a6d5e58442ee734ae6eede148f51a7d402c12ea1",
     "sb-2009-280/2026-01-01.jsonl": "25e8c0bd01322ccd3bd6f1ebdf2b0a00b6f4cc1a980260b428545e31c1ca63d9",
     "sb-2009-280/2026-01-01.md": "902239de08530e3d67ae66796d6787c885578982e9a4f31c263dc13761e2855b",
     "sb-2020-386/2021-01-01.jsonl": "e014a30967f7512116b3b078cb6189f2ebf613e698b29ad1dfb035001812afce",

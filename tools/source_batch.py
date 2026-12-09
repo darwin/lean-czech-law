@@ -38,3 +38,10 @@ def write_manifest(batch):
 def version_key(entry):
     _, _, _, collection, year, number, version, _ = entry["eli"].split("/")
     return f"{collection}/{year}/{number}", version
+
+
+def period_versions(dates, period):
+    """Zneni ucinna v obdobi: posledni zneni k jeho pocatku a vsechna dalsi do jeho konce."""
+    dates = sorted(dates)
+    return ([d for d in dates if d <= period["from"]][-1:]
+            + [d for d in dates if period["from"] < d <= period["through"]])

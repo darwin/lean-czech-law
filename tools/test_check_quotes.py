@@ -4,7 +4,8 @@
 from fractions import Fraction
 import unittest
 
-from check_quotes import stated_values, value_errors
+from check_quotes import period_errors, stated_values, value_errors
+from source_batch import period_versions
 
 
 class StatedValuesTests(unittest.TestCase):
@@ -38,6 +39,24 @@ class StatedValuesTests(unittest.TestCase):
                        {"credit": ["1000"]}):
             with self.subTest(values=values):
                 self.assertEqual(len(value_errors(quotes, values)), 1)
+
+    def test_versions_in_force_during_period(self):
+        period = {"from": "2026-01-01", "through": "2026-12-31"}
+        dates = ["0000-00-00", "2025-10-01", "2026-01-01", "2026-04-01", "2026-08-01", "2027-01-01"]
+        self.assertEqual(period_versions(dates, period), ["2026-01-01", "2026-04-01", "2026-08-01"])
+        self.assertEqual(period_versions(["2025-10-01", "2026-04-01", "2027-01-01"], period),
+                         ["2025-10-01", "2026-04-01"])
+
+    def test_cited_node_must_not_change_during_period(self):
+        texts = {"act_2026-01-01": {"a": "stejny", "b": "puvodni"},
+                 "act_2026-08-01": {"a": "stejny", "b": "zmeneny"},
+                 "act_2020-01-01": {"b": "stary"}, "other_2026-08-01": {"b": "jiny"}}
+        quotes = [{"ids": ["x"], "source": source, "path": path}
+                  for source, path in (("act_2026-08-01", "a"), ("act_2020-01-01", "b"), ("other_2026-08-01", "b"))]
+        versions = ["2026-01-01", "2026-08-01"]
+        self.assertEqual(period_errors(quotes, texts.__getitem__, "act", versions), [])
+        changed = [{"ids": ["x"], "source": "act_2026-08-01", "path": "b"}]
+        self.assertEqual(len(period_errors(changed, texts.__getitem__, "act", versions)), 1)
 
 
 if __name__ == "__main__":

@@ -8,7 +8,9 @@ Dve skupiny cisel:
 * **parametry roku** — prumerna a minimalni mzda; zakon na ne jen odkazuje (§ 21g)
   a jejich vysi stanovuji provadeci predpisy,
 * **castky primo v zakone** — slevy, limity, procenta pausalnich vydaju. Plati pro
-  zneni zakona c. 586/1992 Sb. ucinne od 1. 8. 2026 (pro zdanovaci obdobi 2026).
+  zneni zakona c. 586/1992 Sb. ucinne od 1. 8. 2026 (pro zdanovaci obdobi 2026). Citovana
+  ustanoveni maji stejny text ve vsech znenich ucinnych behem roku 2026 (od 1. 1., 1. 4. a 1. 8.),
+  coz hlida `tools/check_quotes.py`.
 
 Parametry mezd a castky podle ZDP vychazeji z prislusnych ustanoveni. Doslovny text je v `CzLaw.Zdp.Dpfo.Quotes` a overuje
 ho `tools/check_quotes.py`. Tentyz skript hlida, ze hodnota kazde ciselne deklarace `law_rule`

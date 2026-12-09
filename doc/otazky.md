@@ -53,6 +53,7 @@ Sčítání popisují pokyny k příloze č. 2 přiznání za rok 2026: „Každ
 
 Vyřešeno 9. 12. 2026 pro kalendářní rok 2026.
 
+- Během roku 2026 byla účinná tři znění zákona č. 586/1992 Sb.: od 1. 1., od 1. 4. a od 1. 8. Liší se jen v § 15b, § 38h, § 39, § 41 a § 42, které model nepočítá. Citace odkazují na znění od 1. 8. 2026. `just check` ověřuje, že každý citovaný uzel má ve všech třech zněních stejný text. Období vymezuje klíč `taxPeriod` v manifestu a `just sources` vyžaduje všechna znění, která v něm byla účinná. [Znění od 1. 1.](../sources/esbirka/sb-1992-586/2026-01-01.md), [od 1. 4.](../sources/esbirka/sb-1992-586/2026-04-01.md), [od 1. 8.](../sources/esbirka/sb-1992-586/2026-08-01.md)
 - Zákon č. 180/2026 Sb. mění mimo jiné § 16ab a přidává slevy podle § 35ba odst. 1 písm. f) až h). Účinnost těchto změn nastává 1. 1. 2027. Podle § 31 bodu 1 se na dříve započaté období použije dosavadní znění. Výpočet za rok 2026 proto používá původní slevy. [Přechodné ustanovení a § 36](../sources/esbirka/sb-2026-180/2027-01-01.md)
 - Změnu § 35c odst. 4 přináší zákon č. 360/2025 Sb., čl. VI bod 33. Čl. XXXIV písm. f) váže tento bod na 1. 1. 2027. Pro příjmový test bonusu za rok 2026 platí dosavadní výjimka pro postup podle § 36 odst. 6 nebo 7. [Novelizační bod a účinnost](../sources/esbirka/sb-2025-360/2027-01-01.md)
 
