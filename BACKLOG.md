@@ -21,4 +21,8 @@ Historii lze dohledat příkazem `git log -S '<id>' -- BACKLOG.md`. Přidělená
 
 [Detail](backlog/backlog_spolecne_maximum.md)
 
+### [backlog_bod_zvratu_pausalniho_rezimu] Bod zvratu mezi běžným zdaněním a paušálním režimem
+
+[Detail](backlog/backlog_bod_zvratu_pausalniho_rezimu.md)
+
 ## Sledovat
