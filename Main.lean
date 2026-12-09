@@ -164,10 +164,10 @@ def rows : List (String × (Params → Taxpayer → Rat)) := [
   ("dan po slevach", fun p t => (compute p t).taxAfterCredits),
   ("zvyhodneni § 35c", fun p t => (compute p t).childBenefit),
   ("  z toho sleva", fun p t => (compute p t).childCredit),
-  ("  z toho bonus", fun p t => (compute p t).bonus),
+  ("  rocni narok na bonus", fun p t => (compute p t).annualBonus),
   ("dan poplatnika § 16ab", fun p t => (compute p t).taxComputed),
   ("predepsana dan § 38b", fun p t => (compute p t).taxDue),
-  ("SALDO (dan - bonus)", fun p t => (compute p t).net),
+  ("rocni dan minus narok na bonus", fun p t => (compute p t).annualNet),
   ("ZUSTANE PO NAKLADECH A DANI", fun p t => cash p t)]
 
 def table (vs : List (String × Taxpayer)) : String := Id.run do

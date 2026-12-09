@@ -84,9 +84,9 @@ theorem employee_reducedBase (e : Int) (x : Personal) :
   simp only [reducedBase, employee_taxBase, employee_deductions]
   rw [show (pos e : Rat) - 0 = (pos e : Rat) by grind, Rat.floor_intCast]
 
-/-- Saldo zamestnance bez deti (zjednodusena forma pro dalsi vety). -/
+/-- Rocni dan po slevach u zamestnance bez deti (zjednodusena forma pro dalsi vety). -/
 theorem employee_net (e : Int) (x : Personal) (hx : x.children = []) :
-    (compute p2026 (employee e x)).net =
+    (compute p2026 (employee e x)).annualNet =
       pos (tax16 p2026 (roundDown100 (pos e)) - credits35ba x) := by
   have hb : childBenefit (employee e x).personal = 0 := by
     simp [employee, childBenefit, hx, childrenBenefit]
@@ -144,7 +144,7 @@ theorem employee_more_pays_hundreds (x : Personal) (hx : x.children = []) {n n' 
 /-- Zamestnanec bez deti a dalsich slev neplati dan do rocniho prijmu 205 699 Kc
 (15 % z 205 600 Kc je presne zakladni sleva 30 840 Kc). -/
 theorem employee_zero_tax {e : Int} (h0 : 0 ≤ e) (h : e < 205700) :
-    (compute p2026 (employee e)).net = 0 := by
+    (compute p2026 (employee e)).annualNet = 0 := by
   rw [employee_net e {} rfl]
   have he : pos e = e := by simp only [pos]; omega
   rw [he]
@@ -155,14 +155,14 @@ theorem employee_zero_tax {e : Int} (h0 : 0 ≤ e) (h : e < 205700) :
   omega
 
 /-- ... a od 205 700 Kc uz dan plati. -/
-theorem employee_pays_from : (compute p2026 (employee 205700)).net = 15 := by decide +kernel
+theorem employee_pays_from : (compute p2026 (employee 205700)).annualNet = 15 := by decide +kernel
 
 /-! ## Obecne invarianty -/
 
 /-- Dan poplatnika neni nikdy zaporna a bonus nikdy neprekroci zvyhodneni. -/
 theorem result_bounds (p : Params) (t : Taxpayer) :
-    0 ≤ (compute p t).taxDue ∧ 0 ≤ (compute p t).bonus ∧
-    (compute p t).bonus ≤ (compute p t).childBenefit := by
+    0 ≤ (compute p t).taxDue ∧ 0 ≤ (compute p t).annualBonus ∧
+    (compute p t).annualBonus ≤ (compute p t).childBenefit := by
   have := childBenefit_nonneg t.personal
   simp only [compute]
   refine ⟨?_, ?_, ?_⟩ <;> (try unfold assessedTax) <;> repeat' split

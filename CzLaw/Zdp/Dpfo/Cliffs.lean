@@ -74,7 +74,7 @@ theorem spouse_cliff : household 68001 + 24839 = household 68000 := by decide +k
 def twoKids (e : Int) : Taxpayer := { employment := e, personal := { children := kids [false, false] } }
 
 /-- **Hranice bonusu:** pri prijmu 134 399 Kc (o korunu mene nez 6nasobek minimalni mzdy)
-nema rodic se dvema detmi narok na bonus; pri 134 400 Kc dostane 37 524 Kc. -/
+nema rodic se dvema detmi narok na bonus; pri 134 400 Kc ma rocni narok na 37 524 Kc. -/
 theorem bonus_threshold_cliff :
     cash p2026 (twoKids 134399) + 37525 = cash p2026 (twoKids 134400) := by decide +kernel
 
@@ -85,8 +85,8 @@ def oneKid (e : Int) : Taxpayer := { employment := e, personal := { children := 
 prijem zvysi dan o 15 Kc, bonus klesne na 99 Kc a tim zanikne. Vysledek: 100 Kc hrubeho
 navic znamena o 14 Kc mene. -/
 theorem bonus_min_cliff :
-    (compute p2026 (oneKid 306200)).bonus = 114 ∧
-    (compute p2026 (oneKid 306300)).bonus = 0 ∧
+    (compute p2026 (oneKid 306200)).annualBonus = 114 ∧
+    (compute p2026 (oneKid 306300)).annualBonus = 0 ∧
     cash p2026 (oneKid 306300) + 14 = cash p2026 (oneKid 306200) := by decide +kernel
 
 /-! ## Zaokrouhleni zakladu na stovky (§ 16 odst. 2) -/

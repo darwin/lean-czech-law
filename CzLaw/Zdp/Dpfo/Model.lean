@@ -302,14 +302,15 @@ structure Result where
   childBenefit : Int
   /-- Sleva na dani podle § 35c odst. 2. -/
   childCredit : Int
-  /-- Danovy bonus podle § 35c odst. 3 a 4 (vyplaceny). -/
-  bonus : Int
+  /-- Danovy bonus podle § 35c odst. 3 a 4 (rocni narok). -/
+  annualBonus : Int
   /-- Dan poplatnika (§ 16ab odst. 1, bez § 16a). -/
   taxComputed : Int
   /-- § 38b: predepsana rocni dan pred zohlednenim plateb. -/
   taxDue : Int
-  /-- Vysledne saldo vuci statu: dan minus bonus (zaporne = vyplata). -/
-  net : Int
+  /-- Rocni predepsana dan minus narok na bonus (§ 35c odst. 11 a 12).
+  -- MODEL: bez zapoctu zaloh, vyplacenych mesicnich bonusu a zuctovani (§ 35d). -/
+  annualNet : Int
   deriving Repr
 
 /-- Prijmy rozhodne pro narok na danovy bonus (§ 35c odst. 4).
@@ -332,8 +333,8 @@ def compute (p : Params) (t : Taxpayer) : Result :=
   { partial6 := partial6 t, partial7 := partial7 t, partial9 := partial9 t,
     partial10 := partial10 t, taxBase := taxBase t, deductions := deductions t p,
     reducedBase := rb, tax16 := d16, credits35ba := c, taxAfterCredits := after,
-    childBenefit := cb, childCredit := cc, bonus := bonus, taxComputed := calculated, taxDue := due,
-    net := due - bonus }
+    childBenefit := cb, childCredit := cc, annualBonus := bonus, taxComputed := calculated, taxDue := due,
+    annualNet := due - bonus }
 
 /-- Penize, ktere poplatnikovi zustanou: prijmy minus skutecne naklady (porizovaci
 ceny, skutecne vydaje) minus saldo vuci statu. Skutecne vydaje (`actualExpenses`) se
@@ -346,6 +347,6 @@ def cash (p : Params) (t : Taxpayer) : Int :=
   (t.other.crypto.proceeds - t.other.crypto.cost + t.other.crypto.excludedProceeds - t.other.crypto.excludedCost) +
   (t.other.occasional - t.other.occasionalCost) -
   t.selfEmployed.actualExpenses - t.rent.actualExpenses -
-  (compute p t).net
+  (compute p t).annualNet
 
 end CzLaw.Zdp.Dpfo
