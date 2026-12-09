@@ -113,8 +113,7 @@ k příloze č. 2. Směr zaokrouhlení jednotlivých řádků neurčují. [§ 16
   s příjmy 293 801 Kč a paušálem 60 % má přesný dílčí základ 117 520,40 Kč, pod rozhodnou částkou 117 521 Kč, a
   pojistné nulové. S výdaji zaokrouhlenými na koruny dolů vyjde základ 117 521 Kč a pojistné 18 877 Kč (věta
   `fractional_base_below_threshold_2026`).
-- **Elektronický formulář** (ověřeno 9. 12. 2026 na formuláři pro období 2025, formulář pro rok 2026 ještě není
-  zveřejněn): řádek 46 je podle popisu struktury celé číslo a zapisuje ho poplatník. Strop 30 % formulář sám
+- **Elektronický formulář** (ověřeno 9. 12. 2026 na formuláři pro období 2025, který je posledním dostupným obdobím v EPO): řádek 46 je podle popisu struktury celé číslo a zapisuje ho poplatník. Strop 30 % formulář sám
   nepočítá. Dar 100 000 Kč zadaný do výpočtové tabulky k § 15 odst. 1 převzal na řádek 46 celý a zdanil základ
   200 100 Kč, stejně jako průvodce vyplněním. Nápověda k řádku jen uvádí: „V úhrnu lze odečíst nejvýše 30 % ze
   základu daně ř. 42.“ Překročení stropu formulář při zápisu nehlásí a protokol chyb ho nevede mezi kritickými
@@ -128,9 +127,20 @@ k příloze č. 2. Směr zaokrouhlení jednotlivých řádků neurčují. [§ 16
   Částka 90 043 Kč přesný strop o 40 haléřů překračuje, částka 90 042 Kč ho o 60 haléřů nevyužije. Oba běhy
   formuláře uchovává [`examples/formulare/dpfdp7.json`](../examples/formulare/dpfdp7.json) a `just check` je
   porovnává s modelem řádek po řádku.
-- **Zbývá ověřit:** zda formulář hlásí překročení stropu jako propustnou chybu. Tu protokol vypíše až po
-  odstranění kritických chyb, tedy po vyplnění finančního úřadu a identifikace poplatníka. Dále chování formuláře
-  pro rok 2026 a to, které zaokrouhlení řádku 46 přijímá správce daně.
+- Pokyny k přiznání za rok 2026 vyžadují na řádku 46 uplatněný dar do 30 % řádku 42 a na řádku 56 celé stovky dolů. Pokyny pro oddíly přiznání uvádějí celé Kč a pro mezivýpočty přesnost na dvě desetinná místa. Tiskopis vzor 30 je statické PDF. U plného i zjednodušeného elektronického přiznání omezuje kontrola pole `rok` období na 2024 a 2025. [Pokyny vzor 34, str. 2–3](https://financnisprava.gov.cz/assets/tiskopisy/5405-1_34.pdf), [tiskopis vzor 30](https://financnisprava.gov.cz/assets/tiskopisy/5405_30.pdf), [struktura DPFDP7](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPFDP7), [struktura DPFZC2](https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPFZC2)
+- Ověření v živém přehledu ČSSZ za rok 2025 (OSVC_2025 v1.04, 9. 12. 2026) ukázalo následující hodnoty. Sloupec modelu patří roku 2026. Řádky 31 a 32.1 obsahují vyměřovací základ a pojistné. [Záznam vstupů a řádků](../examples/formulare/cssz-osvc.json), [přehled ČSSZ](https://eportal.cssz.gov.cz/tiskopis-osvc-2025)
+
+  | Činnost po celý rok | Dílčí základ § 7 | Ř. 31 v roce 2025 | Ř. 32.1 v roce 2025 | Pojistné v modelu 2026 |
+  | --- | ---: | ---: | ---: | ---: |
+  | Hlavní | 373 953 Kč | 205 675 Kč | 60 058 Kč | 60 058 Kč |
+  | Vedlejší | 111 735 Kč | 0 Kč | 0 Kč | 0 Kč |
+  | Vedlejší | 111 736 Kč | 61 464 Kč | 17 948 Kč | 0 Kč |
+  | Vedlejší | 117 520 Kč | 64 636 Kč | 18 874 Kč | 0 Kč |
+  | Vedlejší | 117 521 Kč | 64 637 Kč | 18 875 Kč | 18 877 Kč |
+
+  V roce 2026 vstupuje u vedlejší činnosti do pojistného nejméně 64 644 Kč za celý rok účasti. V roce 2025 činilo minimum 61 464 Kč a účast vznikala od 111 736 Kč. Hranici 117 521 Kč pro rok 2026 potvrzuje přímo ČSSZ. [ČSSZ – povinná účast](https://www.cssz.gov.cz/duchodove-pojisteni-osvc-povinna-ucast)
+- **Zbývá ověřit:** při zveřejnění elektronických formulářů za rok 2026 zopakovat tyto scénáře přímo za dané období. U EPO dále zbývá zjistit, zda formulář hlásí překročení stropu jako propustnou chybu. Tu protokol vypíše až po
+  odstranění kritických chyb, tedy po vyplnění finančního úřadu a identifikace poplatníka. Otevřené zůstává, které zaokrouhlení řádku 46 přijímá správce daně.
 
 ## 10. Roční pojistné v paušálním režimu
 

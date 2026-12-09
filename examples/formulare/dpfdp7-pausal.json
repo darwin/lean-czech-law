@@ -1,0 +1,37 @@
+{
+  "formular": {
+    "nazev": "Přiznání k dani z příjmů fyzických osob, elektronický formulář „Daň z příjmů fyzických osob - od roku 2024 včetně“ na portálu MOJE daně",
+    "struktura": "DPFDP7, popis struktury verze 01.01.02 ze dne 23. 9. 2025, přípustná zdaňovací období 2024 a 2025",
+    "url": "https://adisspr.mfcr.cz/pmd/epo/novy/DPF_DP7",
+    "popisStruktury": "https://adisspr.mfcr.cz/dpr/adis/idpr_pub/epo2_info/popis_struktury_detail.faces?zkratka=DPFDP7"
+  },
+  "radky": {
+    "31": {"nazev": "Úhrn příjmů od všech zaměstnavatelů"},
+    "38": {"nazev": "Dílčí základ daně z kapitálového majetku podle § 8 zákona", "model": "dilci zaklad § 8"},
+    "42": {"nazev": "Základ daně (ř. 36 + kladná hodnota z ř. 41)", "model": "zaklad dane § 5"},
+    "46": {"nazev": "§ 15 odst. 1 zákona (hodnota bezúplatného plnění - daru/darů)"},
+    "54": {"nazev": "Úhrn nezdanitelných částí základu daně a položek odčitatelných od základu daně", "model": "nezdanitelne casti § 15"},
+    "55": {"nazev": "Základ daně snížený o nezdanitelné části základu daně a položky odčitatelné od základu daně"},
+    "56": {"nazev": "Základ daně zaokrouhlený na celá sta Kč dolů", "model": "zaklad zaokr. § 16/2"},
+    "60": {"nazev": "Daň celkem zaokrouhlená na celé Kč nahoru (ř. 58)", "model": "dan § 16"},
+    "64": {"nazev": "§ 35ba odst. 1 písm. a) zákona (základní sleva na poplatníka)"},
+    "71": {"nazev": "Daň po uplatnění slev podle § 35, § 35a, 35b, a § 35ba zákona (ř. 60 - ř. 70)", "model": "dan po slevach § 35ba"},
+    "75": {"nazev": "Daň celkem (ř. 74 + ř 74a)", "model": "dan poplatnika § 16ab"},
+    "86": {"nazev": "Úhrn záloh zaplacených poplatníkem v paušálním režimu", "model": "z pausalnich zaloh: dan (r. 86)"},
+    "91": {"nazev": "Zbývá doplatit", "model": "vyporadani: doplatek/preplatek DPFO"}
+  },
+  "priklady": [
+    {
+      "nazev": "Přiznání po nesplnění paušální daně s kapitálovým příjmem a darem",
+      "popis": "Během roku se přidala mzda a zdanitelný kapitálový příjem. Z daru 100 000 Kč se na řádek 46 zadal strop v celých Kč dolů. Na řádek 86 vstoupila skutečně zaplacená daňová část záloh.",
+      "obdobi": 2025,
+      "overeno": "2026-12-09",
+      "obdobiModelu": 2026,
+      "srovnatelnost": "Pro tento příjem mají obě období stejnou sazbu daně, základní slevu a procentní strop darů. Řádek 86 v obou obdobích vstupuje do vyúčtování uvedenou částkou.",
+      "varianta": {"zamestnani": 250142, "kapital": {"ostatni": 50001}, "odpocty": {"dary": 100000}, "pausalniRezim": {"pasmo": 1, "zaplaceneZalohy": {"dan": 1200, "duchodove": 0, "zdravotni": 0}}},
+      "zadano": {"31": 250142, "38": 50001, "46": 90042, "86": 1200},
+      "hodnoty": {"31": 250142, "38": 50001, "42": 300143, "46": 90042, "54": 90042, "55": 210101, "56": 210100, "60": 31515, "64": 30840, "71": 675, "75": 675, "86": 1200, "91": -525},
+      "odchylky": {"duvod": "Model ponechá přesný strop darů 90 042,90 Kč až do zaokrouhlení základu na stovky. Formulář převzal zadaných 90 042 Kč. V obou případech se zdaní 210 100 Kč.", "model": {"54": 90042.9}}
+    }
+  ]
+}
