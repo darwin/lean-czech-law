@@ -8,3 +8,7 @@ name = "CzLaw"
 [[lean_exe]]
 name = "dpfo"
 root = "Main"
+
+[[lean_exe]]
+name = "lawQuotes"
+root = "ExportQuotes"

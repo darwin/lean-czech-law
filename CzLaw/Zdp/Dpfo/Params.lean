@@ -1,3 +1,5 @@
+import CzLaw.Quote
+
 /-!
 # CzLaw.Zdp.Dpfo.Params — parametry zdanovaciho obdobi a castky ze zakona
 
@@ -125,5 +127,12 @@ def bonusIncomeMultiple : Int := 6
 def bonusIncomeThreshold (p : Params) : Int := bonusIncomeMultiple * p.minimumWage
 
 theorem bonusIncomeThreshold2026 : bonusIncomeThreshold p2026 = 134400 := by decide
+
+attribute [law_rule]
+  Params.averageWage Params.giftMaxPct Params.minimumWage averageWage2026_derivation
+  bonusIncomeMultiple bonusMin childFirst creditInvalidity12 creditInvalidity3 creditSpouse
+  creditTaxpayer creditZtpp cryptoExemptLimit flatBizRentPct flatCraftPct flatOtherPct
+  flatRentPct flatTradePct legacyMortgageCap mortgageInterestCap otherIncomeExemptLimit p2026
+  rateBasic rateHigh retirementCap securitiesExemptLimit spouseIncomeLimit
 
 end CzLaw.Zdp.Dpfo

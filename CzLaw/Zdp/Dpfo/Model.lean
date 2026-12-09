@@ -362,4 +362,12 @@ def CashFlow.afterTax (flow : CashFlow) (r : Result) : Int :=
 
 def cash (p : Params) (t : Taxpayer) (flow : CashFlow) : Int := flow.afterTax (compute p t)
 
+attribute [law_rule]
+  CashFlow.afterTax Child Deductions.allocatedInterest Deductions.interest Deductions.retirement
+  Other Other.occasional Personal Personal.children Personal.invalidity Personal.spouseIncome
+  Rent Rent.expenses Result.annualBonus Result.annualNet SelfEmployed SelfEmployed.expenses
+  SelfEmployed.flatExpenses SelfEmployed.other Transfers.cost Transfers.excludedProceeds
+  Transfers.gain assessedTax bonusIncome childAmount childBenefit compute credits35ba exemptUpTo
+  giftDeduction mortgageCap partial10 reducedBase spouseCredit tax16 taxBase unusedLoss
+
 end CzLaw.Zdp.Dpfo
