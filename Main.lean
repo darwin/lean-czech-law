@@ -338,7 +338,7 @@ def flatRows : List (String × (FlatRegime → Zdp.PausalniRezim.Result → Stri
    ("pausalni: duchodove pojistne § 5b/3", fun _ => amount fun a => fmt a.pension),
    ("pausalni: zdravotni pojistne § 3a/5", fun _ => amount fun a => fmt a.health),
    ("pausalni: dan a pojistne za rok", fun _ => amount fun a => fmt a.total),
-   ("pausalni: doplatek/preplatek § 38ll", fun _ r => (r.settlement.map fmt).getD "-")]
+   ("pausalni: rozdil proti predepsanym zaloham", fun _ r => (r.settlement.map fmt).getD "-")]
 
 /-- Radky pojistneho a penezniho toku se zobrazi, jen kdyz je aspon jedna varianta zada.
 Varianta bez udaje ma v takovem radku pomlcku. Penezni tok po pojistnem odecita ta pojistna,

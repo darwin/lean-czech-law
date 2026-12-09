@@ -308,7 +308,7 @@ class CommandLineTests(unittest.TestCase):
                          ["39 664", "43 092", "43 092", "31 752", "63 504", "-", "-", "39 664", "-"])
         self.assertEqual(rows["pausalni: dan a pojistne za rok"],
                          ["109 928", "200 936", "200 936", "162 833", "325 666", "-", "-", "109 928", "-"])
-        self.assertEqual(rows["pausalni: doplatek/preplatek § 38ll"],
+        self.assertEqual(rows["pausalni: rozdil proti predepsanym zaloham"],
                          ["-16", "90 992", "-4", "-1", "215 722", "-", "-", "-16", "-"])
         self.assertEqual(rows["penezni tok po rocni DPFO"],
                          ["498 800", "440 445", "-", "-", "-", "867 840", "-", "848 800", "540 840"])

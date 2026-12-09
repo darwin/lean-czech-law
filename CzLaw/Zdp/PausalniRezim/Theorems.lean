@@ -103,10 +103,9 @@ private theorem health_advances (p : Params) (b : Band) (m : Nat) :
   simp only [ZdravotniPojistne.Osvc.flatPremium, ZdravotniPojistne.Osvc.flatAdvance, key]
   exact ⟨ceil_nsmul_le _ _, fun hm => nsmul_ceil_lt (by omega) _⟩
 
-/-- **Kdo zaplati vsechny pausalni zalohy pasma, podle ktereho se urci jeho pausalni dan, nikdy
-nedoplaci.** Pausalni dan se rovna souctu zaloh na dan. Obe pojistna se ale zaokrouhluji nahoru
-jednou z rocniho zakladu, kdezto zalohy kazdy mesic. Preplatek je proto mensi nez 2 Kc za kazdy
-mesic v pausalnim rezimu. -/
+/-- **Uhrn predepsanych zaloh tehoz pasma pokryje rocni castku modelu.** Pausalni dan se rovna
+souctu zaloh na dan. Model zaokrouhli obe pojistna nahoru jednou z rocniho zakladu a zalohy
+kazdy mesic. Rozdil v absolutni hodnote je mensi nez 2 Kc za kazdy mesic v rezimu. -/
 theorem settlement_bounds (p : Params) (b : Band) {m : Nat} (hm : 0 < m) :
     settlement (annualAmount p b m) (advancesTotal p b m) ≤ 0 ∧
     -(2 * (min m 12 : Nat) : Int) < settlement (annualAmount p b m) (advancesTotal p b m) := by
@@ -157,10 +156,10 @@ theorem annual_amounts_2026 :
     Band.all.map (annualAmount p2026 · 12) = [109928, 200936, 325666] := by
   decide +kernel
 
-/-- **Dvanact pausalnich zaloh prevysi rocni castku o 16, 4 a 2 Kc.** V prvnim pasmu da dvanact
+/-- **Dvanact predepsanych zaloh prevysi rocni castku modelu o 16, 4 a 2 Kc.** V prvnim pasmu da dvanact
 zaloh 109 944 Kc. Duchodova i zdravotni cast zalohy se zaokrouhluje nahoru kazdy mesic a kazda
 z nich prevysi rocni pojistne o 8 Kc. Ve druhem a tretim pasmu vychazi zdravotni zaloha presne
-a preplatek tvori jen duchodova cast. -/
+a rozdil tvori jen duchodova cast. -/
 theorem annual_overpayment_2026 :
     Band.all.map (advancesTotal p2026 · 12) = [109944, 200940, 325668] ∧
     Band.all.map (fun b => settlement (annualAmount p2026 b 12) (advancesTotal p2026 b 12)) = [-16, -4, -2] := by

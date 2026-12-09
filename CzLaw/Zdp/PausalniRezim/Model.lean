@@ -108,6 +108,8 @@ def flatTax (b : Band) (months : Nat) : Int := (min months 12 : Nat) * taxAdvanc
 /-- § 38la odst. 3 a § 38lj odst. 1: dan rovna pausalni dani a pausalni pojistne na duchodove
 a zdravotni pojisteni za rok. Vsechna tri se povazuji za vymerena uplynutim lhuty pro podani
 danoveho priznani. -/
+-- MODEL: pojistne v kazdem systemu zaokrouhlujeme jednou z rocniho zakladu pasma.
+-- Zda sprava eviduje takto vypoctene castky, zustava otevrene (doc/otazky.md, otazka 10).
 def annualAmount (p : Params) (b : Band) (months : Nat) : Int :=
   flatTax b months + SocialniPojistne.Osvc.flatPremium p b months +
     ZdravotniPojistne.Osvc.flatPremium p b months
@@ -124,10 +126,10 @@ def flatAdvance (p : Params) (b : Band) : Int :=
 -- model ji priradi mesici, za ktery se plati.
 def advancesTotal (p : Params) (b : Band) (months : Nat) : Int := (min months 12 : Nat) * flatAdvance p b
 
-/-- § 38ll odst. 1: dan, pausalni pojistna i pausalni zalohy se eviduji na spolecnem osobnim
-danovem uctu. Kladny vysledek je nedoplatek, zaporny preplatek. -/
--- MODEL: vraceni preplatku na zadost (§ 38lm) a jeho pouziti na pozdejsi zalohy nepocitame.
-def settlement (amount advancesPaid : Int) : Int := amount - advancesPaid
+/-- Rozdil rocni castky a uhrnu zaloh. Podle § 38ll odst. 1 se dan, pausalni pojistna i zalohy
+eviduji na spolecnem osobnim danovem uctu. -/
+-- MODEL: compute dosazuje predepsane zalohy. Platby, stav uctu ani vraceni preplatku (§ 38lm) nezjistuje.
+def settlement (amount advances : Int) : Int := amount - advances
 
 /-! ## Vysledek -/
 
@@ -152,7 +154,7 @@ structure Result where
   monthlyAdvance : Int
   advances : Int
   amounts : Option Amounts
-  /-- Nedoplatek (kladny) nebo preplatek (zaporny) po zapoctu zaloh. -/
+  /-- Rocni castka modelu po odecteni predepsanych zaloh zvoleneho pasma. -/
   settlement : Option Int
   deriving Repr
 

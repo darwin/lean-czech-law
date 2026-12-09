@@ -148,8 +148,6 @@ správa uvádějí měsíční základy a zálohy, roční pojistné ani rozdíl
 
 - **Čtení A (model):** pojistné se počítá z ročního základu a zaokrouhluje jednou. V prvním pásmu roku 2026 činí
   důchodové pojistné 29,2 % z 236 520 Kč, tedy 69 064 Kč, a zdravotní 13,5 % z 293 802 Kč, tedy 39 664 Kč.
-  Dvanáct záloh 5 756 Kč a 3 306 Kč dá 69 072 Kč a 39 672 Kč. Na společném osobním daňovém účtu tak zbude přeplatek
-  16 Kč, o jehož vrácení lze požádat (§ 38lm).
-- **Čtení B:** pojistné poplatníka, který zaplatil všechny zálohy, se rovná úhrnu záloh a přeplatek nevzniká.
-- **Dopad:** přeplatek 16 Kč v prvním, 4 Kč ve druhém a 2 Kč ve třetím pásmu za celý rok. Obecně méně než 2 Kč
-  za každý měsíc v režimu (věta `settlement_bounds`). Na paušální dani ani na volbě pásma se nic nemění.
+  Dvanáct předepsaných záloh 5 756 Kč a 3 306 Kč dá 69 072 Kč a 39 672 Kč. Jejich součet převyšuje obě roční pojistná v modelu o 16 Kč.
+- Podle **čtení B** se roční pojistné při stejném pásmu rovná součtu měsíčních záloh. Takto vztah popisuje i důvodová zpráva k návrhu zavádějícímu tři pásma. Praxi správce daně pro zaokrouhlení v roce 2026 zbývá ověřit. [Ministerstvo financí, důvodová zpráva, str. 8](https://mf.gov.cz/assets/attachments/2022-05-09_Duvodova-zprava-MPR-danove-zakony.pdf#page=8)
+- Rozdíl mezi oběma výpočty za celý rok je 16 Kč v prvním, 4 Kč ve druhém a 2 Kč ve třetím pásmu. Pro libovolnou délku účasti ve stejném pásmu činí méně než 2 Kč za každý měsíc (věta `settlement_bounds`). CLI uvádí roční částku podle čtení A a porovnává ji s předepsanými zálohami. K určení skutečného přeplatku jsou potřeba vyměřené částky a platby na společném osobním daňovém účtu.
