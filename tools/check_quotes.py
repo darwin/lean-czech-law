@@ -2,7 +2,7 @@
 """Overi citace z Leanu proti textum e-Sbirky a hodnoty ciselnych deklaraci proti citacim.
 
 Citovany uzel predpisu, ktery manifest vaze na obdobi modelu, musi mit stejny text ve vsech znenich
-ucinnych v tomto obdobi.
+ucinnych v tomto obdobi. Uzel zmeneny behem obdobi musi model citovat v kazde podobe, ktera v nem platila.
 """
 
 from fractions import Fraction
@@ -51,17 +51,28 @@ def value_errors(quotes, values):
     return errors
 
 
-def period_errors(quotes, nodes, act, versions):
-    """Uzel citovany ze zneni obdobi musi mit stejny text ve vsech znenich obdobi."""
-    errors = []
+def cited_forms(quotes, nodes, act, versions):
+    """Podoby uzlu, ze kterych cerpaji citace ze zneni obdobi: cesta -> text uzlu -> citujici zneni."""
+    forms = {}
     for quote in quotes:
         cited_act, _, cited = quote["source"].partition("_")
-        if cited_act != act or cited not in versions:
-            continue
-        text = nodes(quote["source"]).get(quote["path"])
+        if cited_act == act and cited in versions:
+            text = nodes(quote["source"]).get(quote["path"])
+            forms.setdefault(quote["path"], {}).setdefault(text, set()).add(cited)
+    return forms
+
+
+def period_errors(quotes, nodes, act, versions):
+    """Uzel citovany ze zneni obdobi musi mit v kazdem zneni obdobi podobu, ze ktere nektera citace cerpa.
+
+    Uzel beze zmeny staci citovat z jednoho zneni. Uzel zmeneny behem obdobi musi mit citaci kazde podoby.
+    """
+    errors = []
+    for path, forms in sorted(cited_forms(quotes, nodes, act, versions).items()):
+        cited = ", ".join(sorted(set().union(*forms.values())))
         for version in versions:
-            if nodes(f"{act}_{version}").get(quote["path"]) != text:
-                errors.append(f"{quote['ids']}: {quote['path']} se ve zneni {version} lisi od zneni {cited}")
+            if nodes(f"{act}_{version}").get(path) not in forms:
+                errors.append(f"{act} {path}: podobu ze zneni {version} zadna citace necerpa (citovano {cited})")
     return errors
 
 
@@ -103,8 +114,10 @@ def main():
     print(f"Overeno {len(entries)} citaci pro {len(declarations)} deklaraci: {kinds[0]} opor pravidel, "
           f"{kinds[1]} podminek vstupu, {kinds[2]} mimo model. Overeno {amounts} ciselnych hodnot.")
     for act, versions in in_force.items():
-        cited = {q["path"] for q in entries if q["source"].partition("_")[::2] == (act, versions[-1])}
-        print(f"Citovane uzly {act} ({len(cited)}) jsou shodne ve znenich obdobi: {', '.join(versions)}.")
+        forms = cited_forms(entries, nodes, act, versions)
+        changed = sum(len(texts) > 1 for texts in forms.values())
+        note = f", az na {changed} citovane v kazde podobe" if changed else ""
+        print(f"Citovane uzly {act} ({len(forms)}) jsou shodne ve znenich obdobi: {', '.join(versions)}{note}.")
 
 
 if __name__ == "__main__":

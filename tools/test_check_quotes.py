@@ -49,16 +49,23 @@ class StatedValuesTests(unittest.TestCase):
         self.assertEqual(period_versions(["2025-10-01", "2026-04-01", "2027-01-01"], period),
                          ["2025-10-01", "2026-04-01"])
 
-    def test_cited_node_must_not_change_during_period(self):
+    def test_changed_node_needs_quote_of_each_form(self):
         texts = {"act_2026-01-01": {"a": "stejny", "b": "puvodni"},
+                 "act_2026-07-01": {"a": "stejny", "b": "zmeneny"},
                  "act_2026-08-01": {"a": "stejny", "b": "zmeneny"},
                  "act_2020-01-01": {"b": "stary"}, "other_2026-08-01": {"b": "jiny"}}
-        quotes = [{"ids": ["x"], "source": source, "path": path}
-                  for source, path in (("act_2026-08-01", "a"), ("act_2020-01-01", "b"), ("other_2026-08-01", "b"))]
-        versions = ["2026-01-01", "2026-08-01"]
-        self.assertEqual(period_errors(quotes, texts.__getitem__, "act", versions), [])
-        changed = [{"ids": ["x"], "source": "act_2026-08-01", "path": "b"}]
-        self.assertEqual(len(period_errors(changed, texts.__getitem__, "act", versions)), 1)
+        versions = ["2026-01-01", "2026-07-01", "2026-08-01"]
+
+        def errors(*cited):
+            quotes = [{"ids": ["x"], "source": source, "path": path} for source, path in cited]
+            return period_errors(quotes, texts.__getitem__, "act", versions)
+
+        self.assertEqual(errors(("act_2026-08-01", "a"), ("act_2020-01-01", "b"), ("other_2026-08-01", "b")), [])
+        self.assertEqual(errors(("act_2026-01-01", "b"), ("act_2026-07-01", "b")), [])
+        self.assertEqual(errors(("act_2026-01-01", "b"), ("act_2026-08-01", "b"), ("act_2026-08-01", "b")), [])
+        self.assertEqual(len(errors(("act_2026-08-01", "b"))), 1)
+        self.assertEqual(len(errors(("act_2026-01-01", "b"))), 2)
+        self.assertEqual(len(errors(("act_2026-01-01", "b"), ("act_2020-01-01", "b"))), 2)
 
 
 if __name__ == "__main__":

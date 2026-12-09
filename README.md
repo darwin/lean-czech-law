@@ -161,7 +161,7 @@ víc samostatných výpočtů (`Zdp/Dpfo`, `Zdp/Dppo`, `ZdravotniPojistne/Osvc`)
 
 [Manifest dávky](sources/manifest.json) uvádí vydání, URL, velikost a SHA-256 každého exportu, původní ELI, účinnost a očekávaný počet uzlů každého znění. Příkaz `just fetch` ověří tři archivy (cca 1,8 GB) před nahrazením místních souborů. `just sources` ověří jejich totožnost, účinnost nedatovaného sdělení podle metadat a propojení fragmentů před zveřejněním celé sady.
 
-Klíč `period` v manifestu vymezuje období modelu a předpisy, jejichž pravidla se v něm používají (`acts`). `just sources` vyžaduje všechna znění těchto předpisů, která v období byla účinná, a `just check` ověří, že se v nich citované uzly neliší.
+Klíč `period` v manifestu vymezuje období modelu a předpisy, jejichž pravidla se v něm používají (`acts`). `just sources` vyžaduje všechna znění těchto předpisů, která v období byla účinná, a `just check` ověří, že se v nich citované uzly neliší. Uzel, který se během období změnil, musí model citovat v každé podobě, která v období platila.
 
 Po obnově zapíše `just sources` do manifestu SHA-256 každého přiloženého souboru. `just check` tyto otisky ověřuje, takže ruční úprava textu znění, chybějící nebo přebytečný soubor kontrolou neprojde. Nezávislé sestavení jinam porovná s manifestem `python3 -BEs tools/source_manifest.py verify --out <adresář>`.
 
