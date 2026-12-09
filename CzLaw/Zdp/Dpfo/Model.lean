@@ -308,13 +308,17 @@ def childrenBenefit : List Child → Int
 /-- § 35c odst. 1: celkove zvyhodneni poplatnika. -/
 def childBenefit (x : Personal) : Int := childrenBenefit x.children
 
-/-- § 38b: celkove zdanitelne prijmy pred odectenim vydaju. -/
-def taxableIncome (t : Taxpayer) : Int :=
+/-- Zdanitelne prijmy z najmu § 9 a ostatni prijmy § 10 pred odectenim vydaju, bez prijmu
+osvobozenych podle § 4 a § 10 odst. 3. -/
+def otherTaxableIncome (t : Taxpayer) : Int :=
   let proceeds (s : Transfers) (limit : Int) :=
     s.excludedProceeds + (if s.withinLimit limit then 0 else s.proceeds)
-  partial6 t + t.selfEmployed.income + t.rent.income +
-    proceeds t.other.securities securitiesExemptLimit + proceeds t.other.crypto cryptoExemptLimit +
+  t.rent.income + proceeds t.other.securities securitiesExemptLimit +
+    proceeds t.other.crypto cryptoExemptLimit +
     (if t.other.occasional ≤ otherIncomeExemptLimit then 0 else t.other.occasional)
+
+/-- § 38b: celkove zdanitelne prijmy pred odectenim vydaju. -/
+def taxableIncome (t : Taxpayer) : Int := partial6 t + t.selfEmployed.income + otherTaxableIncome t
 
 /-- § 38b: mala dan se nepredepise, s vyjimkou dane nebo zalohy vybrane srazkou. -/
 def assessedTax (withheld : Bool) (income tax : Int) : Int :=
@@ -406,7 +410,7 @@ attribute [law_rule]
   Rent Rent.expenses Result.annualBonus SelfEmployed SelfEmployed.expenses
   SelfEmployed.flatExpenses SelfEmployed.other Transfers.cost Transfers.excludedProceeds
   Transfers.gain assessedTax bonusIncome childAmount childBenefit compute credits35ba exemptUpTo
-  giftDeduction mortgageCap partial10 reducedBase spouseCredit tax16 taxBase unusedLoss
+  giftDeduction mortgageCap otherTaxableIncome partial10 reducedBase spouseCredit tax16 taxBase unusedLoss
 
 attribute [law_rule] partial6 partial7 partial9 deductions Deductions.gifts taxableIncome Result.taxComputed
   Result.taxDue Transfers.withinLimit SelfEmployed.income childrenBenefit

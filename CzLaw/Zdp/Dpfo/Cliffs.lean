@@ -75,7 +75,7 @@ private theorem below_break_even {p : Int} (lo : 100000 < p) (hi : p < 108820) :
     omega
   have rate := tax16_exact_hundreds p2026 ((550000 + p) / 100) (by rw [rateThreshold2026]; omega)
   have gross : 50000 < taxableIncome t := by
-    change 50000 < 600000 + 0 + 0 + (0 + (if t.other.securities.withinLimit securitiesExemptLimit then 0 else p)) + 0 + 0
+    change 50000 < 600000 + 0 + (0 + (0 + (if t.other.securities.withinLimit securitiesExemptLimit then 0 else p)) + 0 + 0)
     rw [limit]
     simp
     omega

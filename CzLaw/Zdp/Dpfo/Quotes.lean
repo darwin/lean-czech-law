@@ -127,7 +127,7 @@ def quotes : List Quote := [
     "uplatní odpočet jeden z nich, nebo každý z nich, a to rovným dílem"⟩,
   ⟨.rule, [``Rent.expenses], "sb-1992-586_2026-08-01", "norma/cast_1/par_9/odst_4",
     "ve výši 30 % z příjmů podle odstavce 1"⟩,
-  ⟨.rule, [``assessedTax, ``taxableIncome, ``Result.taxDue, ``unassessedTaxLimit, ``unassessedIncomeLimit], "sb-1992-586_2026-08-01", "norma/cast_3/par_38b/frag_2459243",
+  ⟨.rule, [``assessedTax, ``taxableIncome, ``otherTaxableIncome, ``Result.taxDue, ``unassessedTaxLimit, ``unassessedIncomeLimit], "sb-1992-586_2026-08-01", "norma/cast_3/par_38b/frag_2459243",
     "Daň nebo penále se nepředepíše a neplatí, nepřesáhne-li 200 Kč nebo celkové zdanitelné příjmy nečiní u fyzické osoby více než 50 000 Kč. To neplatí, byla-li z těchto příjmů vybrána daň nebo záloha na daň srážkou."⟩,
   ⟨.rule, [``Result.annualBonus], "sb-1992-586_2026-08-01", "norma/cast_3/par_35c/odst_11",
     "uplatní daňový bonus v daňovém přiznání a požádá místně příslušného správce daně o jeho vyplacení"⟩,
