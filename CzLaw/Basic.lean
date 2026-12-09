@@ -1,10 +1,10 @@
+import Init.Data.Rat.Lemmas
+
 /-!
 # CzLaw.Basic — penize a zaokrouhlovani (spolecne pro vsechny predpisy)
 
-Castky jsou v celych korunach a maji primo typ `Int` (alias by je pred taktikou
-`omega` schoval). Zakon uvadi sazby v procentech a zaokrouhleni "na cela sta Kc
-dolu" nebo "na cele koruny nahoru"; oboji je tu celociselna operace, takze kazdy
-vypocet je presny a rozhodnutelny.
+Hrube vstupy a vysledna dan jsou v celych korunach (`Int`). Procentni vydaje
+a odpocty pouzivaji presne racionalni castky v korunach (`Rat`).
 
 Deleni `/` na `Int` zaokrouhluje pro kladneho delitele smerem k minus nekonecnu
 (`Int.ediv`), coz je pro nezaporne castky, ktere zakon zaokrouhluje, "dolu".
@@ -15,11 +15,8 @@ namespace CzLaw
 /-- Zaokrouhli nezapornou castku na cela sta Kc dolu. -/
 def roundDown100 (x : Int) : Int := x / 100 * 100
 
-/-- `p` procent z `x`, zaokrouhleno na cele Kc dolu. -/
-def pctDown (p : Nat) (x : Int) : Int := x * p / 100
-
-/-- `p` procent z `x`, zaokrouhleno na cele Kc nahoru (pro `x ≥ 0`). -/
-def pctUp (p : Nat) (x : Int) : Int := (x * p + 99) / 100
+/-- Presny podil v korunach vcetne zlomku koruny. -/
+def percent (p : Nat) (x : Rat) : Rat := x * p / 100
 
 /-- Orizne zapornou hodnotu na nulu. -/
 def pos (x : Int) : Int := max x 0

@@ -139,10 +139,18 @@ def fmt (i : Int) : String :=
     if cs.length ≤ 3 then cs else go (cs.take (cs.length - 3)) ++ [' '] ++ cs.drop (cs.length - 3)
   (if i < 0 then "-" else "") ++ String.ofList (go s.toList)
 
+/-- Mezivysledky v Kc maji nejvyse ctyri desetinna mista (procento z haleru). -/
+def fmtAmount (x : Rat) : String := Id.run do
+  if x.den = 1 then return fmt x.num
+  let scaled := x.num.natAbs * 10000 / x.den
+  let digits := (toString (10000 + scaled % 10000)).drop 1
+  let fraction := digits.toString.toList.reverse.dropWhile (· == '0')
+  return (if x < 0 then "-" else "") ++ fmt (scaled / 10000) ++ "," ++ String.ofList fraction.reverse
+
 def padL (n : Nat) (s : String) : String := String.ofList (List.replicate (n - s.length) ' ') ++ s
 def padR (n : Nat) (s : String) : String := s ++ String.ofList (List.replicate (n - s.length) ' ')
 
-def rows : List (String × (Params → Taxpayer → Int)) := [
+def rows : List (String × (Params → Taxpayer → Rat)) := [
   ("dilci zaklad § 6", fun _ t => partial6 t),
   ("dilci zaklad § 7", fun _ t => partial7 t),
   ("dilci zaklad § 9", fun _ t => partial9 t),
@@ -164,7 +172,7 @@ def table (vs : List (String × Taxpayer)) : String := Id.run do
   let w := 14
   let mut out := padR 30 "" ++ String.join (vs.map fun (n, _) => padL w (n.take (w - 1)).toString) ++ "\n"
   for (label, f) in rows do
-    out := out ++ padR 30 label ++ String.join (vs.map fun (_, t) => padL w (fmt (f p2026 t))) ++ "\n"
+    out := out ++ padR 30 label ++ String.join (vs.map fun (_, t) => padL w (fmtAmount (f p2026 t))) ++ "\n"
   return out
 
 def parseVariants (value : Json) : Except String (List (String × Taxpayer)) := do

@@ -58,6 +58,7 @@ Chybějící klíč je nula nebo `false`. `skutecneVydaje` se odečítají od zb
 děti v pořadí 1, 2, 3…; objekt `{"poradi": n, "ztpp": b}` určí pořadí dítěte v domácnosti, které rozhoduje
 o částce i tehdy, když si rodiče děti rozdělí (§ 35c odst. 1).
 Každé přidělené pořadí musí být kladné a v seznamu jedinečné. Samotné druhé či třetí dítě lze zadat objektem.
+Paušály i další mezivýsledky jsou přesné zlomky koruny. Celý snížený základ se zaokrouhlí na stovky dolů (§ 16 odst. 2).
 Hrubé příjmy, výdaje a odpočty se zadávají nezáporně, počet měsíců je 0 až 12. Ztráta může vzniknout až rozdílem příjmů a uznatelných výdajů. Vratky vyžadující záporný vstup jsou mimo rozsah výpočtu.
 Soubor se skutečnými částkami držte mimo repozitář.
 

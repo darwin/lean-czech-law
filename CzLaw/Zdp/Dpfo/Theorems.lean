@@ -53,35 +53,36 @@ theorem childBenefit_nonneg (x : Personal) : 0 ≤ childBenefit x :=
   childrenBenefit_nonneg x.children
 
 @[simp] theorem empty_business_income : ({} : SelfEmployed).income = 0 := rfl
-@[simp] theorem empty_business_expenses : ({} : SelfEmployed).expenses = 0 := rfl
-@[simp] theorem empty_rent_expenses : ({} : Rent).expenses = 0 := rfl
+@[simp] theorem empty_business_expenses : ({} : SelfEmployed).expenses = 0 := by decide +kernel
+@[simp] theorem empty_rent_expenses : ({} : Rent).expenses = 0 := by decide +kernel
 
 @[simp] theorem employee_partial10 (e : Int) (x : Personal) :
     partial10 (employee e x) = 0 := rfl
 
-theorem employee_taxBase (e : Int) (x : Personal) : taxBase (employee e x) = pos e := by
+theorem employee_taxBase (e : Int) (x : Personal) : taxBase (employee e x) = (pos e : Rat) := by
   rw [taxBase, employee_partial10]
-  simp [partial6, partial7, partial9, employee, show pos 0 = 0 from rfl]
+  simp only [partial6, partial7, partial9, employee, empty_business_income, empty_business_expenses, empty_rent_expenses]
+  grind
 
-@[simp] theorem giftDeduction_zero {b : Int} (hb : 0 ≤ b) : giftDeduction b 0 = 0 := by
+@[simp] theorem giftDeduction_zero {b : Rat} (hb : 0 ≤ b) : giftDeduction b 0 = 0 := by
   unfold giftDeduction
-  split <;> simp only [giftMinPct, giftMinAmount] at * <;> omega
+  split
+  · simp only [giftMinPct, giftMinAmount] at *
+    grind
+  · rfl
 
 @[simp] theorem employee_deductions (e : Int) (x : Personal) :
     deductions (employee e x) = 0 := by
   rw [deductions, employee_taxBase]
-  have h := pos_nonneg e
-  change min (pos e) (giftDeduction (pos e) 0 + 0 + 0) = 0
+  have h := Rat.intCast_nonneg.mpr (pos_nonneg e)
+  change min (pos e : Rat) (giftDeduction (pos e) 0 + 0 + 0) = 0
   rw [giftDeduction_zero h]
-  omega
+  grind
 
 theorem employee_reducedBase (e : Int) (x : Personal) :
     reducedBase (employee e x) = roundDown100 (pos e) := by
-  simp only [reducedBase, employee_deductions, employee_taxBase, Int.sub_zero]
-  have := pos_nonneg e
-  congr 1
-  unfold pos
-  omega
+  simp only [reducedBase, employee_taxBase, employee_deductions]
+  rw [show (pos e : Rat) - 0 = (pos e : Rat) by grind, Rat.floor_intCast]
 
 /-- Saldo zamestnance bez deti (zjednodusena forma pro dalsi vety). -/
 theorem employee_net (e : Int) (x : Personal) (hx : x.children = []) :
@@ -153,7 +154,7 @@ theorem employee_zero_tax {e : Int} (h0 : 0 ≤ e) (h : e < 205700) :
   omega
 
 /-- ... a od 205 700 Kc uz dan plati. -/
-theorem employee_pays_from : (compute p2026 (employee 205700)).net = 15 := by decide
+theorem employee_pays_from : (compute p2026 (employee 205700)).net = 15 := by decide +kernel
 
 /-! ## Obecne invarianty -/
 
@@ -170,16 +171,17 @@ theorem result_bounds (p : Params) (t : Taxpayer) :
 /-- Zivnostnik (60 %) nad 2 000 000 Kc prijmu: strop 1 200 000 Kc je vycerpan
 a kazda dalsi koruna prijmu jde cela do dilciho zakladu dane. -/
 theorem trade_cap (x : Int) (h : 2000000 ≤ x) :
-    partial7 { selfEmployed := { trade := x } } = x - 1200000 := by
+    partial7 { selfEmployed := { trade := x } } = (x : Rat) - 1200000 := by
   simp only [partial7, SelfEmployed.income, SelfEmployed.expenses, SelfEmployed.flatExpenses,
-    pctUp, flatCraftPct, flatTradePct, flatBizRentPct, flatOtherPct, flatCraftCap,
+    percent, flatCraftPct, flatTradePct, flatBizRentPct, flatOtherPct, flatCraftCap,
     flatTradeCap, flatBizRentCap, flatOtherCap]
-  omega
+  have hx : (2000000 : Rat) ≤ (x : Rat) := Rat.intCast_le_intCast.mpr h
+  grind
 
 /-- Pausal se vyplati presne tehdy, kdyz skutecne vydaje nejsou vyssi nez pausalni. -/
 theorem flat_vs_actual (s : SelfEmployed) :
     s.income - s.flatExpenses ≤ s.income - s.actualExpenses ↔ s.actualExpenses ≤ s.flatExpenses := by
-  omega
+  grind
 
 /-! ## § 10 a § 4 — osvobozeni "do limitu" je vse, nebo nic -/
 

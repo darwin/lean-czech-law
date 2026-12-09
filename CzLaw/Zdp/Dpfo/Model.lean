@@ -149,31 +149,28 @@ def partial6 (t : Taxpayer) : Int := pos t.employment
 def SelfEmployed.income (s : SelfEmployed) : Int := s.craft + s.trade + s.bizRent + s.other
 
 /-- § 7 odst. 7: pausalni vydaje, kazde pismeno se svym stropem.
-Procento se zaokrouhluje na cele Kc nahoru: dilci zaklad je pak presna hodnota
-zaokrouhlena dolu a nasledne zaokrouhleni zakladu na stovky dolu (§ 16 odst. 2)
-da stejny vysledek jako vypocet bez mezikroku. Tak se model vyhne postupnemu
-zaokrouhlovani, ktere § 146 odst. 3 danoveho radu zakazuje. -/
-def SelfEmployed.flatExpenses (s : SelfEmployed) : Int :=
-  min (pctUp flatCraftPct s.craft) flatCraftCap +
-  min (pctUp flatTradePct s.trade) flatTradeCap +
-  min (pctUp flatBizRentPct s.bizRent) flatBizRentCap +
-  min (pctUp flatOtherPct s.other) flatOtherCap
+Vydaje a dilci zaklady zustavaji presne az do § 16 odst. 2. -/
+def SelfEmployed.flatExpenses (s : SelfEmployed) : Rat :=
+  min (percent flatCraftPct s.craft) flatCraftCap +
+  min (percent flatTradePct s.trade) flatTradeCap +
+  min (percent flatBizRentPct s.bizRent) flatBizRentCap +
+  min (percent flatOtherPct s.other) flatOtherCap
 
-def SelfEmployed.expenses (s : SelfEmployed) : Int :=
+def SelfEmployed.expenses (s : SelfEmployed) : Rat :=
   match s.mode with
   | .flat => s.flatExpenses
   | .actual => s.actualExpenses
 
 /-- § 7: dilci zaklad dane; muze byt zaporny (ztrata, § 5 odst. 3). -/
-def partial7 (t : Taxpayer) : Int := t.selfEmployed.income - t.selfEmployed.expenses
+def partial7 (t : Taxpayer) : Rat := t.selfEmployed.income - t.selfEmployed.expenses
 
-def Rent.expenses (r : Rent) : Int :=
+def Rent.expenses (r : Rent) : Rat :=
   match r.mode with
-  | .flat => min (pctUp flatRentPct r.income) flatRentCap
+  | .flat => min (percent flatRentPct r.income) flatRentCap
   | .actual => r.actualExpenses
 
 /-- § 9: dilci zaklad dane; muze byt zaporny (ztrata, § 5 odst. 3). -/
-def partial9 (t : Taxpayer) : Int := t.rent.income - t.rent.expenses
+def partial9 (t : Taxpayer) : Rat := t.rent.income - t.rent.expenses
 
 /-- Jeden druh ostatniho prijmu s osvobozenim "do limitu": pokud uhrn prijmu
 nepresahne limit, je osvobozen cely; jinak se zdani cely rozdil prijmu a vydaju.
@@ -199,15 +196,15 @@ def partial10 (t : Taxpayer) : Int :=
 snizuje jen uhrn dilcich zakladu § 7 az § 10, nikoli § 6.
 -- MODEL: bez prenosu ztraty z minulych let (§ 34) a bez § 8 (kapitalovy majetek
 ze zahranici). -/
-def taxBase (t : Taxpayer) : Int :=
-  partial6 t + pos (partial7 t + partial9 t + partial10 t)
+def taxBase (t : Taxpayer) : Rat :=
+  partial6 t + max (partial7 t + partial9 t + partial10 t) 0
 
 /-! ## Nezdanitelne casti zakladu dane § 15 -/
 
 /-- § 15 odst. 1: dary jen nad 2 % zakladu dane nebo od 1 000 Kc, v roce 2026 nejvyse 30 % (§ 1 zakona c. 128/2022 Sb.). -/
-def giftDeduction (base gifts : Int) (p : Params := p2026) : Int :=
-  if base * giftMinPct < gifts * 100 ∨ giftMinAmount ≤ gifts then
-    min gifts (pctDown p.giftMaxPct base)
+def giftDeduction (base : Rat) (gifts : Int) (p : Params := p2026) : Rat :=
+  if base * giftMinPct < (gifts : Rat) * 100 ∨ giftMinAmount ≤ gifts then
+    min gifts (percent p.giftMaxPct base)
   else 0
 
 /-- § 15 odst. 4: limit uroku 150 000 Kc, pri placeni jen po cast roku 1/12 za kazdy mesic. -/
@@ -224,14 +221,14 @@ def Deductions.interest (d : Deductions) : Int :=
 /-- Uhrn nezdanitelnych casti, nejvyse do vyse zakladu dane.
 -- MODEL: vstup je uhrn uznatelnych uroku domacnosti. Jediny uplatnujici
 pouzije cely odpocet; pri rozdeleni uzivatel zada svuj podil po omezeni. -/
-def deductions (t : Taxpayer) (p : Params := p2026) : Int :=
+def deductions (t : Taxpayer) (p : Params := p2026) : Rat :=
   let b := taxBase t
   min b (giftDeduction b (pos t.deductions.gifts) p +
     t.deductions.interest +
     min (pos t.deductions.retirement) retirementCap)
 
 /-- § 16 odst. 2: zaklad snizeny o nezdanitelne casti, zaokrouhleny na sta Kc dolu. -/
-def reducedBase (t : Taxpayer) (p : Params := p2026) : Int := roundDown100 (pos (taxBase t - deductions t p))
+def reducedBase (t : Taxpayer) (p : Params := p2026) : Int := roundDown100 (taxBase t - deductions t p).floor
 
 /-! ## Dan § 16 -/
 
@@ -273,11 +270,11 @@ def childBenefit (x : Personal) : Int := childrenBenefit x.children
 /-- Mezivysledky a vysledek, v poradi radku priznani. -/
 structure Result where
   partial6 : Int
-  partial7 : Int
-  partial9 : Int
+  partial7 : Rat
+  partial9 : Rat
   partial10 : Int
-  taxBase : Int
-  deductions : Int
+  taxBase : Rat
+  deductions : Rat
   reducedBase : Int
   tax16 : Int
   credits35ba : Int

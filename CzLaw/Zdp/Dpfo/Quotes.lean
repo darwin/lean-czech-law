@@ -118,7 +118,11 @@ def quotes : List Quote := [
   ⟨"Deductions.allocatedInterest", "sb-1992-586_2026-08-01", "norma/cast_1/par_15/odst_4",
     "uplatní odpočet buď jedna z nich, anebo každá z nich, a to rovným dílem"⟩,
   ⟨"Deductions.allocatedInterest", "sb-1992-586_2026-08-01", "norma/cast_1/par_15/odst_5",
-    "uplatní odpočet jeden z nich, nebo každý z nich, a to rovným dílem"⟩
+    "uplatní odpočet jeden z nich, nebo každý z nich, a to rovným dílem"⟩,
+  ⟨"SelfEmployed.flatExpenses", "sb-2009-280_2026-01-01", "norma/cast_3/hlava_4/dil_3/par_146/odst_3",
+    "Postupné zaokrouhlování ve dvou nebo více stupních je nepřípustné."⟩,
+  ⟨"Rent.expenses", "sb-1992-586_2026-08-01", "norma/cast_1/par_9/odst_4",
+    "ve výši 30 % z příjmů podle odstavce 1"⟩
 ]
 
 end CzLaw.Zdp.Dpfo

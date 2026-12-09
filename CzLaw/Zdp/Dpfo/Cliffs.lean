@@ -23,7 +23,7 @@ def securitiesSale (p : Int) : Taxpayer :=
 zdani cely zisk 50 001 Kc. Koruna trzeb navic stoji 7 499 Kc. -/
 theorem securities_cliff :
     cash p2026 (securitiesSale 100001) + 7499 = cash p2026 (securitiesSale 100000) := by
-  decide
+  decide +kernel
 
 /-- Totez pro kryptoaktiva (§ 4 odst. 1 pism. zj, stejny limit 100 000 Kc). -/
 def cryptoSale (p : Int) : Taxpayer :=
@@ -31,7 +31,7 @@ def cryptoSale (p : Int) : Taxpayer :=
 
 theorem crypto_cliff :
     cash p2026 (cryptoSale 100001) + 7499 = cash p2026 (cryptoSale 100000) := by
-  decide
+  decide +kernel
 
 /-- Prilezitostny prijem `p` Kc (§ 10 odst. 1 pism. a) bez vydaju. -/
 def occasionalIncome (p : Int) : Taxpayer :=
@@ -40,7 +40,7 @@ def occasionalIncome (p : Int) : Taxpayer :=
 /-- **Prilezitostne prijmy:** do 50 000 Kc osvobozeny, od 50 001 Kc se zdani cele. -/
 theorem occasional_cliff :
     cash p2026 (occasionalIncome 50001) + 7499 = cash p2026 (occasionalIncome 50000) := by
-  decide
+  decide +kernel
 
 /-- Kdo limit cennych papiru prekroci, musi prodat o 8 820 Kc vic, aby mu zustalo
 aspon tolik jako pri prodeji za 100 000 Kc (pri porizovaci cene 50 000 Kc). Pasmo
@@ -48,7 +48,7 @@ aspon tolik jako pri prodeji za 100 000 Kc (pri porizovaci cene 50 000 Kc). Pasm
 theorem securities_break_even :
     cash p2026 (securitiesSale 108819) < cash p2026 (securitiesSale 100000) ∧
     cash p2026 (securitiesSale 108820) = cash p2026 (securitiesSale 100000) := by
-  decide
+  decide +kernel
 
 /-! ## Sleva na manzela (§ 35bb) -/
 
@@ -66,7 +66,7 @@ def household (i : Int) : Int := cash p2026 (spouseCase i) + i
 
 /-- **Manzel ma o korunu vyssi vlastni prijem, domacnost prijde o 24 839 Kc.**
 Sleva 24 840 Kc zanikne cela, jakmile vlastni prijem manzela presahne 68 000 Kc. -/
-theorem spouse_cliff : household 68001 + 24839 = household 68000 := by decide
+theorem spouse_cliff : household 68001 + 24839 = household 68000 := by decide +kernel
 
 /-! ## Danovy bonus (§ 35c) -/
 
@@ -76,7 +76,7 @@ def twoKids (e : Int) : Taxpayer := { employment := e, personal := { children :=
 /-- **Hranice bonusu:** pri prijmu 134 399 Kc (o korunu mene nez 6nasobek minimalni mzdy)
 nema rodic se dvema detmi narok na bonus; pri 134 400 Kc dostane 37 524 Kc. -/
 theorem bonus_threshold_cliff :
-    cash p2026 (twoKids 134399) + 37525 = cash p2026 (twoKids 134400) := by decide
+    cash p2026 (twoKids 134399) + 37525 = cash p2026 (twoKids 134400) := by decide +kernel
 
 /-- Zamestnanec s jednim ditetem a rocnim prijmem `e` Kc. -/
 def oneKid (e : Int) : Taxpayer := { employment := e, personal := { children := kids [false] } }
@@ -87,38 +87,46 @@ navic znamena o 14 Kc mene. -/
 theorem bonus_min_cliff :
     (compute p2026 (oneKid 306200)).bonus = 114 ∧
     (compute p2026 (oneKid 306300)).bonus = 0 ∧
-    cash p2026 (oneKid 306300) + 14 = cash p2026 (oneKid 306200) := by decide
+    cash p2026 (oneKid 306300) + 14 = cash p2026 (oneKid 306200) := by decide +kernel
 
 /-! ## Zaokrouhleni zakladu na stovky (§ 16 odst. 2) -/
 
 /-- **Koruna, ktera prekroci stovku:** 300 099 Kc → zaklad 300 000 Kc, 300 100 Kc →
 zaklad 300 100 Kc a dan o 15 Kc vyssi. Mez teto ztraty dokazuje `employee_more_pays`. -/
 theorem rounding_cliff :
-    cash p2026 (employee 300100) + 14 = cash p2026 (employee 300099) := by decide
+    cash p2026 (employee 300100) + 14 = cash p2026 (employee 300099) := by decide +kernel
 
 theorem mixed_holding_periods :
     let sales : Transfers := { annualTotal := some 110000, proceeds := 20000, cost := 12000 }
-    sales.gain securitiesExemptLimit = 8000 ∧ sales.gain cryptoExemptLimit = 8000 := by decide
+    sales.gain securitiesExemptLimit = 8000 ∧ sales.gain cryptoExemptLimit = 8000 := by decide +kernel
 
 theorem excluded_token_gain :
-    ({ excludedProceeds := 20000, excludedCost := 12000 } : Transfers).gain cryptoExemptLimit = 8000 := by decide
+    ({ excludedProceeds := 20000, excludedCost := 12000 } : Transfers).gain cryptoExemptLimit = 8000 := by decide +kernel
 
 theorem taxable_transfers_share_costs :
     ({ proceeds := 110000, cost := 112000, excludedProceeds := 5000 } : Transfers).gain
-      securitiesExemptLimit = 3000 := by decide
+      securitiesExemptLimit = 3000 := by decide +kernel
 
 theorem gift_cap_2026 :
     let t : Taxpayer := { employment := 1000000, deductions := { gifts := 300000 } }
-    deductions t = 300000 ∧ (compute p2026 t).taxDue = 74160 := by decide
+    deductions t = 300000 ∧ (compute p2026 t).taxDue = 74160 := by decide +kernel
 
 theorem legacy_interest_2026 :
-    (compute p2026 { employment := 600000, deductions := { legacyInterest := 300000 } }).taxDue = 14160 := by decide
+    (compute p2026 { employment := 600000, deductions := { legacyInterest := 300000 } }).taxDue = 14160 := by decide +kernel
 
 theorem mixed_interest_caps :
     ({ mortgageInterest := 200000, legacyInterest := 300000 } : Deductions).interest = 300000 ∧
-    ({ mortgageInterest := 200000, mortgageMonths := 2, legacyInterest := 50000 } : Deductions).interest = 75000 := by decide
+    ({ mortgageInterest := 200000, mortgageMonths := 2, legacyInterest := 50000 } : Deductions).interest = 75000 := by decide +kernel
 
 theorem shared_mortgage :
-    ({ mortgageInterest := 200000, allocatedInterest := some 75000 } : Deductions).interest = 75000 := by decide
+    ({ mortgageInterest := 200000, allocatedInterest := some 75000 } : Deductions).interest = 75000 := by decide +kernel
+
+theorem fractional_flat_expenses :
+    let t : Taxpayer := { employment := 300099, selfEmployed := { craft := 1, trade := 2 } }
+    partial7 t = 1 ∧ reducedBase t = 300100 ∧ (compute p2026 t).taxDue = 14175 := by decide +kernel
+
+theorem combined_business_and_rent :
+    let t : Taxpayer := { employment := 300097, selfEmployed := { trade := 4 }, rent := { income := 2 } }
+    partial7 t = 8/5 ∧ partial9 t = 7/5 ∧ reducedBase t = 300100 := by decide +kernel
 
 end CzLaw.Zdp.Dpfo
