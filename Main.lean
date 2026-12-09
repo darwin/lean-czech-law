@@ -156,34 +156,39 @@ structure Variant where
   taxpayer : Taxpayer
   flow : Option CashFlow
 
-def rows : List (String × (Params → Taxpayer → Rat)) := [
-  ("dilci zaklad § 6", fun _ t => partial6 t),
-  ("dilci zaklad § 7", fun _ t => partial7 t),
-  ("dilci zaklad § 9", fun _ t => partial9 t),
-  ("dilci zaklad § 10", fun _ t => partial10 t),
-  ("nevyuzita letosni ztrata", fun _ t => unusedLoss t),
-  ("zaklad dane § 5", fun _ t => taxBase t),
-  ("nezdanitelne casti § 15", fun _ t => deductions t),
-  ("zaklad zaokr. § 16/2", fun _ t => reducedBase t),
-  ("dan § 16", fun p t => (compute p t).tax16),
-  ("slevy § 35ba", fun p t => (compute p t).credits35ba),
-  ("dan po slevach", fun p t => (compute p t).taxAfterCredits),
-  ("zvyhodneni § 35c", fun p t => (compute p t).childBenefit),
-  ("  z toho sleva", fun p t => (compute p t).childCredit),
-  ("  rocni narok na bonus", fun p t => (compute p t).annualBonus),
-  ("dan poplatnika § 16ab", fun p t => (compute p t).taxComputed),
-  ("predepsana dan § 38b", fun p t => (compute p t).taxDue),
-  ("rocni dan minus narok na bonus", fun p t => (compute p t).annualNet)]
+def rows : List (String × (Result → Rat)) := [
+  ("dilci zaklad § 6", fun r => r.partial6),
+  ("dilci zaklad § 7", fun r => r.partial7),
+  ("dilci zaklad § 9", fun r => r.partial9),
+  ("dilci zaklad § 10", fun r => r.partial10),
+  ("nevyuzita letosni ztrata", fun r => r.unusedLoss),
+  ("zaklad dane § 5", fun r => r.taxBase),
+  ("nezdanitelne casti § 15", fun r => r.deductions),
+  ("zaklad zaokr. § 16/2", fun r => r.reducedBase),
+  ("dan § 16", fun r => r.tax16),
+  ("narok na slevy § 35ba", fun r => r.credits35ba),
+  ("uplatnene slevy § 35ba", fun r => r.tax16 - r.taxAfterCredits),
+  ("dan po slevach § 35ba", fun r => r.taxAfterCredits),
+  ("narok na zvyhodneni § 35c", fun r => r.childBenefit),
+  ("uplatnena sleva na dite", fun r => r.childCredit),
+  ("rocni narok na bonus", fun r => r.annualBonus),
+  ("dan poplatnika § 16ab", fun r => r.taxComputed),
+  ("predepsana dan § 38b", fun r => r.taxDue),
+  ("rocni dan minus narok na bonus", fun r => r.annualNet)]
 
 def table (vs : List Variant) : String := Id.run do
-  let w := 14
-  let mut out := padR 30 "" ++ String.join (vs.map fun v => padL w (v.name.take (w - 1)).toString) ++ "\n"
-  for (label, f) in rows do
-    out := out ++ padR 30 label ++ String.join (vs.map fun v => padL w (fmtAmount (f p2026 v.taxpayer))) ++ "\n"
-  if vs.any (·.flow.isSome) then
-    out := out ++ padR 30 "penezni tok po rocni DPFO" ++ String.join (vs.map fun v =>
-      padL w ((v.flow.map fun flow => fmt (cash p2026 v.taxpayer flow)).getD "-")) ++ "\n"
-  return out
+  let showFlow := vs.any (·.flow.isSome)
+  let labels := ["Varianta"] ++ rows.map Prod.fst ++ (if showFlow then ["penezni tok po rocni DPFO"] else [])
+  let width (cells : List String) := (cells.map String.length).foldl max 0
+  let mut lines := labels.map (padR (width labels))
+  for (v, i) in vs.zipIdx do
+    let result := compute p2026 v.taxpayer
+    let values := rows.map fun (_, field) => fmtAmount (field result)
+    let flow := if showFlow then [(v.flow.map fun f => fmt (f.afterTax result)).getD "-"] else []
+    let cells := [s!"{i + 1}. {v.name}"] ++ values ++ flow
+    let padded := cells.map (padL (width cells))
+    lines := List.zipWith (fun line cell => line ++ " | " ++ cell) lines padded
+  return "\n".intercalate lines ++ "\n"
 
 def parseVariants (value : Json) : Except String (List Variant) := do
   let root ← inputObj "$" value ["popis", "varianty"]
