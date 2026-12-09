@@ -233,6 +233,22 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(rows["duchodove: pojistne OSVC § 7/1"], ["0", "18 877", "0", "9 439", "80 300", "16 060"])
         self.assertEqual(rows["penezni tok po DPFO a pojistnem"], ["117 520", "98 644", "-", "-", "-", "-"])
 
+    def test_secondary_months_for_participation_and_minimum(self):
+        business = {"zivnost": 110000, "vydaje": "skutecne", "skutecneVydaje": 0}
+        inputs = [{"duchodoveVedlejsiMesicu": 12}, {"duchodoveVedlejsiMesicu": 12, "duchodoveRozhodneMesicu": 11},
+                  {"duchodoveVedlejsiMesicu": 11, "duchodoveRozhodneMesicu": 11},
+                  {"duchodoveVedlejsiMesicu": 11, "duchodoveRozhodneMesicu": 12}]
+        rows = self.table(*({"osvc": business, "pojistne": counts} for counts in inputs))
+        self.assertEqual(rows["duchodove: mesicu pro ucast § 10"], ["12", "11", "11", "12"])
+        self.assertEqual(rows["duchodove: rozhodna castka § 10"], ["117 521", "107 727", "107 727", "117 521"])
+        self.assertEqual(rows["duchodove: ucast na pojisteni § 10"], ["ne", "ano", "ano", "ne"])
+        self.assertEqual(rows["duchodove: pojistne OSVC § 7/1"], ["0", "18 877", "17 666", "0"])
+        for invalid in ({"duchodoveRozhodneMesicu": 11}, {"duchodoveHlavniMesicu": 12, "duchodoveRozhodneMesicu": 11},
+                        {"duchodoveVedlejsiMesicu": 12, "duchodoveRozhodneMesicu": 13}):
+            with self.subTest(invalid=invalid):
+                result = self.calculate({"varianty": [{"pojistne": invalid}]})
+                self.assert_error(result, 1, "$.varianty[0].pojistne.duchodoveRozhodneMesicu")
+
     def test_pension_base_rounds_before_premium(self):
         rows = self.table({"osvc": {"zivnost": 373953, "vydaje": "skutecne", "skutecneVydaje": 0},
                            "pojistne": {"duchodoveHlavniMesicu": 12}})

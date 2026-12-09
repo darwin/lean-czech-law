@@ -76,8 +76,8 @@ mesic, ktery se do vedlejsi cinnosti nepocita. Dvanact zaokrouhlenych dvanactin 
 prevysit, bez jedineho zapocteneho mesice pak vyjde rozhodna castka zaporna. -/
 -- MODEL: pocet mesicu prebira model ze vstupu. Mesic se pocita, pokud v nem cinnost trvala aspon
 -- po cast mesice a OSVC nemela po cely mesic narok na nemocenske, penezitou pomoc v materstvi nebo
--- dlouhodobe osetrovne z pojisteni OSVC. Stejny pocet urcuje minimalni vymerovaci zaklad, i kdyz
--- § 10 odst. 3 pocita k naroku na nemocenske take prvnich 14 dnu docasne pracovni neschopnosti.
+-- dlouhodobe osetrovne z pojisteni OSVC. § 10 odst. 3 pocita k naroku na nemocenske take prvnich
+-- 14 dnu docasne pracovni neschopnosti. Pocet se muze lisit od mesicu pro minimum podle § 5b odst. 2.
 def decisiveAmount (p : Params) (months : Nat) : Int :=
   annualDecisiveAmount p - (decisiveParts - min months decisiveParts : Nat) * decisiveTwelfth p
 
@@ -113,8 +113,9 @@ def assessmentBase (taxBase : Rat) : Rat := percent baseSharePct taxBase
 omezeny celokorunovym minimem a maximem. Bez ucasti na pojisteni je nulovy. -/
 -- MODEL: OSVC si neurci vyssi vymerovaci zaklad, nez zakon vyzaduje.
 -- MODEL: bez soubehu se zamestnanim, ktery maximalni vymerovaci zaklad snizuje (§ 15a odst. 6).
-def premiumBase (p : Params) (a : Activity) (months : Nat) (taxBase : Rat) : Rat :=
-  if participates p a months taxBase then
+def premiumBase (p : Params) (a : Activity) (months : Nat) (taxBase : Rat)
+    (decisiveMonths : Nat := months) : Rat :=
+  if participates p a decisiveMonths taxBase then
     min (max ((assessmentBase taxBase).ceil : Rat) (minimumBase p a months)) (maximumBase p)
   else 0
 
@@ -123,8 +124,9 @@ def premiumBase (p : Params) (a : Activity) (months : Nat) (taxBase : Rat) : Rat
 /-- § 4, § 7 odst. 1 pism. e) bod 1 a odst. 3: pojistne za kalendarni rok z daneho danoveho
 zakladu, zaokrouhlene na cele Kc nahoru. -/
 -- MODEL: bez slevy pro OSVC se starobnim duchodem (§ 14bb) a bez nemocenskeho pojisteni OSVC.
-def premiumFor (p : Params) (a : Activity) (months : Nat) (taxBase : Rat) : Int :=
-  (percent ratePct (premiumBase p a months taxBase)).ceil
+def premiumFor (p : Params) (a : Activity) (months : Nat) (taxBase : Rat)
+    (decisiveMonths : Nat := months) : Int :=
+  (percent ratePct (premiumBase p a months taxBase decisiveMonths)).ceil
 
 /-- § 5b odst. 1 a § 6 odst. 2: pojistne za kalendarni rok. Danovym zakladem je dilci zaklad dane
 z prijmu ze samostatne cinnosti. -/
@@ -132,8 +134,9 @@ z prijmu ze samostatne cinnosti. -/
 -- MODEL: dilci zaklad § 7 prebirame presny, priznani ho uvadi v celych Kc (otazka 9).
 -- MODEL: pojistne se priradi roku, za ktery se plati. Zalohy a jejich vyporadani pocita zvlast
 -- oddil Zalohy a vyporadani roku 2026.
-def premium (p : Params) (a : Activity) (months : Nat) (t : Taxpayer) : Int :=
-  premiumFor p a months (partial7 t)
+def premium (p : Params) (a : Activity) (months : Nat) (t : Taxpayer)
+    (decisiveMonths : Nat := months) : Int :=
+  premiumFor p a months (partial7 t) decisiveMonths
 
 /-! ## Zalohy a vyporadani roku 2026 -/
 
@@ -242,15 +245,17 @@ structure Result where
   premium : Int
   deriving Repr
 
-def compute (p : Params) (a : Activity) (months : Nat) (t : Taxpayer) : Result :=
+-- MODEL: pokud se zada jen pocet mesicu pro minimum, pouzije se i pro rozhodnou castku.
+def compute (p : Params) (a : Activity) (months : Nat) (t : Taxpayer)
+    (decisiveMonths : Nat := months) : Result :=
   { decisiveAmount := match a with
       | .main => none
-      | .secondary => some (decisiveAmount p months)
-    participates := participates p a months (partial7 t)
+      | .secondary => some (decisiveAmount p decisiveMonths)
+    participates := participates p a decisiveMonths (partial7 t)
     assessmentBase := assessmentBase (partial7 t)
     minimumBase := minimumBase p a months
-    premiumBase := premiumBase p a months (partial7 t)
-    premium := premium p a months t }
+    premiumBase := premiumBase p a months (partial7 t) decisiveMonths
+    premium := premium p a months t decisiveMonths }
 
 -- `Activity` je udaj ze vstupu, `Result` a `compute` jen skladaji vysledky, proto bez `law_rule`.
 attribute [law_rule]

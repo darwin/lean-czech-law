@@ -87,81 +87,84 @@ theorem decisiveAmount_mono (p : Params) {m m' : Nat} (h : m ≤ m') :
 /-! ## Vymerovaci zaklad a pojistne -/
 
 theorem premiumBase_of_participates {p : Params} {a : Activity} {m : Nat} {b : Rat}
-    (h : participates p a m b = true) :
-    premiumBase p a m b = min (max ((assessmentBase b).ceil : Rat) (minimumBase p a m)) (maximumBase p) := by
+    (h : participates p a m b = true) (minimumMonths : Nat := m) :
+    premiumBase p a minimumMonths b m =
+      min (max ((assessmentBase b).ceil : Rat) (minimumBase p a minimumMonths)) (maximumBase p) := by
   simp [premiumBase, h]
 
 /-- Bez ucasti na pojisteni se pojistne neplati. -/
 theorem premiumFor_of_not_participates {p : Params} {a : Activity} {m : Nat} {b : Rat}
-    (h : participates p a m b = false) : premiumFor p a m b = 0 := by
+    (h : participates p a m b = false) (minimumMonths : Nat := m) : premiumFor p a minimumMonths b m = 0 := by
   simp only [premiumFor, premiumBase, h, Bool.false_eq_true, ↓reduceIte]
   decide +kernel
 
-theorem premiumBase_nonneg (p : Params) (a : Activity) (m : Nat) (b : Rat) : 0 ≤ premiumBase p a m b := by
+theorem premiumBase_nonneg (p : Params) (a : Activity) (m : Nat) (b : Rat) (d : Nat := m) :
+    0 ≤ premiumBase p a m b d := by
   have minimum : (0 : Rat) ≤ minimumBase p a m := Rat.intCast_nonneg.mpr (minimumBase_nonneg p a m)
   have maximum : (0 : Rat) ≤ maximumBase p := Rat.intCast_nonneg.mpr (maximumBase_nonneg p)
   unfold premiumBase
   split <;> grind
 
 /-- § 15a odst. 5: vymerovaci zaklad neprekroci maximalni vymerovaci zaklad. -/
-theorem premiumBase_le_maximum (p : Params) (a : Activity) (m : Nat) (b : Rat) :
-    premiumBase p a m b ≤ maximumBase p := by
+theorem premiumBase_le_maximum (p : Params) (a : Activity) (m : Nat) (b : Rat) (d : Nat := m) :
+    premiumBase p a m b d ≤ maximumBase p := by
   have maximum : (0 : Rat) ≤ maximumBase p := Rat.intCast_nonneg.mpr (maximumBase_nonneg p)
   unfold premiumBase
   split <;> grind
 
-theorem premiumFor_nonneg (p : Params) (a : Activity) (m : Nat) (b : Rat) : 0 ≤ premiumFor p a m b := by
-  have base := premiumBase_nonneg p a m b
-  have upper := @Rat.le_ceil (percent ratePct (premiumBase p a m b))
+theorem premiumFor_nonneg (p : Params) (a : Activity) (m : Nat) (b : Rat) (d : Nat := m) :
+    0 ≤ premiumFor p a m b d := by
+  have base := premiumBase_nonneg p a m b d
+  have upper := @Rat.le_ceil (percent ratePct (premiumBase p a m b d))
   apply Rat.intCast_nonneg.mp
   simp only [premiumFor, percent, ratePct] at *
   grind
 
 /-- Pojistne neprekroci pojistne z maximalniho vymerovaciho zakladu. -/
-theorem premiumFor_le_maximum (p : Params) (a : Activity) (m : Nat) (b : Rat) :
-    premiumFor p a m b ≤ (percent ratePct (maximumBase p)).ceil := by
-  have base := premiumBase_le_maximum p a m b
+theorem premiumFor_le_maximum (p : Params) (a : Activity) (m : Nat) (b : Rat) (d : Nat := m) :
+    premiumFor p a m b d ≤ (percent ratePct (maximumBase p)).ceil := by
+  have base := premiumBase_le_maximum p a m b d
   apply ceil_mono
   simp only [percent, ratePct]
   grind
 
 /-- Ucastnik neplati mene nez z minimalniho vymerovaciho zakladu. -/
-theorem premiumFor_ge_minimum {p : Params} {a : Activity} {m : Nat} {b : Rat}
-    (hp : participates p a m b = true) (hle : minimumBase p a m ≤ maximumBase p) :
-    (percent ratePct (minimumBase p a m)).ceil ≤ premiumFor p a m b := by
+theorem premiumFor_ge_minimum {p : Params} {a : Activity} {m d : Nat} {b : Rat}
+    (hp : participates p a d b = true) (hle : minimumBase p a m ≤ maximumBase p) :
+    (percent ratePct (minimumBase p a m)).ceil ≤ premiumFor p a m b d := by
   have cap : (minimumBase p a m : Rat) ≤ maximumBase p := Rat.intCast_le_intCast.mpr hle
   apply ceil_mono
-  simp only [premiumBase_of_participates hp, percent, ratePct]
+  simp only [premiumBase_of_participates hp m, percent, ratePct]
   grind
 
 /-- **Pod hranici minima uz nizsi zaklad pojistne nesnizi.** Dva ucastnici se stejnym poctem
 mesicu, jejichz 55 % danoveho zakladu nepresahne minimalni vymerovaci zaklad, plati stejne. -/
-theorem premiumFor_const_below_minimum {p : Params} {a : Activity} {m : Nat} {b b' : Rat}
-    (hp : participates p a m b = true) (hp' : participates p a m b' = true)
+theorem premiumFor_const_below_minimum {p : Params} {a : Activity} {m d : Nat} {b b' : Rat}
+    (hp : participates p a d b = true) (hp' : participates p a d b' = true)
     (h : assessmentBase b ≤ minimumBase p a m) (h' : assessmentBase b' ≤ minimumBase p a m) :
-    premiumFor p a m b = premiumFor p a m b' := by
-  have base : premiumBase p a m b = premiumBase p a m b' := by
-    rw [premiumBase_of_participates hp, premiumBase_of_participates hp']
+    premiumFor p a m b d = premiumFor p a m b' d := by
+  have base : premiumBase p a m b d = premiumBase p a m b' d := by
+    rw [premiumBase_of_participates hp m, premiumBase_of_participates hp' m]
     have := Rat.intCast_le_intCast.mpr (Rat.ceil_le_iff.mpr h)
     have := Rat.intCast_le_intCast.mpr (Rat.ceil_le_iff.mpr h')
     grind
   simp only [premiumFor, base]
 
 /-- **Pojistne je neklesajici v danovem zakladu**, a to i pres hranici ucasti pri vedlejsi cinnosti. -/
-theorem premiumFor_mono (p : Params) (a : Activity) (m : Nat) {b b' : Rat} (h : b ≤ b') :
-    premiumFor p a m b ≤ premiumFor p a m b' := by
-  cases hb : participates p a m b with
+theorem premiumFor_mono (p : Params) (a : Activity) (m : Nat) {b b' : Rat} (h : b ≤ b') (d : Nat := m) :
+    premiumFor p a m b d ≤ premiumFor p a m b' d := by
+  cases hb : participates p a d b with
   | false =>
-    rw [premiumFor_of_not_participates hb]
-    exact premiumFor_nonneg p a m b'
+    rw [premiumFor_of_not_participates hb m]
+    exact premiumFor_nonneg p a m b' d
   | true =>
-    have hb' := participates_mono p a m h hb
+    have hb' := participates_mono p a d h hb
     have raw : assessmentBase b ≤ assessmentBase b' := by
       simp only [assessmentBase, percent, baseSharePct]
       grind
     have := Rat.intCast_le_intCast.mpr (ceil_mono raw)
     apply ceil_mono
-    simp only [premiumBase_of_participates hb, premiumBase_of_participates hb', percent, ratePct]
+    simp only [premiumBase_of_participates hb m, premiumBase_of_participates hb' m, percent, ratePct]
     grind
 
 /-- Pri hlavni cinnosti dalsi zapocteny mesic pojistne nesnizi. -/
@@ -175,10 +178,10 @@ theorem premiumFor_mono_months (p : Params) {m m' : Nat} (h : m ≤ m') (b : Rat
 
 /-- U ucastnika omezuje prirustek pojistneho postupny vypocet z prirustku danoveho zakladu.
 Zaokrouhluje se vymerovaci zaklad (§ 5d) i samotne pojistne (§ 7 odst. 3). -/
-theorem premiumFor_marginal {p : Params} {a : Activity} {m : Nat} {b b' : Rat} (h : b ≤ b')
-    (hp : participates p a m b = true) :
-    premiumFor p a m b' - premiumFor p a m b ≤ (percent ratePct (assessmentBase (b' - b)).ceil).ceil := by
-  have hp' := participates_mono p a m h hp
+theorem premiumFor_marginal {p : Params} {a : Activity} {d : Nat} {b b' : Rat} (h : b ≤ b')
+    (hp : participates p a d b = true) (m : Nat := d) :
+    premiumFor p a m b' d - premiumFor p a m b d ≤ (percent ratePct (assessmentBase (b' - b)).ceil).ceil := by
+  have hp' := participates_mono p a d h hp
   let step := (assessmentBase (b' - b)).ceil
   have raw : assessmentBase b' ≤ assessmentBase b + (step : Rat) := by
     have := @Rat.le_ceil (assessmentBase (b' - b))
@@ -192,12 +195,12 @@ theorem premiumFor_marginal {p : Params} {a : Activity} {m : Nat} {b b' : Rat} (
     have := @Rat.le_ceil (assessmentBase (b' - b))
     simp only [step, assessmentBase, percent, baseSharePct] at *
     grind
-  have upper := @Rat.le_ceil (percent ratePct (premiumBase p a m b))
+  have upper := @Rat.le_ceil (percent ratePct (premiumBase p a m b d))
   have limit := @Rat.le_ceil (percent ratePct step)
-  have bound : premiumFor p a m b' ≤ premiumFor p a m b + (percent ratePct step).ceil := by
+  have bound : premiumFor p a m b' d ≤ premiumFor p a m b d + (percent ratePct step).ceil := by
     apply Rat.ceil_le_iff.mpr
     rw [Rat.intCast_add]
-    simp only [premiumFor, premiumBase_of_participates hp, premiumBase_of_participates hp',
+    simp only [premiumFor, premiumBase_of_participates hp m, premiumBase_of_participates hp' m,
       percent, ratePct] at *
     grind
   change _ ≤ (percent ratePct step).ceil
@@ -205,10 +208,10 @@ theorem premiumFor_marginal {p : Params} {a : Activity} {m : Nat} {b b' : Rat} (
 
 /-- Kazdych dalsich 1 000 Kc dilciho zakladu § 7 zvysi ucastnikovi pojistne nejvyse o 161 Kc
 (16,06 %). -/
-theorem premium_per_thousand {p : Params} {a : Activity} {m : Nat} {b b' : Rat} (h : b ≤ b')
-    (h' : b' ≤ b + 1000) (hp : participates p a m b = true) :
-    premiumFor p a m b' - premiumFor p a m b ≤ 161 := by
-  have step := premiumFor_marginal h hp
+theorem premium_per_thousand {p : Params} {a : Activity} {d : Nat} {b b' : Rat} (h : b ≤ b')
+    (h' : b' ≤ b + 1000) (hp : participates p a d b = true) (m : Nat := d) :
+    premiumFor p a m b' d - premiumFor p a m b d ≤ 161 := by
+  have step := premiumFor_marginal h hp m
   have base : (assessmentBase (b' - b)).ceil ≤ 550 := by
     apply Rat.ceil_le_iff.mpr
     simp only [assessmentBase, percent, baseSharePct]
@@ -222,16 +225,16 @@ theorem premium_per_thousand {p : Params} {a : Activity} {m : Nat} {b b' : Rat} 
 
 /-- § 14 odst. 11: zalohy zaplacene za rok bez ucasti na pojisteni jsou cele preplatkem. -/
 theorem settlement_without_participation {p : Params} {a : Activity} {m : Nat} {b : Rat}
-    (h : participates p a m b = false) (paid refunded : Int) :
-    settlement (premiumFor p a m b) paid refunded = -(paid - refunded) := by
-  simp [settlement, premiumFor_of_not_participates h]
+    (h : participates p a m b = false) (paid refunded : Int) (minimumMonths : Nat := m) :
+    settlement (premiumFor p a minimumMonths b m) paid refunded = -(paid - refunded) := by
+  simp [settlement, premiumFor_of_not_participates h minimumMonths]
 
 /-- Zpusob vydaju, ktery da nizsi dilci zaklad § 7, neda vyssi pojistne. -/
 theorem premium_flat_le_actual (p : Params) (a : Activity) (m : Nat) (s : SelfEmployed)
-    (h : s.actualExpenses ≤ s.flatExpenses) :
-    premium p a m { selfEmployed := { s with mode := .flat } } ≤
-    premium p a m { selfEmployed := { s with mode := .actual } } :=
-  premiumFor_mono p a m ((partial7_flat_le_actual_iff s).mpr h)
+    (h : s.actualExpenses ≤ s.flatExpenses) (d : Nat := m) :
+    premium p a m { selfEmployed := { s with mode := .flat } } d ≤
+    premium p a m { selfEmployed := { s with mode := .actual } } d :=
+  premiumFor_mono p a m ((partial7_flat_le_actual_iff s).mpr h) d
 
 /-! ## Rok 2026: ucast pri vedlejsi cinnosti -/
 
@@ -259,6 +262,11 @@ theorem secondary_participation_iff_2026 (b : Rat) :
 /-- Pri dilcim zakladu 117 520 Kc ucast nevznika, pri 117 521 Kc uz ano. -/
 theorem secondary_participation_threshold_2026 :
     participates p2026 .secondary 12 117520 = false ∧ participates p2026 .secondary 12 117521 = true := by
+  decide +kernel
+
+/-- Pri dvanacti mesicich pro minimum rozhoduje u zakladu 110 000 Kc o ucasti jediny mesic § 10 odst. 3. -/
+theorem secondary_distinct_months_2026 :
+    premiumFor p2026 .secondary 12 110000 12 = 0 ∧ premiumFor p2026 .secondary 12 110000 11 = 18877 := by
   decide +kernel
 
 /-- **Skok na hranici ucasti.** Pod rozhodnou castkou se pri celorocni vedlejsi cinnosti neplati nic.
@@ -350,7 +358,7 @@ theorem premium_full_year_minimum_2026 {b : Rat} (h : b ≤ 373941) : premiumFor
 /-- Rocni pojistne pri celorocni hlavni cinnosti v roce 2026 neklesne pod 60 056 Kc. -/
 theorem premium_lower_bound_2026 (b : Rat) : 60056 ≤ premiumFor p2026 .main 12 b := by
   have minimum : (percent ratePct (minimumBase p2026 .main 12)).ceil = 60056 := by decide +kernel
-  have := premiumFor_ge_minimum (participates_main p2026 12 b) (by decide +kernel)
+  have := premiumFor_ge_minimum (m := 12) (participates_main p2026 12 b) (by decide +kernel)
   omega
 
 /-- Zaokrouhleni nahoru drzi pojistne 60 056 Kc jeste do dilciho zakladu 373 947 Kc. Prvni vyssi
