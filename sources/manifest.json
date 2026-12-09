@@ -1,0 +1,97 @@
+{
+  "release": "2026-12-09",
+  "exports": {
+    "003PravniAktZneniFragment.json.gz": {
+      "url": "https://opendata.eselpoint.cz/datove-sady-esbirka/003PravniAktZneniFragment.json.gz",
+      "sha256": "ca2bfb11f804612907fa7570a3a6b3e5dae64ea900dee72d8e564c61697c3883",
+      "bytes": 1243801809
+    },
+    "004PravniAktFragment.json.gz": {
+      "url": "https://opendata.eselpoint.cz/datove-sady-esbirka/004PravniAktFragment.json.gz",
+      "sha256": "4cfc6d592e4b075a4bd6eae65350531300b195f91c4d25b67fed1eea8d966e42",
+      "bytes": 533955934
+    },
+    "006PravniAktMetadata.json.gz": {
+      "url": "https://opendata.eselpoint.cz/datove-sady-esbirka/006PravniAktMetadata.json.gz",
+      "sha256": "00fa9f7950ac2462d187b2924bf5a00c5058d27410181cfc95a25a29bef23958",
+      "bytes": 6274141
+    }
+  },
+  "versions": [
+    {
+      "eli": "/eli/cz/sb/1992/586/2020-11-03/dokument",
+      "effective": "2020-11-03",
+      "fragments": 2636
+    },
+    {
+      "eli": "/eli/cz/sb/1992/586/2021-01-01/dokument",
+      "effective": "2021-01-01",
+      "fragments": 2773
+    },
+    {
+      "eli": "/eli/cz/sb/1992/586/2026-01-01/dokument",
+      "effective": "2026-01-01",
+      "fragments": 3180
+    },
+    {
+      "eli": "/eli/cz/sb/1992/586/2026-08-01/dokument",
+      "effective": "2026-08-01",
+      "fragments": 3178
+    },
+    {
+      "eli": "/eli/cz/sb/1992/586/2027-01-01/dokument",
+      "effective": "2027-01-01",
+      "fragments": 3304
+    },
+    {
+      "eli": "/eli/cz/sb/1992/589/2026-01-01/dokument",
+      "effective": "2026-01-01",
+      "fragments": 608
+    },
+    {
+      "eli": "/eli/cz/sb/1992/589/2026-11-01/dokument",
+      "effective": "2026-11-01",
+      "fragments": 607
+    },
+    {
+      "eli": "/eli/cz/sb/1992/592/2026-11-01/dokument",
+      "effective": "2026-11-01",
+      "fragments": 681
+    },
+    {
+      "eli": "/eli/cz/sb/2009/280/2026-01-01/dokument",
+      "effective": "2026-01-01",
+      "fragments": 2411
+    },
+    {
+      "eli": "/eli/cz/sb/2020/386/2021-01-01/dokument",
+      "effective": "2021-01-01",
+      "fragments": 101
+    },
+    {
+      "eli": "/eli/cz/sb/2022/128/2025-02-11/dokument",
+      "effective": "2025-02-11",
+      "fragments": 46
+    },
+    {
+      "eli": "/eli/cz/sb/2025/356/0000-00-00/dokument",
+      "effective": "2025-09-24",
+      "fragments": 16
+    },
+    {
+      "eli": "/eli/cz/sb/2025/360/2027-01-01/dokument",
+      "effective": "2027-01-01",
+      "fragments": 934
+    },
+    {
+      "eli": "/eli/cz/sb/2025/365/2026-01-01/dokument",
+      "effective": "2026-01-01",
+      "fragments": 44
+    },
+    {
+      "eli": "/eli/cz/sb/2026/180/2027-01-01/dokument",
+      "effective": "2027-01-01",
+      "fragments": 504
+    }
+  ]
+}

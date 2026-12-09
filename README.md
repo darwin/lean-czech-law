@@ -89,11 +89,9 @@ do `Quotes.lean` svého tématu; `tools/check_quotes.py` je najde sám.
 
 ## Zdroj dat
 
-e-Sbírka vydává denně exporty všech předpisů a všech jejich znění rozložené na fragmenty s ELI cestou
-(`norma/cast_1/par_16/odst_1/pism_a`) a s označenými odkazy mezi nimi. `just fetch` stáhne dva potřebné exporty
-(asi 1,8 GB), `just sources` z nich vytáhne použité předpisy do `sources/esbirka/`: zákon o daních z příjmů ve zněních 2020-11-03,
-2021-01-01, 2026-01-01, 2026-08-01 a 2027-01-01, daňový řád, oba zákony o pojistném a dva prováděcí předpisy
-s parametry pro rok 2026.
+[Manifest dávky](sources/manifest.json) uvádí vydání, URL, velikost a SHA-256 každého exportu, původní ELI, účinnost a očekávaný počet uzlů každého znění. Příkaz `just fetch` ověří tři archivy (cca 1,8 GB) před nahrazením místních souborů. `just sources` ověří jejich totožnost, účinnost nedatovaného sdělení podle metadat a propojení fragmentů před zveřejněním celé sady.
+
+Adresy vydavatele poskytují denní export. Pokud už obsahují novější dávku, použijte archivované soubory odpovídající hashům, např. `just bulk=/cesta/k/davce sources`. Pro běžný `just check` jsou potřebná znění přiložena v repozitáři.
 
 ## Hranice modelu
 

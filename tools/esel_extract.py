@@ -98,7 +98,7 @@ def items(path):
             raise ValueError("Chybi seznam polozek nebo za exportem nasleduji dalsi data")
 
 
-def extract(bulk, target, acts, requested):
+def extract(bulk, target, acts, requested, expected_counts=None):
     rows = defaultdict(list)
     needed = set()
     counts = Counter()
@@ -143,6 +143,9 @@ def extract(bulk, target, acts, requested):
     absent = acts - {act for act, _ in rows}
     if missing or absent:
         raise ValueError(f"Chybejici akty nebo zneni: {sorted(absent)} {sorted(missing)}")
+
+    if expected_counts and any(counts[key] != n for key, n in expected_counts.items()):
+        raise ValueError("Pocty fragmentu neodpovidaji manifestu")
 
     texts = {}
     for it in items(bulk / "004PravniAktFragment.json.gz"):

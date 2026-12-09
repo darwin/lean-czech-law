@@ -22,3 +22,14 @@ def output_directory(target):
             if previous.exists():
                 previous.rename(target)
             raise
+
+
+def manifest():
+    import json
+    path = Path(__file__).resolve().parents[1] / "sources" / "manifest.json"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def version_key(entry):
+    _, _, _, collection, year, number, version, _ = entry["eli"].split("/")
+    return f"{collection}/{year}/{number}", version
