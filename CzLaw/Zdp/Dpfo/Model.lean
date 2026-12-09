@@ -81,12 +81,15 @@ inductive Invalidity where
   | third
   deriving Repr, DecidableEq
 
+/-- Kladne poradi v domacnosti podle § 35c odst. 1. -/
+abbrev ChildOrder := { n : Nat // 0 < n }
+
 /-- Dite, na ktere poplatnik uplatnuje danove zvyhodneni. -/
 structure Child where
   /-- Poradi ditete mezi vyzivovanymi detmi ve spolecne domacnosti (1 = prvni).
   Rozhoduje o castce (§ 35c odst. 1: deti v domacnosti se posuzuji dohromady), i kdyz
   si rodice deti rozdeli. -/
-  order : Nat
+  order : ChildOrder
   /-- Diteti je priznan narok na prukaz ZTP/P (§ 35c odst. 7: dvojnasobek). -/
   ztpp : Bool := false
   deriving Repr
@@ -94,9 +97,9 @@ structure Child where
 /-- Deti v poradi 1, 2, 3, … podle seznamu priznaku ZTP/P (vsechny uplatnuje jeden poplatnik). -/
 def kidsFrom (i : Nat) : List Bool → List Child
   | [] => []
-  | k :: ks => { order := i, ztpp := k } :: kidsFrom (i + 1) ks
+  | k :: ks => { order := ⟨i + 1, by omega⟩, ztpp := k } :: kidsFrom (i + 1) ks
 
-def kids (ks : List Bool) : List Child := kidsFrom 1 ks
+def kids (ks : List Bool) : List Child := kidsFrom 0 ks
 
 /-- Udaje pro slevy a zvyhodneni (za cely rok; mesicni pomer § 35ba odst. 3 a
 § 35c odst. 10 model zatim neresi). -/
@@ -233,7 +236,7 @@ def credits35ba (x : Personal) : Int :=
 
 /-- § 35c odst. 1 a 7: castka zvyhodneni na dite podle poradi v domacnosti (1 = prvni). -/
 def childAmount (c : Child) : Int :=
-  let a := if c.order ≤ 1 then childFirst else if c.order = 2 then childSecond else childThird
+  let a := if c.order.val = 1 then childFirst else if c.order.val = 2 then childSecond else childThird
   if c.ztpp then 2 * a else a
 
 def childrenBenefit : List Child → Int

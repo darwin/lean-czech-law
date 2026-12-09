@@ -64,12 +64,18 @@ def parseTaxpayer (j : InputObj) : Except String Taxpayer := do
   let children ← a.toList.zipIdx.mapM fun (v, i) => do
     let path := s!"{p.path}.deti[{i}]"
     match v with
-    | .bool b => pure ({ order := i + 1, ztpp := b } : Child)
+    | .bool b => pure ({ order := ⟨i + 1, by omega⟩, ztpp := b } : Child)
     | _ =>
       let child ← inputObj path v ["poradi", "ztpp"]
       let n ← num child "poradi"
-      if n < 1 then throw s!"{path}.poradi musi byt kladne cele cislo"
-      pure { order := n.toNat, ztpp := ← flag child "ztpp" }
+      if h : 0 < n.toNat then
+        pure { order := ⟨n.toNat, h⟩, ztpp := ← flag child "ztpp" }
+      else throw s!"{path}.poradi musi byt kladne cele cislo"
+  let mut seen : Std.TreeSet Nat := ∅
+  for (child, i) in children.zipIdx do
+    if seen.contains child.order.val then
+      throw s!"{p.path}.deti[{i}].poradi: poradi {child.order.val} je pouzito dvakrat"
+    seen := seen.insert child.order.val
   let .ok months := (d.field "urokyMesicu" (toJson 12)).getNat?
     | throw s!"{d.path}.urokyMesicu musi byt pocet mesicu 0 az 12"
   if months > 12 then throw s!"{d.path}.urokyMesicu musi byt pocet mesicu 0 az 12"
