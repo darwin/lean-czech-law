@@ -29,27 +29,33 @@ kontrolované proti otevřeným datům e-Sbírky. Co projekt umí a kde jsou hra
 **Formát:** `<scope>: <popis>` na prvním řádku, bez conventional-commits prefixů (`feat:`, `fix:`, …).
 Scope je oblast repa, ne typ změny.
 
-- **Popis** česky **bez diakritiky**, malé počáteční písmeno, bez tečky na konci, do 72 znaků celého řádku.
+- **Předmět** má jedinou větu česky **bez diakritiky**, s malým počátečním písmenem a bez tečky na konci.
+  Celý první řádek včetně scope má nejvýše 72 znaků.
   Zkratky a vlastní jména drží přirozené psaní (`DPFO`, `CLI`, `Lean`, `JSON`). Jediný povolený ne-ASCII znak
   je `§`. Rozkazovací způsob jako dosud (`over rozsah mesicu`, `pridej vetu o …`).
-- **Scope** je lowercase slug podle tabulky níže. Víc oblastí spoj `+` (`dpfo+cli: …`); bez scope jen
-  výjimečně u změny napříč celým repem.
+- **Scope** je lowercase slug podle hlavního důvodu změny. Oprava výpočtu nebo důkazu DPFO má scope
+  `dpfo`, i když vyžaduje nové pole JSON, úpravu příkladu, citaci nebo doplnění návodu. Scope `cli`
+  použij, když je cílem samotné rozhraní, například validace JSON, hlášení chyby nebo zobrazení tabulky.
+  Oblasti spoj `+` jen tehdy, mají-li v témže logickém celku rovnocennou úlohu. Bez scope jen výjimečně
+  u změny napříč celým repem.
 
   | scope | oblast |
   | --- | --- |
   | `dpfo` | model DPFO v `CzLaw/Zdp/Dpfo/` (pravidla, věty, skoky, citace) |
   | `danovy-rad` | `CzLaw/DanovyRad.lean` |
   | `czlaw` | společné moduly `CzLaw/Basic.lean`, `CzLaw/Quote.lean`, kořen `CzLaw.lean` |
-  | `cli` | `Main.lean` a příklady v `examples/` |
+  | `cli` | uživatelské rozhraní příkazu `dpfo`, vstup, diagnostika a výstup |
   | `tools` | skripty v `tools/` (nebo přímo název skriptu, např. `check-quotes`) |
   | `sources` | texty předpisů v `sources/esbirka/` |
   | `docs` | `README.md`, `doc/`, `AGENTS.md` |
   | `build` | `lakefile.toml`, `lean-toolchain`, `lake-manifest.json`, `justfile`, CI |
 
   Nový předpis nebo téma dostane scope podle svého adresáře (`dppo`, `pojistne`).
-- **Tělo — proč, ne co.** Netriviální commit nese za prázdným řádkem krátké zdůvodnění česky bez diakritiky:
-  ustanovení zákona (`§ 15 odst. 4`), výkladová otázka, nález z revize, chybný scénář. Triviální commit (překlep,
-  přesun) tělo nepotřebuje. Trailery (`Revize: …`, `Co-Authored-By: …`) patří až na konec těla.
+- **Tělo** odděl od předmětu prázdným řádkem. Napiš ho česky bez diakritiky v celých větách.
+  Každá věta začíná velkým písmenem a končí tečkou. Vysvětli důvod změny a podle potřeby přidej
+  ustanovení zákona, konkrétní scénář nebo ověřený výsledek. U triviální opravy lze tělo vynechat.
+- **Trailery** odděl od těla prázdným řádkem. U práce vytvořené modelem uveď `Model: <použitý model>`.
+  Při zapracování číslované revize přidej `Revize: <číslo>/<počet>`. Zachovej původní spoluautorství.
 - **Jeden commit, jeden logický celek.** Oprava nad rámec úkolu jde do vlastního commitu. Commit nesmí
   rozbít `just check`.
 - **Commituj jen explicitní cesty** (`git commit -- <cesty>` nebo `git add <cesty>`), nikdy `git add -A` ani
