@@ -6,12 +6,12 @@ bulk := ".tmp/esel/.bulk"
 build:
     lake build
 
-# build + kontrola citaci + overeni nalezu + ukazkove varianty
+# overi model, citace, historicka zneni, extrakci zdroju a rozhrani prikazu
 check: build
     python3 -I tools/check_quotes.py
     python3 -BEs tools/test_esel_extract.py
     python3 -BEs tools/findings.py
-    lake exe dpfo examples/varianty.json
+    python3 -I tools/test_cli.py
 
 # stahne a overi vsechny exporty vydani v manifestu
 fetch:

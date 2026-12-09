@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Regrese vstupu, sloupcu, mezivysledku a navratovych kodu verejnych prikazu."""
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+DPFO = ROOT / ".lake/build/bin/dpfo"
+EXAMPLES = ROOT / "examples"
+LAW_SHOW = [sys.executable, "-I", ROOT / "tools/law_show.py",
+            ROOT / "sources/esbirka/sb-1992-586/2026-08-01.jsonl"]
+
+
+def invoke(*args):
+    return subprocess.run(args, capture_output=True, text=True, encoding="utf-8")
+
+
+class CommandLineTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.input = Path(directory.name) / "vstup.json"
+
+    def calculate(self, data):
+        self.input.write_text(json.dumps(data), encoding="utf-8")
+        return invoke(DPFO, self.input)
+
+    def table(self, *variants):
+        result = self.calculate({"varianty": variants})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rows = {}
+        for line in result.stdout.splitlines()[2:]:
+            label, *cells = (cell.strip() for cell in line.split(" | "))
+            self.assertEqual(len(cells), len(variants), line)
+            self.assertNotIn(label, rows)
+            rows[label] = cells
+        return rows
+
+    def assert_error(self, result, status, message):
+        self.assertEqual(result.returncode, status)
+        self.assertEqual(result.stdout, "")
+        self.assertIn(message, result.stderr)
+
+    def test_published_example(self):
+        result = invoke(DPFO, EXAMPLES / "varianty.json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, (EXAMPLES / "varianty.txt").read_text(encoding="utf-8"))
+
+    def test_deductions_and_cash(self):
+        rows = self.table(
+            {"zamestnani": 1000000, "odpocty": {"dary": 300000}},
+            {"zamestnani": 600000, "odpocty": {"urokyStare": 300000}},
+            {"zamestnani": 600000, "odpocty": {"dary": 10000},
+             "tok": {"prijato": 600000, "zaplaceno": 10000}})
+        self.assertEqual(rows["nezdanitelne casti § 15"], ["300 000", "300 000", "10 000"])
+        self.assertEqual(rows["predepsana dan § 38b"], ["74 160", "14 160", "57 660"])
+        self.assertEqual(rows["penezni tok po rocni DPFO"], ["-", "-", "532 340"])
+
+    def test_income_and_rounding(self):
+        rows = self.table(
+            {"ostatni": {"cpUhrn": 110000, "cpPrijmy": 20000, "cpNaklady": 12000}},
+            {"ostatni": {"kryptoBezTestu": 20000, "kryptoNakladyBezTestu": 12000}},
+            {"zamestnani": 300099, "osvc": {"remeslo": 1, "zivnost": 2}},
+            {"najem": {"prijmy": 7}})
+        self.assertEqual(rows["dilci zaklad § 10"], ["8 000", "8 000", "0", "0"])
+        self.assertEqual(rows["dilci zaklad § 7"][2], "1")
+        self.assertEqual(rows["zaklad zaokr. § 16/2"][2], "300 100")
+        self.assertEqual(rows["dilci zaklad § 9"][3], "4,9")
+        self.assertNotIn("penezni tok po rocni DPFO", rows)
+
+    def test_assessment_and_annual_bonus(self):
+        rent = {"najem": {"prijmy": 205700, "vydaje": "skutecne"}}
+        children = {"osobni": {"deti": [False, False]}}
+        rows = self.table(rent, dict(rent, vybranoSrazkou=True),
+                          dict(children, zamestnani=134399), dict(children, zamestnani=134400))
+        self.assertEqual(rows["dan poplatnika § 16ab"][:2], ["15", "15"])
+        self.assertEqual(rows["predepsana dan § 38b"][:2], ["0", "15"])
+        self.assertEqual(rows["narok na zvyhodneni § 35c"][2:], ["37 524", "37 524"])
+        self.assertEqual(rows["uplatnena sleva na dite"][2:], ["0", "0"])
+        self.assertEqual(rows["rocni narok na bonus"][2:], ["0", "37 524"])
+        self.assertEqual(rows["rocni dan minus narok na bonus"][2:], ["0", "-37 524"])
+
+    def test_wide_columns(self):
+        names = ["Varianta se shodnym zacatkem A", "Varianta se shodnym zacatkem B"]
+        rows = self.table(*({"nazev": n, "zamestnani": 12345678901234567} for n in names))
+        self.assertEqual(rows["Varianta"], ["1. " + names[0], "2. " + names[1]])
+        self.assertEqual(rows["dilci zaklad § 6"], ["12 345 678 901 234 567"] * 2)
+
+    def test_invalid_inputs(self):
+        cases = [
+            ({"varianty": []}, "$.varianty"),
+            ({"varianty": [42]}, "$.varianty[0]"),
+            ({"varianty": [{}, {"zamestnaniX": 1}]}, "$.varianty[1].zamestnaniX"),
+            ({"varianty": [{"zamestnani": None}]}, "$.varianty[0].zamestnani"),
+            ({"varianty": [{"osvc": "pausal"}]}, "$.varianty[0].osvc"),
+            ({"varianty": [{"nazev": False}]}, "$.varianty[0].nazev"),
+            ({"varianty": [{"nazev": " "}]}, "$.varianty[0].nazev"),
+            ({"varianty": [{"najem": {"vydaje": "chyba"}}]}, "$.varianty[0].najem.vydaje"),
+            ({"varianty": [{"odpocty": {"urokyMesicu": 13}}]}, "$.varianty[0].odpocty.urokyMesicu"),
+            ({"varianty": [{"odpocty": {"dary": -1}}]}, "$.varianty[0].odpocty.dary"),
+            ({"varianty": [{"ostatni": {"cpPrijmy": 100000.01}}]}, "$.varianty[0].ostatni.cpPrijmy"),
+            ({"varianty": [{"ostatni": {"cpPrijmy": 2, "cpUhrn": 1}}]}, "$.varianty[0].ostatni.cpUhrn"),
+            ({"varianty": [{"tok": {"prijato": 1}}]}, "$.varianty[0].tok.zaplaceno"),
+            ({"varianty": [{"osobni": {"deti": [{"poradi": 2}, False]}}]}, "$.varianty[0].osobni.deti[1].poradi"),
+        ]
+        for data, path in cases:
+            with self.subTest(data=data):
+                self.assert_error(self.calculate(data), 1, path)
+
+    def test_usage_and_file_errors(self):
+        self.assert_error(invoke(DPFO), 2, "pouziti")
+        self.assert_error(invoke(DPFO, self.input), 1, str(self.input))
+        self.input.write_text("{", encoding="utf-8")
+        self.assert_error(invoke(DPFO, self.input), 1, "chyba")
+
+    def test_law_subtree(self):
+        path = "norma/cast_1/par_16"
+        valid = invoke(*LAW_SHOW, path)
+        self.assertEqual(valid.returncode, 0, valid.stderr)
+        self.assertIn("cast_1/par_16/odst_1/pism_a", valid.stdout)
+        self.assertNotIn("cast_1/par_16a", valid.stdout)
+        self.assert_error(invoke(*LAW_SHOW, path, path + "/chybi"), 1, path + "/chybi")
+
+
+if __name__ == "__main__":
+    unittest.main()
