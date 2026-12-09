@@ -1,0 +1,113 @@
+# lean-czech-law
+
+České právo jako formální model v [Lean 4](https://lean-lang.org). První předpis: daň z příjmů fyzických osob
+(zákon č. 586/1992 Sb.).
+Výpočet daně za rok je spustitelná funkce, vlastnosti zákona jsou věty ověřené jádrem Leanu a každá částka
+v modelu má doslovnou citaci ustanovení, kterou skript ověřuje proti otevřeným datům
+[e-Sbírky](https://opendata.eselpoint.cz/).
+
+Projekt navazuje na úvahy o jazyce [Catala](https://catala-lang.org) (2023–2025) a na kanadský projekt
+[lean-canadian-law](https://github.com/richardsondx/lean-canadian-law), který v Leanu kontroluje křížové odkazy
+federálních zákonů. Tady jde o krok dál: model zachycuje i výpočet, ne jen strukturu.
+
+## Co umí (fáze 1)
+
+- **Výpočet za rok 2026** pro daňového rezidenta: dílčí základy § 6, § 7 (paušál i skutečné výdaje), § 9,
+  vybrané § 10 s osvobozením do limitu (cenné papíry, kryptoaktiva, příležitostné příjmy), skladba základu podle
+  § 5, nezdanitelné části § 15 (dary, úroky, spoření na stáří), daň § 16 se zaokrouhlením, slevy § 35ba
+  a § 35bb, daňové zvýhodnění a bonus § 35c.
+- **Obecné věty** (`CzLaw/Zdp/Dpfo/Theorems.lean`), platné pro všechny vstupy, např. mezní sazba nikdy nepřekročí 23 %
+  nebo „zaměstnanci bez dětí se vydělat víc vyplatí vždy, až na zaokrouhlení, které stojí nejvýš 24 Kč“.
+- **Skoky** (`CzLaw/Zdp/Dpfo/Cliffs.lean`): konkrétní částky, kde koruna navíc stojí tisíce, s přesným rozdílem
+  dokázaným výpočtem v jádře Leanu.
+- **Citace** (`CzLaw/Zdp/Dpfo/Quotes.lean`, 40 úryvků) ověřené proti textu znění v `sources/esbirka/` (`tools/check_quotes.py`).
+- **Nález v textu zákona** (`tools/findings.py`): § 35c odst. 7 odkazuje na „maximální výši daňového bonusu
+  podle odstavce 3“, kterou odstavec 3 od 1. 1. 2021 neobsahuje.
+- **Varianty ze souboru** (`lake exe dpfo <soubor.json>`): tabulka výpočtu pro několik variant vedle sebe.
+
+## Jak to spustit
+
+```bash
+lake build                          # sestaví model a ověří všechny věty
+just check                          # build + citace + nález
+lake exe dpfo examples/varianty.json
+```
+
+Lean nainstaluje `brew install elan-init`; verzi drží `lean-toolchain`.
+
+### Formát variant
+
+```json
+{"varianty": [
+  {"nazev": "OSVČ paušál",
+   "zamestnani": 0,
+   "osvc": {"remeslo": 0, "zivnost": 1500000, "najemObchodni": 0, "jine": 0,
+            "vydaje": "pausal", "skutecneVydaje": 1000000},
+   "najem": {"prijmy": 0, "vydaje": "pausal", "skutecneVydaje": 0},
+   "ostatni": {"cpPrijmy": 0, "cpNaklady": 0, "kryptoPrijmy": 0, "kryptoNaklady": 0,
+               "prilezitostne": 0, "prilezitostneNaklady": 0},
+   "odpocty": {"dary": 0, "uroky": 0, "urokyMesicu": 12, "sporeni": 0},
+   "osobni": {"manzelSDitetemDo3": false, "prijemManzela": 0, "manzelZtpp": false,
+              "invalidita": "zadna", "ztpp": false,
+              "deti": [false, {"poradi": 3, "ztpp": false}]}}
+]}
+```
+
+Chybějící klíč je nula nebo `false`. `skutecneVydaje` se odečítají od zbylých peněz vždy (náklady vznikly),
+`vydaje` rozhoduje jen o tom, co se uplatní v dani. `deti` je seznam: prostý `true`/`false` (průkaz ZTP/P) bere
+děti v pořadí 1, 2, 3…; objekt `{"poradi": n, "ztpp": b}` určí pořadí dítěte v domácnosti, které rozhoduje
+o částce i tehdy, když si rodiče děti rozdělí (§ 35c odst. 1).
+Soubor se skutečnými částkami držte mimo repozitář.
+
+## Struktura
+
+| cesta | obsah |
+| --- | --- |
+| `CzLaw/Basic.lean` | peníze v celých Kč, zaokrouhlení (společné) |
+| `CzLaw/Quote.lean` | struktura citace (společná) |
+| `CzLaw/DanovyRad.lean` | zákon č. 280/2009 Sb.: zaokrouhlení daně (§ 146) |
+| `CzLaw/Zdp/Dpfo/Params.lean` | DPFO: parametry roku 2026 a částky ze zákona |
+| `CzLaw/Zdp/Dpfo/Model.lean` | DPFO: výpočet (`compute`) a peníze po dani (`cash`) |
+| `CzLaw/Zdp/Dpfo/Theorems.lean` | DPFO: obecné věty |
+| `CzLaw/Zdp/Dpfo/Cliffs.lean` | DPFO: skoky na konkrétních částkách |
+| `CzLaw/Zdp/Dpfo/Quotes.lean` | DPFO: doslovné citace ustanovení |
+| `Main.lean` | CLI `dpfo` pro varianty |
+| `sources/esbirka/<předpis>/<znění>` | text znění vygenerovaný z otevřených dat e-Sbírky (needitovat) |
+| `tools/` | extrakce z e-Sbírky, kontrola citací, ověření nálezu |
+| `doc/otazky.md` | otevřené výkladové otázky |
+
+### Jak přidat další předpis
+
+Struktura je `CzLaw/<předpis>/<téma>/` a jmenný prostor ji kopíruje (`CzLaw.Zdp.Dpfo`). Předpis se jmenuje
+zažitou zkratkou (`Zdp` = zákon o daních z příjmů, `DanovyRad`, do budoucna třeba `Pojistne` nebo `Dph`);
+pod ním téma, protože jeden zákon může nést víc samostatných výpočtů (`Zdp/Dpfo`, `Zdp/Dppo`). Text nového
+předpisu přidáte do `sources/esbirka/` přes `just sources` (seznam aktů v `justfile`, znění v `tools/law_text.py`) a citace
+do `Quotes.lean` svého tématu; `tools/check_quotes.py` je najde sám.
+
+## Zdroj dat
+
+e-Sbírka vydává denně exporty všech předpisů a všech jejich znění rozložené na fragmenty s ELI cestou
+(`norma/cast_1/par_16/odst_1/pism_a`) a s označenými odkazy mezi nimi. `just fetch` stáhne dva potřebné exporty
+(asi 1,8 GB), `just sources` z nich vytáhne použité předpisy do `sources/esbirka/`: zákon o daních z příjmů ve zněních 2020-11-03,
+2021-01-01, 2026-01-01, 2026-08-01 a 2027-01-01, daňový řád, oba zákony o pojistném a dva prováděcí předpisy
+s parametry pro rok 2026.
+
+## Hranice modelu
+
+Model je záměrně úzký. Co nedělá (v kódu značka `-- MODEL:`):
+
+- pojistné na sociální a zdravotní pojištění, paušální režim (§ 2a, § 7a), zálohy a roční zúčtování,
+- § 6 odst. 4 (srážková daň z malých dohod), § 8 (kapitálový majetek), § 16a (samostatný základ), § 36,
+- přenos daňové ztráty (§ 34), společníky v. o. s. a k. s., příjmy ze zahraničí, nerezidenty,
+- měsíční poměr slev a zvýhodnění (§ 35ba odst. 3, § 35c odst. 10): počítá se celý rok,
+- časový test u cenných papírů a kryptoaktiv: vstup jsou jen příjmy, které časový test neosvobodil (to je
+  zároveň výkladová volba, viz otázka 2), a model nemá strop 40 mil. Kč u kryptoaktiv (§ 4 odst. 3),
+- limit úroků 150 000 Kč platí za domácnost; vstup je podíl poplatníka a počet měsíců placení.
+
+Výkladová rozhodnutí modelu (např. „příjem podle § 6 nebo 7“ jako součet) jsou v
+[`doc/otazky.md`](doc/otazky.md).
+
+## Licence
+
+Kód je pod licencí [MIT](LICENSE). Texty předpisů v `sources/esbirka/` pocházejí z otevřených dat e-Sbírky; právní předpisy
+jsou úředními díly a autorskoprávní ochraně nepodléhají (§ 3 písm. a) zákona č. 121/2000 Sb., autorský zákon).

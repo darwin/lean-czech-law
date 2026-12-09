@@ -1,0 +1,10 @@
+name = "lean-czech-law"
+version = "0.1.0"
+defaultTargets = ["CzLaw", "dpfo"]
+
+[[lean_lib]]
+name = "CzLaw"
+
+[[lean_exe]]
+name = "dpfo"
+root = "Main"

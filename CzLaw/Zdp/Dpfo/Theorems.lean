@@ -1,0 +1,181 @@
+import CzLaw.Zdp.Dpfo.Model
+
+/-!
+# CzLaw.Zdp.Dpfo.Theorems — obecne vlastnosti modelu
+
+Vety plati pro vsechny vstupy (∀), ne jen pro vybrane priklady; dokazuje je
+rozhodovaci procedura `omega` pro linearni celociselnou aritmetiku. Vety o skocich
+na konkretnich castkach jsou v `CzLaw.Zdp.Dpfo.Cliffs`.
+-/
+
+namespace CzLaw.Zdp.Dpfo
+
+/-! ## § 16 — sazba -/
+
+/-- Dan § 16 je neklesajici v zakladu dane. -/
+theorem tax16_mono (p : Params) (_hp : 0 ≤ p.averageWage) {b b' : Int} (h : b ≤ b') :
+    tax16 p b ≤ tax16 p b' := by
+  simp only [tax16, DanovyRad.roundUpFromHalere, rateThreshold, rateThresholdMultiple, rateBasic, rateHigh, pos]
+  omega
+
+/-- Mezni sazba nikdy neprekroci 23 %: kazdych 100 Kc zakladu navic zvysi dan nejvys
+o 23 Kc (plus 1 Kc ze zaokrouhleni nahoru). -/
+theorem tax16_marginal (p : Params) (_hp : 0 ≤ p.averageWage) {b b' : Int} (h : b ≤ b') :
+    tax16 p b' - tax16 p b ≤ 23 * (b' - b) / 100 + 1 := by
+  simp only [tax16, DanovyRad.roundUpFromHalere, rateThreshold, rateThresholdMultiple, rateBasic, rateHigh, pos]
+  omega
+
+/-- Do hranice 36nasobku prumerne mzdy je dan presne 15 % (zaokrouhleno nahoru). -/
+theorem tax16_below (p : Params) {b : Int} (h : b ≤ rateThreshold p) :
+    tax16 p b = (15 * b + 99) / 100 := by
+  simp only [tax16, DanovyRad.roundUpFromHalere, rateBasic, rateHigh, pos]
+  omega
+
+/-- Na zakladu zaokrouhlenem na stovky (§ 16 odst. 2) vychazi 15 % vzdy presne,
+zaokrouhleni nahoru se uplatni az v 23% pasmu. -/
+theorem tax16_exact_hundreds (p : Params) (n : Int) (h : 100 * n ≤ rateThreshold p) :
+    tax16 p (100 * n) = 15 * n := by
+  rw [tax16_below p h]; omega
+
+/-! ## Zamestnanec bez deti -/
+
+/-- Poplatnik jen s prijmy ze zavisle cinnosti a danymi osobnimi udaji. -/
+def employee (e : Int) (x : Personal := {}) : Taxpayer := { employment := e, personal := x }
+
+theorem childrenBenefit_nonneg : ∀ (cs : List Child), 0 ≤ childrenBenefit cs
+  | [] => by simp [childrenBenefit]
+  | c :: cs => by
+    have := childrenBenefit_nonneg cs
+    simp only [childrenBenefit, childAmount, childFirst, childSecond, childThird]
+    split <;> split <;> (try split) <;> omega
+
+theorem childBenefit_nonneg (x : Personal) : 0 ≤ childBenefit x :=
+  childrenBenefit_nonneg x.children
+
+theorem employee_taxBase (e : Int) (x : Personal) : taxBase (employee e x) = pos e := by
+  simp only [taxBase, employee, partial6, partial7, partial9, partial10, SelfEmployed.income,
+    SelfEmployed.expenses, SelfEmployed.flatExpenses, Rent.expenses, exemptUpTo]
+  repeat' split
+  all_goals
+    simp only [pos, pctUp, flatCraftPct, flatTradePct, flatBizRentPct, flatOtherPct,
+      flatCraftCap, flatTradeCap, flatBizRentCap, flatOtherCap, flatRentPct, flatRentCap,
+      securitiesExemptLimit, cryptoExemptLimit, otherIncomeExemptLimit] at *
+    omega
+
+theorem employee_reducedBase (e : Int) (x : Personal) :
+    reducedBase (employee e x) = roundDown100 (pos e) := by
+  simp only [reducedBase, deductions, employee_taxBase, giftDeduction]
+  congr 1
+  simp only [employee]
+  repeat' split
+  all_goals
+    simp only [pos, pctDown, giftMinPct, giftMinAmount, giftMaxPct, mortgageCap,
+      mortgageInterestCap, retirementCap] at *
+    omega
+
+/-- Saldo zamestnance bez deti (zjednodusena forma pro dalsi vety). -/
+theorem employee_net (e : Int) (x : Personal) (hx : x.children = []) :
+    (compute p2026 (employee e x)).net =
+      pos (tax16 p2026 (roundDown100 (pos e)) - credits35ba x) := by
+  have hb : childBenefit (employee e x).personal = 0 := by
+    simp [employee, childBenefit, hx, childrenBenefit]
+  simp only [compute, hb, employee_reducedBase]
+  have hp : (employee e x).personal = x := rfl
+  rw [hp]
+  split <;> simp only [pos, bonusMin] at * <;> omega
+
+/-- Penize zamestnance bez deti: hruby prijem minus saldo. -/
+theorem employee_cash (e : Int) (x : Personal) (hx : x.children = []) :
+    cash p2026 (employee e x) = pos e - pos (tax16 p2026 (roundDown100 (pos e)) - credits35ba x) := by
+  rw [cash, employee_net e x hx]
+  simp [employee, SelfEmployed.income]
+
+/-- **Vydelat vic se zamestnanci bez deti vyplati vzdy, az na zaokrouhleni.**
+Kazda koruna hrubeho prijmu navic zvysi cisty prijem, s jedinou vyjimkou: kdyz
+prijem prekroci celou stovku, zaokrouhleni zakladu (§ 16 odst. 2) muze stat
+nejvys 24 Kc. Plati pro jakekoli slevy § 35ba. -/
+theorem employee_more_pays (x : Personal) (hx : x.children = []) {e e' : Int}
+    (h0 : 0 ≤ e) (h : e ≤ e') :
+    cash p2026 (employee e x) - 24 ≤ cash p2026 (employee e' x) := by
+  have he : pos e = e := by simp only [pos]; omega
+  have he' : pos e' = e' := by simp only [pos]; omega
+  rw [employee_cash e x hx, employee_cash e' x hx, he, he']
+  have m := tax16_marginal p2026 (by decide) (roundDown100_mono h)
+  have r1 := roundDown100_gt e
+  have r2 := roundDown100_le e' (by omega)
+  have r3 := roundDown100_mono h
+  generalize tax16 p2026 (roundDown100 e) = a at *
+  generalize tax16 p2026 (roundDown100 e') = a' at *
+  generalize roundDown100 e = b at *
+  generalize roundDown100 e' = b' at *
+  simp only [pos]
+  omega
+
+/-- Na celych stovkach je cisty prijem zamestnance bez deti neklesajici. -/
+theorem employee_more_pays_hundreds (x : Personal) (hx : x.children = []) {n n' : Int}
+    (h0 : 0 ≤ n) (h : n ≤ n') :
+    cash p2026 (employee (100 * n) x) ≤ cash p2026 (employee (100 * n') x) := by
+  rcases (show n = n' ∨ n < n' by omega) with rfl | hlt
+  · exact Int.le_refl _
+  have he : pos (100 * n) = 100 * n := by simp only [pos]; omega
+  have he' : pos (100 * n') = 100 * n' := by simp only [pos]; omega
+  have r : roundDown100 (100 * n) = 100 * n := by simp only [roundDown100]; omega
+  have r' : roundDown100 (100 * n') = 100 * n' := by simp only [roundDown100]; omega
+  rw [employee_cash _ x hx, employee_cash _ x hx, he, he', r, r']
+  have m := tax16_marginal p2026 (by decide) (b := 100 * n) (b' := 100 * n') (by omega)
+  have mono := tax16_mono p2026 (by decide) (b := 100 * n) (b' := 100 * n') (by omega)
+  generalize tax16 p2026 (100 * n) = a at *
+  generalize tax16 p2026 (100 * n') = a' at *
+  simp only [pos]
+  omega
+
+/-- Zamestnanec bez deti a dalsich slev neplati dan do rocniho prijmu 205 699 Kc
+(15 % z 205 600 Kc je presne zakladni sleva 30 840 Kc). -/
+theorem employee_zero_tax {e : Int} (h0 : 0 ≤ e) (h : e < 205700) :
+    (compute p2026 (employee e)).net = 0 := by
+  rw [employee_net e {} rfl]
+  have he : pos e = e := by simp only [pos]; omega
+  rw [he]
+  simp only [tax16, DanovyRad.roundUpFromHalere, rateThreshold, rateThresholdMultiple, rateBasic, rateHigh, p2026,
+    credits35ba, spouseCredit, creditTaxpayer, creditSpouse, spouseIncomeLimit, pos,
+    roundDown100]
+  simp
+  omega
+
+/-- ... a od 205 700 Kc uz dan plati. -/
+theorem employee_pays_from : (compute p2026 (employee 205700)).net = 15 := by decide
+
+/-! ## Obecne invarianty -/
+
+/-- Dan poplatnika neni nikdy zaporna a bonus nikdy neprekroci zvyhodneni. -/
+theorem result_bounds (p : Params) (t : Taxpayer) :
+    0 ≤ (compute p t).taxDue ∧ 0 ≤ (compute p t).bonus ∧
+    (compute p t).bonus ≤ (compute p t).childBenefit := by
+  have := childBenefit_nonneg t.personal
+  simp only [compute]
+  refine ⟨?_, ?_, ?_⟩ <;> (try split) <;> simp only [pos, bonusMin] at * <;> omega
+
+/-! ## § 7 — pausalni vydaje -/
+
+/-- Zivnostnik (60 %) nad 2 000 000 Kc prijmu: strop 1 200 000 Kc je vycerpan
+a kazda dalsi koruna prijmu jde cela do dilciho zakladu dane. -/
+theorem trade_cap (x : Int) (h : 2000000 ≤ x) :
+    partial7 { selfEmployed := { trade := x } } = x - 1200000 := by
+  simp only [partial7, SelfEmployed.income, SelfEmployed.expenses, SelfEmployed.flatExpenses,
+    pctUp, flatCraftPct, flatTradePct, flatBizRentPct, flatOtherPct, flatCraftCap,
+    flatTradeCap, flatBizRentCap, flatOtherCap]
+  omega
+
+/-- Pausal se vyplati presne tehdy, kdyz skutecne vydaje nejsou vyssi nez pausalni. -/
+theorem flat_vs_actual (s : SelfEmployed) :
+    s.income - s.flatExpenses ≤ s.income - s.actualExpenses ↔ s.actualExpenses ≤ s.flatExpenses := by
+  omega
+
+/-! ## § 10 a § 4 — osvobozeni "do limitu" je vse, nebo nic -/
+
+/-- Kdyz uhrn prijmu prekroci limit, zdani se cely zisk, ne jen cast nad limitem. -/
+theorem exempt_all_or_nothing (limit proceeds cost : Int) (h : limit < proceeds) :
+    exemptUpTo limit proceeds cost = pos (proceeds - cost) := by
+  simp only [exemptUpTo]; split <;> omega
+
+end CzLaw.Zdp.Dpfo

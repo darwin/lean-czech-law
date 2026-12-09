@@ -1,0 +1,306 @@
+import CzLaw.Basic
+import CzLaw.DanovyRad
+import CzLaw.Zdp.Dpfo.Params
+
+/-!
+# CzLaw.Zdp.Dpfo.Model — vypocet dane z prijmu fyzickych osob za rok
+
+Model rocniho vypoctu podle casti prvni zakona c. 586/1992 Sb. (a casti treti pro
+slevy a zvyhodneni) pro danoveho rezidenta CR. Poradi vypoctu sleduje radky danoveho
+priznani:
+
+1. dilci zaklady dane § 6, § 7, § 9, § 10,
+2. zaklad dane § 5 (ztrata z § 7 a § 9 snizuje jen uhrn § 7 az § 10),
+3. nezdanitelne casti § 15, zaokrouhleni na sta Kc dolu § 16 odst. 2,
+4. dan § 16 (15 % / 23 %), zaokrouhleni nahoru na cele Kc,
+5. slevy § 35ba, danove zvyhodneni a bonus § 35c, dan poplatnika § 16ab.
+
+Co model zamerne vynechava, je oznaceno `-- MODEL:` a shrnuto v README.
+-/
+
+namespace CzLaw.Zdp.Dpfo
+
+/-- Zpusob uplatneni vydaju u § 7 a § 9. -/
+inductive ExpenseMode where
+  | actual
+  | flat
+  deriving Repr, DecidableEq
+
+/-- Prijmy ze samostatne cinnosti § 7, rozdelene podle pism. § 7 odst. 7. -/
+structure SelfEmployed where
+  /-- pism. a): zemedelska vyroba a remeslna zivnost (80 %). -/
+  craft : Int := 0
+  /-- pism. b): ostatni zivnost (60 %). -/
+  trade : Int := 0
+  /-- pism. c): najem majetku v obchodnim majetku (30 %). -/
+  bizRent : Int := 0
+  /-- pism. d): jine prijmy ze samostatne cinnosti, napr. autorske (40 %). -/
+  other : Int := 0
+  mode : ExpenseMode := .flat
+  /-- Skutecne vydaje, pokud `mode = .actual`. -/
+  actualExpenses : Int := 0
+  deriving Repr
+
+/-- Prijmy z najmu § 9. -/
+structure Rent where
+  income : Int := 0
+  mode : ExpenseMode := .flat
+  actualExpenses : Int := 0
+  deriving Repr
+
+/-- Ostatni prijmy § 10 (vybrane druhy). -/
+structure Other where
+  /-- § 10 odst. 1 pism. b) bod 2: uhrn prijmu z prevodu cennych papiru, ktere
+  neosvobozuje casovy test (§ 4 odst. 1 pism. u). -/
+  securitiesProceeds : Int := 0
+  securitiesCost : Int := 0
+  /-- Prijmy z prevodu kryptoaktiv, ktere neosvobozuje casovy test (§ 4 odst. 1
+  pism. zk); osvobozeni do limitu § 4 odst. 1 pism. zj. -/
+  cryptoProceeds : Int := 0
+  cryptoCost : Int := 0
+  /-- § 10 odst. 1 pism. a): prilezitostne cinnosti a prilezitostny najem movitych veci. -/
+  occasional : Int := 0
+  occasionalCost : Int := 0
+  deriving Repr
+
+/-- Nezdanitelne casti zakladu dane § 15. -/
+structure Deductions where
+  /-- § 15 odst. 1: hodnota bezuplatnych plneni (daru). -/
+  gifts : Int := 0
+  /-- § 15 odst. 3: zaplacene uroky z uveru na bydleni (podil poplatnika). -/
+  mortgageInterest : Int := 0
+  /-- § 15 odst. 4: pocet mesicu placeni uroku (limit se krati na dvanactiny). -/
+  mortgageMonths : Nat := 12
+  /-- § 15 odst. 6: odecitatelne prispevky na produkty sporeni na stari. -/
+  retirement : Int := 0
+  deriving Repr
+
+inductive Invalidity where
+  | none
+  | firstOrSecond
+  | third
+  deriving Repr, DecidableEq
+
+/-- Dite, na ktere poplatnik uplatnuje danove zvyhodneni. -/
+structure Child where
+  /-- Poradi ditete mezi vyzivovanymi detmi ve spolecne domacnosti (1 = prvni).
+  Rozhoduje o castce (§ 35c odst. 1: deti v domacnosti se posuzuji dohromady), i kdyz
+  si rodice deti rozdeli. -/
+  order : Nat
+  /-- Diteti je priznan narok na prukaz ZTP/P (§ 35c odst. 7: dvojnasobek). -/
+  ztpp : Bool := false
+  deriving Repr
+
+/-- Deti v poradi 1, 2, 3, … podle seznamu priznaku ZTP/P (vsechny uplatnuje jeden poplatnik). -/
+def kidsFrom (i : Nat) : List Bool → List Child
+  | [] => []
+  | k :: ks => { order := i, ztpp := k } :: kidsFrom (i + 1) ks
+
+def kids (ks : List Bool) : List Child := kidsFrom 1 ks
+
+/-- Udaje pro slevy a zvyhodneni (za cely rok; mesicni pomer § 35ba odst. 3 a
+§ 35c odst. 10 model zatim neresi). -/
+structure Personal where
+  /-- Poplatnik zije ve spolecne domacnosti s manzelem a ditetem do 3 let
+  (§ 35bb odst. 2 pism. a). -/
+  spouseWithToddler : Bool := false
+  /-- Vlastni prijem manzela za rok (§ 35bb odst. 2 pism. b, odst. 4). -/
+  spouseIncome : Int := 0
+  spouseZtpp : Bool := false
+  invalidity : Invalidity := .none
+  ztpp : Bool := false
+  /-- Deti, na ktere poplatnik uplatnuje zvyhodneni. -/
+  children : List Child := []
+  deriving Repr
+
+/-- Vsechny vstupy jednoho poplatnika za jeden rok. -/
+structure Taxpayer where
+  /-- § 6: prijmy ze zavisle cinnosti zahrnovane do zakladu dane. -/
+  employment : Int := 0
+  selfEmployed : SelfEmployed := {}
+  rent : Rent := {}
+  other : Other := {}
+  deductions : Deductions := {}
+  personal : Personal := {}
+  deriving Repr
+
+/-! ## Dilci zaklady dane -/
+
+/-- § 6: dilci zaklad dane je prijem (vydaje se neuplatnuji).
+-- MODEL: § 6 odst. 4 (sradkova dan u malych dohod) a § 6 odst. 13 (zahranici)
+nejsou modelovany; vstup jsou prijmy, ktere do zakladu dane patri. -/
+def partial6 (t : Taxpayer) : Int := pos t.employment
+
+def SelfEmployed.income (s : SelfEmployed) : Int := s.craft + s.trade + s.bizRent + s.other
+
+/-- § 7 odst. 7: pausalni vydaje, kazde pismeno se svym stropem.
+Procento se zaokrouhluje na cele Kc nahoru: dilci zaklad je pak presna hodnota
+zaokrouhlena dolu a nasledne zaokrouhleni zakladu na stovky dolu (§ 16 odst. 2)
+da stejny vysledek jako vypocet bez mezikroku. Tak se model vyhne postupnemu
+zaokrouhlovani, ktere § 146 odst. 3 danoveho radu zakazuje. -/
+def SelfEmployed.flatExpenses (s : SelfEmployed) : Int :=
+  min (pctUp flatCraftPct s.craft) flatCraftCap +
+  min (pctUp flatTradePct s.trade) flatTradeCap +
+  min (pctUp flatBizRentPct s.bizRent) flatBizRentCap +
+  min (pctUp flatOtherPct s.other) flatOtherCap
+
+def SelfEmployed.expenses (s : SelfEmployed) : Int :=
+  match s.mode with
+  | .flat => s.flatExpenses
+  | .actual => s.actualExpenses
+
+/-- § 7: dilci zaklad dane; muze byt zaporny (ztrata, § 5 odst. 3). -/
+def partial7 (t : Taxpayer) : Int := t.selfEmployed.income - t.selfEmployed.expenses
+
+def Rent.expenses (r : Rent) : Int :=
+  match r.mode with
+  | .flat => min (pctUp flatRentPct r.income) flatRentCap
+  | .actual => r.actualExpenses
+
+/-- § 9: dilci zaklad dane; muze byt zaporny (ztrata, § 5 odst. 3). -/
+def partial9 (t : Taxpayer) : Int := t.rent.income - t.rent.expenses
+
+/-- Jeden druh ostatniho prijmu s osvobozenim "do limitu": pokud uhrn prijmu
+nepresahne limit, je osvobozen cely; jinak se zdani cely rozdil prijmu a vydaju.
+§ 10 odst. 4: vyssi vydaje nez prijem se nezohlednuji (ztrata se nepreda). -/
+def exemptUpTo (limit proceeds cost : Int) : Int :=
+  if proceeds ≤ limit then 0 else pos (proceeds - cost)
+
+/-- § 10: dilci zaklad dane z vybranych druhu ostatnich prijmu.
+-- MODEL: cenne papiry a kryptoaktiva jsou samostatne druhy prijmu. Casovy test
+(§ 4 odst. 1 pism. u, zk) resi uzivatel tim, co do vstupu zahrne, a do uhrnu pro
+limit 100 000 Kc se pocitaji jen prijmy, ktere casovy test neosvobodil (vyklad A
+v doc/otazky.md). Strop 40 mil. Kc pro osvobozeni kryptoaktiv casovym testem
+(§ 4 odst. 3) model nema. -/
+def partial10 (t : Taxpayer) : Int :=
+  exemptUpTo securitiesExemptLimit t.other.securitiesProceeds t.other.securitiesCost +
+  exemptUpTo cryptoExemptLimit t.other.cryptoProceeds t.other.cryptoCost +
+  exemptUpTo otherIncomeExemptLimit t.other.occasional t.other.occasionalCost
+
+/-- § 5 odst. 2 a 3: zaklad dane je soucet dilcich zakladu; ztrata z § 7 a § 9
+snizuje jen uhrn dilcich zakladu § 7 az § 10, nikoli § 6.
+-- MODEL: bez prenosu ztraty z minulych let (§ 34) a bez § 8 (kapitalovy majetek
+ze zahranici). -/
+def taxBase (t : Taxpayer) : Int :=
+  partial6 t + pos (partial7 t + partial9 t + partial10 t)
+
+/-! ## Nezdanitelne casti zakladu dane § 15 -/
+
+/-- § 15 odst. 1: dary jen nad 2 % zakladu dane nebo od 1 000 Kc, nejvyse 15 %. -/
+def giftDeduction (base gifts : Int) : Int :=
+  if base * giftMinPct < gifts * 100 ∨ giftMinAmount ≤ gifts then
+    min gifts (pctDown giftMaxPct base)
+  else 0
+
+/-- § 15 odst. 4: limit uroku 150 000 Kc, pri placeni jen po cast roku 1/12 za kazdy mesic. -/
+def mortgageCap (months : Nat) : Int := mortgageInterestCap * (min months 12 : Nat) / 12
+
+/-- Uhrn nezdanitelnych casti, nejvyse do vyse zakladu dane.
+-- MODEL: limit 150 000 Kc plati za domacnost (§ 15 odst. 4); vstup je podil
+poplatnika. -/
+def deductions (t : Taxpayer) : Int :=
+  let b := taxBase t
+  min b (giftDeduction b (pos t.deductions.gifts) +
+    min (pos t.deductions.mortgageInterest) (mortgageCap t.deductions.mortgageMonths) +
+    min (pos t.deductions.retirement) retirementCap)
+
+/-- § 16 odst. 2: zaklad snizeny o nezdanitelne casti, zaokrouhleny na sta Kc dolu. -/
+def reducedBase (t : Taxpayer) : Int := roundDown100 (pos (taxBase t - deductions t))
+
+/-! ## Dan § 16 -/
+
+/-- § 16: 15 % do hranice, 23 % nad ni; vysledek zaokrouhlen na cele Kc nahoru
+(§ 146 odst. 1 danoveho radu). Pocita se v halerich, takze je presny. -/
+def tax16 (p : Params) (b : Int) : Int :=
+  DanovyRad.roundUpFromHalere
+    (rateBasic * min b (rateThreshold p) + rateHigh * pos (b - rateThreshold p))
+
+/-! ## Slevy § 35ba a zvyhodneni § 35c -/
+
+def spouseCredit (x : Personal) : Int :=
+  if x.spouseWithToddler ∧ x.spouseIncome ≤ spouseIncomeLimit then
+    (if x.spouseZtpp then 2 * creditSpouse else creditSpouse)
+  else 0
+
+/-- § 35ba odst. 1: soucet slev na dani. -/
+def credits35ba (x : Personal) : Int :=
+  creditTaxpayer + spouseCredit x +
+  (match x.invalidity with
+   | .none => 0
+   | .firstOrSecond => creditInvalidity12
+   | .third => creditInvalidity3) +
+  (if x.ztpp then creditZtpp else 0)
+
+/-- § 35c odst. 1 a 7: castka zvyhodneni na dite podle poradi v domacnosti (1 = prvni). -/
+def childAmount (c : Child) : Int :=
+  let a := if c.order ≤ 1 then childFirst else if c.order = 2 then childSecond else childThird
+  if c.ztpp then 2 * a else a
+
+def childrenBenefit : List Child → Int
+  | [] => 0
+  | c :: cs => childAmount c + childrenBenefit cs
+
+def childBenefit (x : Personal) : Int := childrenBenefit x.children
+
+/-! ## Vysledek -/
+
+/-- Mezivysledky a vysledek, v poradi radku priznani. -/
+structure Result where
+  partial6 : Int
+  partial7 : Int
+  partial9 : Int
+  partial10 : Int
+  taxBase : Int
+  deductions : Int
+  reducedBase : Int
+  tax16 : Int
+  credits35ba : Int
+  /-- Dan po slevach § 35ba (nejvyse do nuly). -/
+  taxAfterCredits : Int
+  childBenefit : Int
+  /-- Sleva na dani podle § 35c odst. 2. -/
+  childCredit : Int
+  /-- Danovy bonus podle § 35c odst. 3 a 4 (vyplaceny). -/
+  bonus : Int
+  /-- Dan poplatnika (§ 16ab odst. 1, bez § 16a). -/
+  taxDue : Int
+  /-- Vysledne saldo vuci statu: dan minus bonus (zaporne = vyplata). -/
+  net : Int
+  deriving Repr
+
+/-- Prijmy rozhodne pro narok na danovy bonus (§ 35c odst. 4).
+-- MODEL: "prijem podle § 6 nebo 7" chapeme jako soucet prijmu z obou paragrafu. -/
+def bonusIncome (t : Taxpayer) : Int := pos t.employment + pos t.selfEmployed.income
+
+def compute (p : Params) (t : Taxpayer) : Result :=
+  let rb := reducedBase t
+  let d16 := tax16 p rb
+  let c := credits35ba t.personal
+  -- MODEL: slevy § 35ba snizuji dan nejvyse na nulu (zakon to rika jen neprimo,
+  -- pres § 35c odst. 2 a 3)
+  let after := pos (d16 - c)
+  let cb := childBenefit t.personal
+  let cc := min cb after
+  let raw := cb - cc
+  let bonus := if bonusIncomeThreshold p ≤ bonusIncome t ∧ bonusMin ≤ raw then raw else 0
+  let due := after - cc
+  { partial6 := partial6 t, partial7 := partial7 t, partial9 := partial9 t,
+    partial10 := partial10 t, taxBase := taxBase t, deductions := deductions t,
+    reducedBase := rb, tax16 := d16, credits35ba := c, taxAfterCredits := after,
+    childBenefit := cb, childCredit := cc, bonus := bonus, taxDue := due,
+    net := due - bonus }
+
+/-- Penize, ktere poplatnikovi zustanou: prijmy minus skutecne naklady (porizovaci
+ceny, skutecne vydaje) minus saldo vuci statu. Skutecne vydaje (`actualExpenses`) se
+odecitaji vzdy, i kdyz poplatnik uplatnuje pausal: naklady vznikly tak jako tak,
+zpusob uplatneni rozhoduje jen o dani. Diky tomu jsou varianty pausal × skutecne
+vydaje srovnatelne. Slouzi i vetam typu "vyplati se vydelat vic". -/
+def cash (p : Params) (t : Taxpayer) : Int :=
+  pos t.employment + t.selfEmployed.income + t.rent.income +
+  (t.other.securitiesProceeds - t.other.securitiesCost) +
+  (t.other.cryptoProceeds - t.other.cryptoCost) +
+  (t.other.occasional - t.other.occasionalCost) -
+  t.selfEmployed.actualExpenses - t.rent.actualExpenses -
+  (compute p t).net
+
+end CzLaw.Zdp.Dpfo

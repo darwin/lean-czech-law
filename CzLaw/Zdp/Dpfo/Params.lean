@@ -1,0 +1,121 @@
+/-!
+# CzLaw.Zdp.Dpfo.Params — parametry zdanovaciho obdobi a castky ze zakona
+
+Dve skupiny cisel:
+
+* **parametry roku** — prumerna a minimalni mzda; zakon na ne jen odkazuje (§ 21g)
+  a jejich vysi stanovuji provadeci predpisy,
+* **castky primo v zakone** — slevy, limity, procenta pausalnich vydaju. Plati pro
+  zneni zakona c. 586/1992 Sb. ucinne od 1. 8. 2026 (pro zdanovaci obdobi 2026).
+
+Kazda castka nese odkaz na ustanoveni; doslovny text je v `CzLaw.Zdp.Dpfo.Quotes` a overuje
+ho `tools/check_quotes.py`.
+-/
+
+namespace CzLaw.Zdp.Dpfo
+
+/-- Parametry jednoho zdanovaciho obdobi. -/
+structure Params where
+  year : Nat
+  /-- Prumerna mzda (§ 21g odst. 2 → zakon o pojistnem na socialni zabezpeceni). -/
+  averageWage : Int
+  /-- Mesicni minimalni mzda ucinna k 1. dni obdobi (§ 21g odst. 1). -/
+  minimumWage : Int
+  deriving Repr
+
+/-- Rok 2026: prumerna mzda 48 967 Kc (narizeni vlady c. 365/2025 Sb. — vseobecny
+vymerovaci zaklad 46 278 Kc × koeficient 1,0581, zaokrouhleno nahoru), minimalni mzda
+22 400 Kc (sdeleni MPSV c. 356/2025 Sb.). -/
+def p2026 : Params := { year := 2026, averageWage := 48967, minimumWage := 22400 }
+
+/-- Kontrola odvozeni prumerne mzdy pro rok 2026 podle § 23b odst. 4 zakona
+c. 589/1992 Sb.: vseobecny vymerovaci zaklad za rok 2024 (46 278 Kc) × prepocitaci
+koeficient (1,0581) = 48 966,7518, zaokrouhleno na cele Kc nahoru. -/
+theorem averageWage2026_derivation :
+    (46278 * 10581 + 9999) / 10000 = p2026.averageWage := by decide
+
+/-! ## § 16 — sazby -/
+
+/-- § 16 odst. 1: hranice pro sazbu 23 % je 36nasobek prumerne mzdy. -/
+def rateThresholdMultiple : Int := 36
+def rateBasic : Int := 15
+def rateHigh : Int := 23
+
+/-- Hranice 23% pasma pro dane obdobi. -/
+def rateThreshold (p : Params) : Int := rateThresholdMultiple * p.averageWage
+
+theorem rateThreshold2026 : rateThreshold p2026 = 1762812 := by decide
+
+/-! ## § 7 odst. 7 a § 9 odst. 4 — pausalni vydaje -/
+
+/-- § 7 odst. 7 pism. a): 80 %, nejvyse 1 600 000 Kc. -/
+def flatCraftPct : Nat := 80
+def flatCraftCap : Int := 1600000
+/-- § 7 odst. 7 pism. b): 60 %, nejvyse 1 200 000 Kc. -/
+def flatTradePct : Nat := 60
+def flatTradeCap : Int := 1200000
+/-- § 7 odst. 7 pism. c): 30 %, nejvyse 600 000 Kc. -/
+def flatBizRentPct : Nat := 30
+def flatBizRentCap : Int := 600000
+/-- § 7 odst. 7 pism. d): 40 %, nejvyse 800 000 Kc. -/
+def flatOtherPct : Nat := 40
+def flatOtherCap : Int := 800000
+/-- § 9 odst. 4: 30 %, nejvyse 600 000 Kc. -/
+def flatRentPct : Nat := 30
+def flatRentCap : Int := 600000
+
+/-! ## Osvobozeni s limitem -/
+
+/-- § 4 odst. 1 pism. t): prijmy z prevodu cennych papiru, pokud jejich uhrn nepresahne
+100 000 Kc. -/
+def securitiesExemptLimit : Int := 100000
+/-- § 4 odst. 1 pism. zj): prijmy z prevodu kryptoaktiv, pokud jejich uhrn nepresahne
+100 000 Kc. -/
+def cryptoExemptLimit : Int := 100000
+/-- § 10 odst. 3 pism. a): ostatni prijmy jednoho druhu, pokud jejich uhrn nepresahne
+50 000 Kc. -/
+def otherIncomeExemptLimit : Int := 50000
+
+/-! ## § 15 — nezdanitelne casti zakladu dane -/
+
+/-- § 15 odst. 1: dary se odecitaji, pokud presahnou 2 % zakladu dane nebo cini aspon
+1 000 Kc; v uhrnu nejvyse 15 % zakladu dane. -/
+def giftMinPct : Int := 2
+def giftMinAmount : Int := 1000
+def giftMaxPct : Nat := 15
+/-- § 15 odst. 4: uroky z uveru na bydleni nejvyse 150 000 Kc za domacnost. -/
+def mortgageInterestCap : Int := 150000
+/-- § 15 odst. 6: produkty sporeni na stari a pojisteni dlouhodobe pece nejvyse 48 000 Kc. -/
+def retirementCap : Int := 48000
+
+/-! ## § 35ba, § 35bb — slevy na dani -/
+
+/-- § 35ba odst. 1 pism. a): zakladni sleva na poplatnika. -/
+def creditTaxpayer : Int := 30840
+/-- § 35bb odst. 1: sleva na manzela (dvojnasobek pri prukazu ZTP/P). -/
+def creditSpouse : Int := 24840
+/-- § 35bb odst. 2 pism. b): vlastni prijem manzela nejvyse 68 000 Kc. -/
+def spouseIncomeLimit : Int := 68000
+/-- § 35ba odst. 1 pism. c): zakladni sleva na invaliditu (1. a 2. stupen). -/
+def creditInvalidity12 : Int := 2520
+/-- § 35ba odst. 1 pism. d): rozsirena sleva na invaliditu (3. stupen). -/
+def creditInvalidity3 : Int := 5040
+/-- § 35ba odst. 1 pism. e): sleva na drzitele prukazu ZTP/P. -/
+def creditZtpp : Int := 16140
+
+/-! ## § 35c — danove zvyhodneni na dite -/
+
+/-- § 35c odst. 1: 15 204 Kc na prvni, 22 320 Kc na druhe, 27 840 Kc na treti a dalsi dite. -/
+def childFirst : Int := 15204
+def childSecond : Int := 22320
+def childThird : Int := 27840
+/-- § 35c odst. 3: danovy bonus lze uplatnit, cini-li aspon 100 Kc. -/
+def bonusMin : Int := 100
+/-- § 35c odst. 4: bonus jen pri prijmu podle § 6 nebo 7 aspon 6nasobku minimalni mzdy. -/
+def bonusIncomeMultiple : Int := 6
+
+def bonusIncomeThreshold (p : Params) : Int := bonusIncomeMultiple * p.minimumWage
+
+theorem bonusIncomeThreshold2026 : bonusIncomeThreshold p2026 = 134400 := by decide
+
+end CzLaw.Zdp.Dpfo
