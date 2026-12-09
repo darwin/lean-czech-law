@@ -151,6 +151,11 @@ def fmtAmount (x : Rat) : String := Id.run do
 def padL (n : Nat) (s : String) : String := String.ofList (List.replicate (n - s.length) ' ') ++ s
 def padR (n : Nat) (s : String) : String := s ++ String.ofList (List.replicate (n - s.length) ' ')
 
+structure Variant where
+  name : String
+  taxpayer : Taxpayer
+  flow : Option CashFlow
+
 def rows : List (String × (Params → Taxpayer → Rat)) := [
   ("dilci zaklad § 6", fun _ t => partial6 t),
   ("dilci zaklad § 7", fun _ t => partial7 t),
@@ -167,26 +172,34 @@ def rows : List (String × (Params → Taxpayer → Rat)) := [
   ("  rocni narok na bonus", fun p t => (compute p t).annualBonus),
   ("dan poplatnika § 16ab", fun p t => (compute p t).taxComputed),
   ("predepsana dan § 38b", fun p t => (compute p t).taxDue),
-  ("rocni dan minus narok na bonus", fun p t => (compute p t).annualNet),
-  ("ZUSTANE PO NAKLADECH A DANI", fun p t => cash p t)]
+  ("rocni dan minus narok na bonus", fun p t => (compute p t).annualNet)]
 
-def table (vs : List (String × Taxpayer)) : String := Id.run do
+def table (vs : List Variant) : String := Id.run do
   let w := 14
-  let mut out := padR 30 "" ++ String.join (vs.map fun (n, _) => padL w (n.take (w - 1)).toString) ++ "\n"
+  let mut out := padR 30 "" ++ String.join (vs.map fun v => padL w (v.name.take (w - 1)).toString) ++ "\n"
   for (label, f) in rows do
-    out := out ++ padR 30 label ++ String.join (vs.map fun (_, t) => padL w (fmtAmount (f p2026 t))) ++ "\n"
+    out := out ++ padR 30 label ++ String.join (vs.map fun v => padL w (fmtAmount (f p2026 v.taxpayer))) ++ "\n"
+  if vs.any (·.flow.isSome) then
+    out := out ++ padR 30 "penezni tok po rocni DPFO" ++ String.join (vs.map fun v =>
+      padL w ((v.flow.map fun flow => fmt (cash p2026 v.taxpayer flow)).getD "-")) ++ "\n"
   return out
 
-def parseVariants (value : Json) : Except String (List (String × Taxpayer)) := do
+def parseVariants (value : Json) : Except String (List Variant) := do
   let root ← inputObj "$" value ["popis", "varianty"]
   if let some v := root.fields.get? "popis" then
     unless v.getStr?.isOk do throw "$.popis musi byt text"
   let some (.arr vs) := root.fields.get? "varianty" | throw "$.varianty musi byt seznam"
   vs.toList.zipIdx.mapM fun (value, i) => do
-    let j ← inputObj s!"$.varianty[{i}]" value ["nazev", "zamestnani", "vybranoSrazkou", "osvc", "najem", "ostatni", "odpocty", "osobni"]
+    let j ← inputObj s!"$.varianty[{i}]" value ["nazev", "tok", "zamestnani", "vybranoSrazkou", "osvc", "najem", "ostatni", "odpocty", "osobni"]
     let .str name := j.field "nazev" (.str s!"varianta {i + 1}")
       | throw s!"{j.path}.nazev musi byt text"
-    return (name, ← parseTaxpayer j)
+    let flow ← if (j.fields.get? "tok").isSome then do
+      let f ← j.object "tok" ["prijato", "zaplaceno"]
+      for key in ["prijato", "zaplaceno"] do
+        unless (f.fields.get? key).isSome do throw s!"{f.path}.{key} je povinne"
+      pure (some (⟨← num f "prijato", ← num f "zaplaceno"⟩ : CashFlow))
+    else pure none
+    return { name, taxpayer := ← parseTaxpayer j, flow }
 
 def main (args : List String) : IO UInt32 := do
   match args with

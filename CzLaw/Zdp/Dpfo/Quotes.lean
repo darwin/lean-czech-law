@@ -128,7 +128,9 @@ def quotes : List Quote := [
   ⟨"Result.annualBonus", "sb-1992-586_2026-08-01", "norma/cast_3/par_35c/odst_11",
     "požádá místně příslušného správce daně o jeho vyplacení"⟩,
   ⟨"Result.annualNet", "sb-1992-586_2026-08-01", "norma/cast_3/par_35c/odst_12",
-    "považuje se vzniklý rozdíl za daňový nedoplatek"⟩
+    "považuje se vzniklý rozdíl za daňový nedoplatek"⟩,
+  ⟨"CashFlow.afterTax", "sb-1992-586_2026-08-01", "norma/cast_1/par_3/odst_2",
+    "příjem peněžní i nepeněžní dosažený i směnou"⟩
 ]
 
 end CzLaw.Zdp.Dpfo

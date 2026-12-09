@@ -15,6 +15,8 @@ namespace CzLaw.Zdp.Dpfo
 
 /-! ## Osvobozeni "do limitu" (§ 4 odst. 1 pism. t, zj; § 10 odst. 3 pism. a) -/
 
+-- MODEL: porizovaci ceny v prikladech prevodu byly zaplaceny v drivejsim roce.
+
 /-- Prodej cennych papiru za `p` Kc, porizenych za 50 000 Kc. -/
 def securitiesSale (p : Int) : Taxpayer :=
   { employment := 600000, other := { securities := { proceeds := p, cost := 50000 } } }
@@ -22,7 +24,7 @@ def securitiesSale (p : Int) : Taxpayer :=
 /-- **Cenne papiry:** prodej za 100 000 Kc je osvobozen cely; prodej za 100 001 Kc
 zdani cely zisk 50 001 Kc. Koruna trzeb navic stoji 7 499 Kc. -/
 theorem securities_cliff :
-    cash p2026 (securitiesSale 100001) + 7499 = cash p2026 (securitiesSale 100000) := by
+    cash p2026 (securitiesSale 100001) ⟨600000 + 100001, 0⟩ + 7499 = cash p2026 (securitiesSale 100000) ⟨600000 + 100000, 0⟩ := by
   decide +kernel
 
 /-- Totez pro kryptoaktiva (§ 4 odst. 1 pism. zj, stejny limit 100 000 Kc). -/
@@ -30,7 +32,7 @@ def cryptoSale (p : Int) : Taxpayer :=
   { employment := 600000, other := { crypto := { proceeds := p, cost := 50000 } } }
 
 theorem crypto_cliff :
-    cash p2026 (cryptoSale 100001) + 7499 = cash p2026 (cryptoSale 100000) := by
+    cash p2026 (cryptoSale 100001) ⟨600000 + 100001, 0⟩ + 7499 = cash p2026 (cryptoSale 100000) ⟨600000 + 100000, 0⟩ := by
   decide +kernel
 
 /-- Prilezitostny prijem `p` Kc (§ 10 odst. 1 pism. a) bez vydaju. -/
@@ -39,15 +41,15 @@ def occasionalIncome (p : Int) : Taxpayer :=
 
 /-- **Prilezitostne prijmy:** do 50 000 Kc osvobozeny, od 50 001 Kc se zdani cele. -/
 theorem occasional_cliff :
-    cash p2026 (occasionalIncome 50001) + 7499 = cash p2026 (occasionalIncome 50000) := by
+    cash p2026 (occasionalIncome 50001) ⟨600000 + 50001, 0⟩ + 7499 = cash p2026 (occasionalIncome 50000) ⟨600000 + 50000, 0⟩ := by
   decide +kernel
 
 /-- Kdo limit cennych papiru prekroci, musi prodat o 8 820 Kc vic, aby mu zustalo
 aspon tolik jako pri prodeji za 100 000 Kc (pri porizovaci cene 50 000 Kc). Pasmo
 100 001 az 108 819 Kc je tedy cele horsi nez prodej za 100 000 Kc. -/
 theorem securities_break_even :
-    cash p2026 (securitiesSale 108819) < cash p2026 (securitiesSale 100000) ∧
-    cash p2026 (securitiesSale 108820) = cash p2026 (securitiesSale 100000) := by
+    cash p2026 (securitiesSale 108819) ⟨600000 + 108819, 0⟩ < cash p2026 (securitiesSale 100000) ⟨600000 + 100000, 0⟩ ∧
+    cash p2026 (securitiesSale 108820) ⟨600000 + 108820, 0⟩ = cash p2026 (securitiesSale 100000) ⟨600000 + 100000, 0⟩ := by
   decide +kernel
 
 /-! ## Sleva na manzela (§ 35bb) -/
@@ -57,12 +59,9 @@ def spouseCase (i : Int) : Taxpayer :=
   { employment := 600000,
     personal := { spouseWithToddler := true, spouseIncome := i, children := kids [false] } }
 
-/-- Penize domacnosti: poplatnik + vlastni prijem manzela. Manzel s takovym prijmem
-sam dan neplati (viz `employee_zero_tax`). Pozor: "vlastni prijem" pro slevu na manzela
-(§ 35bb odst. 4) neni totez co hruba mzda — zahrnuje i nektere osvobozene prijmy
-(napr. penezitou pomoc v materstvi) a jine vyjima; veta pocita s vlastnim prijmem
-jako penezi, ktere domacnost dostane. -/
-def household (i : Int) : Int := cash p2026 (spouseCase i) + i
+/-- Scenar domacnosti, ve kterem je vlastni prijem manzela (§ 35bb odst. 4)
+cely penezni, vyplaceny v danem roce a bez dalsi dane ci vydaju. -/
+def household (i : Int) : Int := cash p2026 (spouseCase i) ⟨600000, 0⟩ + i
 
 /-- **Manzel ma o korunu vyssi vlastni prijem, domacnost prijde o 24 839 Kc.**
 Sleva 24 840 Kc zanikne cela, jakmile vlastni prijem manzela presahne 68 000 Kc. -/
@@ -76,7 +75,7 @@ def twoKids (e : Int) : Taxpayer := { employment := e, personal := { children :=
 /-- **Hranice bonusu:** pri prijmu 134 399 Kc (o korunu mene nez 6nasobek minimalni mzdy)
 nema rodic se dvema detmi narok na bonus; pri 134 400 Kc ma rocni narok na 37 524 Kc. -/
 theorem bonus_threshold_cliff :
-    cash p2026 (twoKids 134399) + 37525 = cash p2026 (twoKids 134400) := by decide +kernel
+    cash p2026 (twoKids 134399) ⟨134399, 0⟩ + 37525 = cash p2026 (twoKids 134400) ⟨134400, 0⟩ := by decide +kernel
 
 /-- Zamestnanec s jednim ditetem a rocnim prijmem `e` Kc. -/
 def oneKid (e : Int) : Taxpayer := { employment := e, personal := { children := kids [false] } }
@@ -87,14 +86,14 @@ navic znamena o 14 Kc mene. -/
 theorem bonus_min_cliff :
     (compute p2026 (oneKid 306200)).annualBonus = 114 ∧
     (compute p2026 (oneKid 306300)).annualBonus = 0 ∧
-    cash p2026 (oneKid 306300) + 14 = cash p2026 (oneKid 306200) := by decide +kernel
+    cash p2026 (oneKid 306300) ⟨306300, 0⟩ + 14 = cash p2026 (oneKid 306200) ⟨306200, 0⟩ := by decide +kernel
 
 /-! ## Zaokrouhleni zakladu na stovky (§ 16 odst. 2) -/
 
 /-- **Koruna, ktera prekroci stovku:** 300 099 Kc → zaklad 300 000 Kc, 300 100 Kc →
 zaklad 300 100 Kc a dan o 15 Kc vyssi. Mez teto ztraty dokazuje `employee_more_pays`. -/
 theorem rounding_cliff :
-    cash p2026 (employee 300100) + 14 = cash p2026 (employee 300099) := by decide +kernel
+    cash p2026 (employee 300100) ⟨300100, 0⟩ + 14 = cash p2026 (employee 300099) ⟨300099, 0⟩ := by decide +kernel
 
 theorem mixed_holding_periods :
     let sales : Transfers := { annualTotal := some 110000, proceeds := 20000, cost := 12000 }
@@ -133,5 +132,8 @@ theorem small_rent_tax :
     let t : Taxpayer := { rent := { income := 205700, mode := .actual } }
     (compute p2026 t).taxComputed = 15 ∧ (compute p2026 t).taxDue = 0 ∧
     (compute p2026 { t with withheld := true }).taxDue = 15 := by decide +kernel
+
+theorem paid_gift_cash_flow :
+    cash p2026 { employment := 600000, deductions := { gifts := 10000 } } ⟨600000, 10000⟩ = 532340 := by decide +kernel
 
 end CzLaw.Zdp.Dpfo

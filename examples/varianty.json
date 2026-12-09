@@ -1,11 +1,11 @@
 {
   "popis": "Synteticke priklady (zadna skutecna data): OSVC s pausalem vs. skutecnymi vydaji a skok u prodeje cennych papiru.",
   "varianty": [
-    {"nazev": "OSVC pausal", "osvc": {"zivnost": 1500000, "vydaje": "pausal", "skutecneVydaje": 1000000}},
-    {"nazev": "OSVC skutecne", "osvc": {"zivnost": 1500000, "vydaje": "skutecne", "skutecneVydaje": 1000000}},
-    {"nazev": "CP 100 000", "zamestnani": 600000, "ostatni": {"cpPrijmy": 100000, "cpNaklady": 50000}},
-    {"nazev": "CP 100 001", "zamestnani": 600000, "ostatni": {"cpPrijmy": 100001, "cpNaklady": 50000}},
-    {"nazev": "2 deti 134399", "zamestnani": 134399, "osobni": {"deti": [false, false]}},
-    {"nazev": "2 deti 134400", "zamestnani": 134400, "osobni": {"deti": [false, false]}}
+    {"tok": {"prijato": 1500000, "zaplaceno": 1000000}, "nazev": "OSVC pausal", "osvc": {"zivnost": 1500000, "vydaje": "pausal", "skutecneVydaje": 1000000}},
+    {"tok": {"prijato": 1500000, "zaplaceno": 1000000}, "nazev": "OSVC skutecne", "osvc": {"zivnost": 1500000, "vydaje": "skutecne", "skutecneVydaje": 1000000}},
+    {"tok": {"prijato": 700000, "zaplaceno": 0}, "nazev": "CP 100 000", "zamestnani": 600000, "ostatni": {"cpPrijmy": 100000, "cpNaklady": 50000}},
+    {"tok": {"prijato": 700001, "zaplaceno": 0}, "nazev": "CP 100 001", "zamestnani": 600000, "ostatni": {"cpPrijmy": 100001, "cpNaklady": 50000}},
+    {"tok": {"prijato": 134399, "zaplaceno": 0}, "nazev": "2 deti 134399", "zamestnani": 134399, "osobni": {"deti": [false, false]}},
+    {"tok": {"prijato": 134400, "zaplaceno": 0}, "nazev": "2 deti 134400", "zamestnani": 134400, "osobni": {"deti": [false, false]}}
   ]
 }

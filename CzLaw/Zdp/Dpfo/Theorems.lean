@@ -42,6 +42,10 @@ theorem tax16_exact_hundreds (p : Params) (n : Int) (h : 100 * n ≤ rateThresho
 /-- Zamestnanec se skutecne srazenou zalohou (§ 38b), jen s prijmy ze zavisle cinnosti a danymi osobnimi udaji. -/
 def employee (e : Int) (x : Personal := {}) : Taxpayer := { employment := e, personal := x, withheld := true }
 
+/-- Scenar s vyplacenou hrubou mzdou a nulovymi dalsimi platbami. -/
+def employeeCash (e : Int) (x : Personal := {}) : Int :=
+  cash p2026 (employee e x) ⟨pos e, 0⟩
+
 theorem childrenBenefit_nonneg : ∀ (cs : List Child), 0 ≤ childrenBenefit cs
   | [] => by simp [childrenBenefit]
   | c :: cs => by
@@ -98,9 +102,8 @@ theorem employee_net (e : Int) (x : Personal) (hx : x.children = []) :
 
 /-- Penize zamestnance bez deti: hruby prijem minus saldo. -/
 theorem employee_cash (e : Int) (x : Personal) (hx : x.children = []) :
-    cash p2026 (employee e x) = pos e - pos (tax16 p2026 (roundDown100 (pos e)) - credits35ba x) := by
-  rw [cash, employee_net e x hx]
-  simp [employee, SelfEmployed.income]
+    employeeCash e x = pos e - pos (tax16 p2026 (roundDown100 (pos e)) - credits35ba x) := by
+  simp only [employeeCash, cash, CashFlow.afterTax, employee_net e x hx, Int.sub_zero]
 
 /-- **Vydelat vic se zamestnanci bez deti vyplati vzdy, az na zaokrouhleni.**
 Kazda koruna hrubeho prijmu navic zvysi cisty prijem, s jedinou vyjimkou: kdyz
@@ -108,7 +111,7 @@ prijem prekroci celou stovku, zaokrouhleni zakladu (§ 16 odst. 2) muze stat
 nejvys 24 Kc. Plati pro jakekoli slevy § 35ba. -/
 theorem employee_more_pays (x : Personal) (hx : x.children = []) {e e' : Int}
     (h0 : 0 ≤ e) (h : e ≤ e') :
-    cash p2026 (employee e x) - 24 ≤ cash p2026 (employee e' x) := by
+    employeeCash e x - 24 ≤ employeeCash e' x := by
   have he : pos e = e := by simp only [pos]; omega
   have he' : pos e' = e' := by simp only [pos]; omega
   rw [employee_cash e x hx, employee_cash e' x hx, he, he']
@@ -126,7 +129,7 @@ theorem employee_more_pays (x : Personal) (hx : x.children = []) {e e' : Int}
 /-- Na celych stovkach je cisty prijem zamestnance bez deti neklesajici. -/
 theorem employee_more_pays_hundreds (x : Personal) (hx : x.children = []) {n n' : Int}
     (h0 : 0 ≤ n) (h : n ≤ n') :
-    cash p2026 (employee (100 * n) x) ≤ cash p2026 (employee (100 * n') x) := by
+    employeeCash (100 * n) x ≤ employeeCash (100 * n') x := by
   rcases (show n = n' ∨ n < n' by omega) with rfl | hlt
   · exact Int.le_refl _
   have he : pos (100 * n) = 100 * n := by simp only [pos]; omega

@@ -53,8 +53,7 @@ Lean nainstaluje `brew install elan-init`; verzi drží `lean-toolchain`.
 ]}
 ```
 
-Chybějící klíč je nula nebo `false`. `skutecneVydaje` se odečítají od zbylých peněz vždy (náklady vznikly),
-`vydaje` rozhoduje jen o tom, co se uplatní v dani. `deti` je seznam: prostý `true`/`false` (průkaz ZTP/P) bere
+Chybějící klíč je nula nebo `false`. `skutecneVydaje` určuje daňové výdaje při volbě `skutecne`. `deti` je seznam: prostý `true`/`false` (průkaz ZTP/P) bere
 děti v pořadí 1, 2, 3…; objekt `{"poradi": n, "ztpp": b}` určí pořadí dítěte v domácnosti, které rozhoduje
 o částce i tehdy, když si rodiče děti rozdělí (§ 35c odst. 1).
 Každé přidělené pořadí musí být kladné a v seznamu jedinečné. Samotné druhé či třetí dítě lze zadat objektem.
@@ -114,6 +113,7 @@ Knihovna i CLI podporují pouze zdaňovací období 2026. Typ `Params` vybírá 
 - Před zadáním úroků ověřte financovanou bytovou potřebu, vlastnictví či členství a trvalé bydlení osob podle § 15 odst. 3 až 5. Při smíšeném užití zadejte poměrnou část připadající na bydlení. U úvěru bytového družstva patří do úhrnu částka zaplacená členem připadající na jeho podíl. Při spoluvlastnictví podílu nebo společném jmění uplatňuje odpočet jedna osoba nebo všechny stejným dílem.
 - Vstupní částky musí být přesně vyjádřitelné v celých Kč. Prodej za 100 000,01 Kč překračuje hodnotový limit, ale CLI jej neumí zadat. Zaokrouhlení na 100 000 Kč by osvobodilo celý příjem. Varianty s haléřovými vstupy jsou proto mimo rozsah modelu.
 - Roční nárok na bonus a rozdíl předepsané daně a tohoto nároku jsou výsledky za celý rok. U dvou dětí činí při příjmu 134 400 Kč roční bonus 37 524 Kč. Skutečná platba či vratka závisí také na zálohách, již vyplacených měsíčních bonusech a žádosti o výplatu (§ 35c odst. 11 a 12). Roční zúčtování zaměstnavatele včetně pravidla zachování měsíčních bonusů (§ 35d odst. 6) je mimo výpočet.
+- Volitelný objekt `tok` obsahuje obě částky `prijato` a `zaplaceno` za rok v Kč, před DPFO. U mzdy vyjděte z peněžní částky před sraženou DPFO. Do plateb zahrňte i peněžní dary, zaplacené úroky a letošní nákupy. Směna či dřívější pořizovací cena do letošních plateb nevstupují. Tabulka odečte od tohoto toku roční daň po zohlednění nároku na bonus. Při mzdě 600 000 Kč a peněžním daru 10 000 Kč dá `{"prijato":600000,"zaplaceno":10000}` po roční DPFO 532 340 Kč. Výsledek časově přiřazuje daň k roku výpočtu. Bez objektu `tok` částku nelze určit.
 
 Výkladová rozhodnutí modelu (např. „příjem podle § 6 nebo 7“ jako součet) jsou v
 [`doc/otazky.md`](doc/otazky.md).

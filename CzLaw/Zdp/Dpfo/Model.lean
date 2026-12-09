@@ -336,17 +336,17 @@ def compute (p : Params) (t : Taxpayer) : Result :=
     childBenefit := cb, childCredit := cc, annualBonus := bonus, taxComputed := calculated, taxDue := due,
     annualNet := due - bonus }
 
-/-- Penize, ktere poplatnikovi zustanou: prijmy minus skutecne naklady (porizovaci
-ceny, skutecne vydaje) minus saldo vuci statu. Skutecne vydaje (`actualExpenses`) se
-odecitaji vzdy, i kdyz poplatnik uplatnuje pausal: naklady vznikly tak jako tak,
-zpusob uplatneni rozhoduje jen o dani. Diky tomu jsou varianty pausal × skutecne
-vydaje srovnatelne. Slouzi i vetam typu "vyplati se vydelat vic". -/
-def cash (p : Params) (t : Taxpayer) : Int :=
-  pos t.employment + t.selfEmployed.income + t.rent.income +
-  (t.other.securities.proceeds - t.other.securities.cost + t.other.securities.excludedProceeds - t.other.securities.excludedCost) +
-  (t.other.crypto.proceeds - t.other.crypto.cost + t.other.crypto.excludedProceeds - t.other.crypto.excludedCost) +
-  (t.other.occasional - t.other.occasionalCost) -
-  t.selfEmployed.actualExpenses - t.rent.actualExpenses -
-  (compute p t).annualNet
+/-- Skutecne prijate a zaplacene penize za rok, pred modelovanou DPFO. -/
+structure CashFlow where
+  receipts : Int
+  payments : Int
+  deriving Repr
+
+/-- Modelovany tok po rocni DPFO. § 3 odst. 2 zahrnuje i nepenezni prijmy.
+-- MODEL: penezni vstupy jsou samostatne, dan a bonus se priradi roku naroku. -/
+def CashFlow.afterTax (flow : CashFlow) (r : Result) : Int :=
+  flow.receipts - flow.payments - r.annualNet
+
+def cash (p : Params) (t : Taxpayer) (flow : CashFlow) : Int := flow.afterTax (compute p t)
 
 end CzLaw.Zdp.Dpfo
