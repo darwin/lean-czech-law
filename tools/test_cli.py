@@ -20,6 +20,12 @@ def invoke(*args):
     return subprocess.run(args, capture_output=True, text=True, encoding="utf-8")
 
 
+def table_lines(output):
+    """Radky tabulky za zahlavim, ktere konci prvnim prazdnym radkem."""
+    lines = output.splitlines()
+    return lines[lines.index("") + 1:]
+
+
 def display_width(text):
     """Sirka textu v terminalu podle databaze Unicode: znacky a formatovaci znaky 0, siroke znaky 2."""
     return sum(0 if unicodedata.category(c) in ("Mn", "Me", "Cf") else
@@ -45,7 +51,7 @@ class CommandLineTests(unittest.TestCase):
     def rows(self, result, columns):
         self.assertEqual(result.returncode, 0, result.stderr)
         rows = {}
-        for line in result.stdout.splitlines()[2:]:
+        for line in table_lines(result.stdout):
             label, *cells = (cell.strip() for cell in line.split(" | "))
             self.assertEqual(len(cells), columns, line)
             self.assertNotIn(label, rows)
@@ -114,6 +120,33 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(rows["rocni narok na bonus"][2:], ["0", "37 524"])
         self.assertEqual(rows["rocni dan minus narok na bonus"][2:], ["0", "-37 524"])
 
+    def test_health_premium(self):
+        business = {"zivnost": 1500000, "skutecneVydaje": 1000000}
+        insured = {"pojistne": {"zdravotniMinimumMesicu": 12}, "tok": {"prijato": 1500000, "zaplaceno": 1000000}}
+        result = self.calculate({"varianty": [
+            dict(insured, osvc=business), dict(insured, osvc=dict(business, vydaje="skutecne")),
+            {"osvc": dict(business, vydaje="skutecne", skutecneVydaje=1600000), "pojistne": {"zdravotniMinimumMesicu": 12}},
+            {"osvc": {"zivnost": 3}, "pojistne": {"zdravotniMinimumMesicu": 12.0}},
+            {"zamestnani": 600000, "pojistne": {}}]})
+        self.assertIn("zakon c. 592/1992 Sb.", result.stdout.splitlines()[1])
+        rows = self.rows(result, 5)
+        self.assertEqual(rows["dilci zaklad § 7"], ["600 000", "500 000", "-100 000", "1,2", "0"])
+        self.assertEqual(rows["zdravotni: 50 % zakladu § 7"], ["300 000", "250 000", "-50 000", "0,6", "-"])
+        self.assertEqual(rows["zdravotni: minimalni zaklad § 3a"], ["293 802"] * 4 + ["-"])
+        self.assertEqual(rows["zdravotni: vymerovaci zaklad § 3a"], ["300 000"] + ["293 802"] * 3 + ["-"])
+        self.assertEqual(rows["zdravotni: pojistne OSVC § 2"], ["40 500"] + ["39 664"] * 3 + ["-"])
+        self.assertEqual(rows["penezni tok po rocni DPFO"], ["440 840", "455 840", "-", "-", "-"])
+        self.assertEqual(rows["penezni tok po DPFO a pojistnem"], ["400 340", "416 176", "-", "-", "-"])
+
+    def test_health_premium_only_on_request(self):
+        result = self.calculate({"varianty": [{"osvc": {"zivnost": 1500000}}]})
+        self.assertEqual(result.stdout.splitlines()[1], "")
+        self.assertFalse([label for label in self.rows(result, 1) if "zdravotni" in label or "pojistnem" in label])
+        for invalid in (11, 0, 13, 12.5, "12", True, None):
+            with self.subTest(invalid=invalid):
+                result = self.calculate({"varianty": [{"pojistne": {"zdravotniMinimumMesicu": invalid}}]})
+                self.assert_error(result, 1, "$.varianty[0].pojistne.zdravotniMinimumMesicu")
+
     def test_wide_columns(self):
         names = ["Varianta se shodnym zacatkem A", "Varianta se shodnym zacatkem B"]
         rows = self.table(*({"nazev": n, "zamestnani": 12345678901234567} for n in names))
@@ -125,7 +158,7 @@ class CommandLineTests(unittest.TestCase):
         result = self.calculate({"varianty": [{"nazev": name, "zamestnani": 1000000} for name in names]})
         self.assertEqual(result.returncode, 0, result.stderr)
         widths = {tuple(display_width(cell) for cell in line.split(" | "))
-                  for line in result.stdout.splitlines()[2:]}
+                  for line in table_lines(result.stdout)}
         self.assertEqual(len(widths), 1, widths)
 
     def test_whole_number_notation(self):
@@ -152,6 +185,8 @@ class CommandLineTests(unittest.TestCase):
             ({"varianty": [{}, {"zamestnaniX": 1}]}, "$.varianty[1].zamestnaniX"),
             ({"varianty": [{"zamestnani": None}]}, "$.varianty[0].zamestnani"),
             ({"varianty": [{"osvc": "pausal"}]}, "$.varianty[0].osvc"),
+            ({"varianty": [{"pojistne": 12}]}, "$.varianty[0].pojistne"),
+            ({"varianty": [{"pojistne": {"zdravotni": 12}}]}, "$.varianty[0].pojistne.zdravotni"),
             ({"varianty": [{"nazev": False}]}, "$.varianty[0].nazev"),
             ({"varianty": [{"nazev": " "}]}, "$.varianty[0].nazev"),
             ({"varianty": [{"najem": {"vydaje": "chyba"}}]}, "$.varianty[0].najem.vydaje"),

@@ -384,7 +384,8 @@ structure CashFlow where
 
 /-- Konstrukce modelu: penezni tok po rocni DPFO. Prijem podle § 3 odst. 2 zahrnuje i nepenezni plneni.
 -- MODEL: penezni vstupy jsou samostatne, dan a bonus se priradi roku naroku.
-Pojistne na socialni zabezpeceni ani zdravotni pojisteni zde nepocitame. -/
+Pojistne zde nepocitame. Rocni zdravotni pojistne OSVC odecita
+`ZdravotniPojistne.Osvc.cashAfterPremium`. -/
 def CashFlow.afterTax (flow : CashFlow) (r : Result) : Int :=
   flow.receipts - flow.payments - r.annualNet
 

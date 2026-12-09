@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # Cisla paragrafu, odstavcu a roku se tak za hodnotu nepocitaji.
 STATED = re.compile(r"(?<![\d,])(?:(\d{1,3}(?: \d{3})+|\d+)(?= ?Kč| ?%|násob)|(\d+,\d+)(?![\d,]))")
 # Nasobky, ktere predpis pise slovem.
-WORDS = {"šestinásob": 6}
+WORDS = {"šestinásob": 6, "dvanáctinásob": 12}
 # Druhy citaci podle CzLaw.QuoteKind.
 KINDS = ("rule", "input", "excluded")
 

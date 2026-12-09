@@ -15,8 +15,8 @@ namespace CzLaw
 /-- Zaokrouhli nezapornou castku na cela sta Kc dolu. -/
 def roundDown100 (x : Int) : Int := x / 100 * 100
 
-/-- Presny podil v korunach vcetne zlomku koruny. -/
-def percent (p : Nat) (x : Rat) : Rat := x * p / 100
+/-- Presny podil v korunach vcetne zlomku koruny. Sazba muze byt i necela (13,5 %). -/
+def percent (p x : Rat) : Rat := x * p / 100
 
 /-- Orizne zapornou hodnotu na nulu. -/
 def pos (x : Int) : Int := max x 0

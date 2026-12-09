@@ -1,0 +1,53 @@
+import CzLaw.ZdravotniPojistne.Osvc.Model
+import CzLaw.Quote
+
+/-!
+# CzLaw.ZdravotniPojistne.Osvc.Quotes — doslovne citace ustanoveni
+
+Citace zakona c. 592/1992 Sb. ve zneni ucinnem od 1. 11. 2026. Behem roku 2026 byla ucinna tri
+zneni (od 1. 1., 27. 5. a 1. 11.) a `tools/check_quotes.py` hlida, ze citovane uzly maji ve vsech
+stejny text. Druhy citaci popisuje `CzLaw.Quote`.
+-/
+
+namespace CzLaw.ZdravotniPojistne.Osvc
+
+def quotes : List Quote := [
+  ⟨.rule, [``ratePct, ``premiumFor], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_2/odst_1",
+    "Výše pojistného činí 13,5 % z vyměřovacího základu za rozhodné období."⟩,
+  ⟨.rule, [``premiumFor], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_2/odst_2",
+    "Pojistné se zaokrouhluje na celé koruny směrem nahoru."⟩,
+  ⟨.rule, [``baseSharePct, ``assessmentBase], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_3a/odst_1",
+    "Vyměřovacím základem osoby samostatně výdělečně činné je 50 % daňového základu"⟩,
+  ⟨.rule, [``premium], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_3a/odst_1",
+    "daňovým základem se pro účely tohoto zákona rozumí dílčí základ daně z příjmů ze samostatné činnosti podle zákona o daních z příjmů"⟩,
+  ⟨.excluded, [``premium], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_3a/odst_1",
+    "nebo by byly, pokud by podléhaly zdanění v České republice"⟩,
+  ⟨.input, [``premium], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_3a/odst_2",
+    "Osoba samostatně výdělečně činná je povinna odvést pojistné z vyměřovacího základu podle odstavce 1."⟩,
+  ⟨.rule, [``premiumBase], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_3a/odst_2",
+    "Je-li vyměřovací základ podle odstavce 1 nižší než minimální vyměřovací základ, je osoba samostatně výdělečně činná povinna odvést pojistné z minimálního vyměřovacího základu"⟩,
+  ⟨.rule, [``minimumMultiple, ``minimumWagePct, ``minimumBase], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_3a/odst_2",
+    "Minimálním vyměřovacím základem se rozumí dvanáctinásobek 50 % průměrné mzdy"⟩,
+  ⟨.rule, [``averageWage], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_3a/odst_2",
+    "součin všeobecného vyměřovacího základu pro účely důchodového pojištění za kalendářní rok, který o dva roky předchází kalendářnímu roku, pro který se průměrná mzda zjišťuje, a přepočítacího koeficientu pro úpravu tohoto všeobecného vyměřovacího základu"⟩,
+  ⟨.rule, [``averageWage], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_3a/odst_2",
+    "vypočtená částka se zaokrouhluje na celé koruny nahoru"⟩,
+  ⟨.rule, [``minimumBase, ``premium], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_4/odst_2",
+    "U osoby samostatně výdělečně činné je rozhodným obdobím kalendářní rok, za který se pojistné platí."⟩,
+  ⟨.excluded, [``minimumBase], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_3a/odst_3",
+    "Minimální vyměřovací základ neplatí pro osobu"⟩,
+  ⟨.excluded, [``minimumBase], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_3a/odst_4",
+    "se sníží na poměrnou část odpovídající počtu kalendářních měsíců"⟩,
+  ⟨.excluded, [``premium], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_3a/odst_5",
+    "jejíž daň z příjmů je rovna paušální dani pro zvolené pásmo paušálního režimu"⟩,
+  ⟨.excluded, [``premium], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_3/odst_4",
+    "Pojistné za zaměstnance se stanoví z vyměřovacího základu podle odstavců 1 až 3"⟩,
+  ⟨.input, [``premium, ``cashAfterPremium], "sb-1992-586_2026-08-01", "norma/cast_3/par_25/odst_1/pism_g",
+    "pojistné na veřejné zdravotní pojištění hrazené veřejnou obchodní společností za společníky této obchodní společnosti, komanditní společností za komplementáře, poplatníkem majícím příjmy ze samostatné činnosti"⟩,
+  ⟨.excluded, [``cashAfterPremium], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_7/odst_1",
+    "Osoby samostatně výdělečně činné platí pojistné formou záloh na pojistné a doplatku pojistného"⟩,
+  ⟨.excluded, [``cashAfterPremium], "sb-1992-592_2026-11-01", "norma/oddil_1/cast_1/par_8/odst_5",
+    "Doplatek rozdílu mezi zálohami a skutečnou výší pojistného vypočteného podle § 3a"⟩
+]
+
+end CzLaw.ZdravotniPojistne.Osvc

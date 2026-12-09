@@ -7,10 +7,14 @@ import CzLaw.Zdp.Dpfo.Model
 import CzLaw.Zdp.Dpfo.Theorems
 import CzLaw.Zdp.Dpfo.Cliffs
 import CzLaw.Zdp.Dpfo.Quotes
+import CzLaw.ZdravotniPojistne.Osvc.Model
+import CzLaw.ZdravotniPojistne.Osvc.Theorems
+import CzLaw.ZdravotniPojistne.Osvc.Quotes
 
 namespace CzLaw
 
-def allQuotes : List Quote := DanovyRad.Rounding.quotes ++ Zdp.Dpfo.quotes
+def allQuotes : List Quote :=
+  DanovyRad.Rounding.quotes ++ Zdp.Dpfo.quotes ++ ZdravotniPojistne.Osvc.quotes
 
 /-- Hodnoty ciselnych deklaraci `law_rule`, ktere `tools/check_quotes.py` hleda v jejich citacich. -/
 def lawValues : List (String × List String) := law_values%

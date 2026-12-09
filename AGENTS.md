@@ -1,13 +1,15 @@
 # AGENTS.md — lean-czech-law
 
-České právo jako formální model v Lean 4, zatím daň z příjmů fyzických osob (zákon č. 586/1992 Sb.): výpočet daně jako
-spustitelná funkce, vlastnosti zákona jako věty ověřené jádrem Leanu a doslovné citace ustanovení strojově
-kontrolované proti otevřeným datům e-Sbírky. Co projekt umí a kde jsou hranice, drží [README.md](README.md).
+České právo jako formální model v Lean 4, zatím daň z příjmů fyzických osob (zákon č. 586/1992 Sb.) a zdravotní
+pojistné OSVČ (zákon č. 592/1992 Sb.): výpočet jako spustitelná funkce, vlastnosti zákona jako věty ověřené jádrem
+Leanu a doslovné citace ustanovení strojově kontrolované proti otevřeným datům e-Sbírky. Co projekt umí a kde jsou
+hranice, drží [README.md](README.md).
 
 ## Pravidla
 
 - **Struktura `CzLaw/<předpis>/<téma>/`.** Kořen `CzLaw` je české právo, pod ním předpis podle zažité
-  zkratky (`Zdp` = 586/1992 Sb., `DanovyRad` = 280/2009 Sb.) a pod ním téma (`Zdp/Dpfo`). Jmenný prostor
+  zkratky nebo krátkého názvu (`Zdp` = 586/1992 Sb., `DanovyRad` = 280/2009 Sb., `ZdravotniPojistne` =
+  592/1992 Sb.) a pod ním téma (`Zdp/Dpfo`, `ZdravotniPojistne/Osvc`). Jmenný prostor
   kopíruje cestu (`CzLaw.Zdp.Dpfo`); společné věci (peníze, citace) leží přímo v `CzLaw/`. Názvy modulů
   UpperCamelCase podle konvence Leanu.
 - **Každé ustanovení v modelu nese citaci.** Definice má v doc-komentáři odkaz na paragraf (`§ 16 odst. 1`)
@@ -49,6 +51,7 @@ Scope je oblast repa, ne typ změny.
   | --- | --- |
   | `dpfo` | model DPFO v `CzLaw/Zdp/Dpfo/` (pravidla, věty, skoky, citace) |
   | `danovy-rad` | témata v `CzLaw/DanovyRad/` |
+  | `zdravotni-pojistne` | témata v `CzLaw/ZdravotniPojistne/` (pojistné OSVČ, věty, citace) |
   | `czlaw` | společné moduly `CzLaw/Basic.lean`, `CzLaw/Quote.lean`, kořen `CzLaw.lean` |
   | `cli` | uživatelské rozhraní příkazu `dpfo`, vstup, diagnostika a výstup |
   | `tools` | skripty v `tools/` (nebo přímo název skriptu, např. `check-quotes`) |
@@ -56,7 +59,7 @@ Scope je oblast repa, ne typ změny.
   | `docs` | `README.md`, `doc/`, `AGENTS.md` |
   | `build` | `lakefile.toml`, `lean-toolchain`, `lake-manifest.json`, `justfile`, CI |
 
-  Nový předpis nebo téma dostane scope podle svého adresáře (`dppo`, `pojistne`).
+  Nový předpis nebo téma dostane scope podle svého adresáře (`dppo`, `dph`).
 - **Tělo** odděl od předmětu prázdným řádkem. Napiš ho česky bez diakritiky v celých větách.
   Každá věta začíná velkým písmenem a končí tečkou. Vysvětli důvod změny a podle potřeby přidej
   ustanovení zákona, konkrétní scénář nebo ověřený výsledek. U triviální opravy lze tělo vynechat.

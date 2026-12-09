@@ -1,14 +1,14 @@
 # lean-czech-law
 
 České právo jako formální model v [Lean 4](https://lean-lang.org). První předpis: daň z příjmů fyzických osob
-(zákon č. 586/1992 Sb.).
-Výpočet daně za rok je spustitelná funkce, vlastnosti zákona jsou věty ověřené jádrem Leanu a každá částka
-v modelu má doslovnou citaci ustanovení. Skript ověří citaci proti otevřeným datům
+(zákon č. 586/1992 Sb.). Na její dílčí základ § 7 navazuje roční zdravotní pojistné OSVČ (zákon č. 592/1992 Sb.).
+Výpočet daně a pojistného za rok je spustitelná funkce, vlastnosti zákona jsou věty ověřené jádrem Leanu a každá
+částka v modelu má doslovnou citaci ustanovení. Skript ověří citaci proti otevřeným datům
 [e-Sbírky](https://opendata.eselpoint.cz/) a hodnotu částky proti citaci.
 
-This Lean 4 model computes annual Czech personal income tax for 2026. Its proofs cover selected tax rules and
-thresholds. A command-line tool compares JSON scenarios, and the build checks statutory quotations against the
-official e-Sbírka texts.
+This Lean 4 model computes annual Czech personal income tax for 2026 and the annual public health insurance
+premium of a self-employed person. Its proofs cover selected rules and thresholds. A command-line tool compares
+JSON scenarios, and the build checks statutory quotations against the official e-Sbírka texts.
 
 Projekt navazuje na úvahy o jazyce [Catala](https://catala-lang.org) (2023–2025) a na kanadský projekt
 [lean-canadian-law](https://github.com/richardsondx/lean-canadian-law), který v Leanu kontroluje křížové odkazy
@@ -21,6 +21,7 @@ federálních zákonů. Tady jde o krok dál: model zachycuje i výpočet, ne je
   § 5, nezdanitelné části § 15 (dary, úroky, spoření na stáří), daň § 16 se zaokrouhlením, slevy § 35ba
   a § 35bb, daňové zvýhodnění a bonus § 35c a předepsanou daň podle § 38b.
 - **Věty o změně příjmu** (`CzLaw/Zdp/Dpfo/Theorems.lean`). Každých dalších 100 Kč základu zvýší daň podle § 16 nejvýše o 23 Kč. U zaměstnance bez dětí se sraženou zálohou připadne uvnitř jedné stovky celý přírůstek mzdy do modelovaného toku po dani. Přechodem přes stovku může tok klesnout nejvýše o 22 Kč. Této meze dosáhne zvýšení mzdy z 2 000 099 na 2 000 100 Kč.
+- **Zdravotní pojistné OSVČ za rok 2026** (`CzLaw/ZdravotniPojistne/Osvc/`). Vyměřovacím základem je 50 % dílčího základu § 7, nejméně však minimální vyměřovací základ 293 802 Kč. Pojistné činí 13,5 % a zaokrouhluje se na celé koruny nahoru. Model zatím počítá jen OSVČ, pro kterou minimum platilo ve všech dvanácti měsících roku. Věty dokazují, že pod hranicí minima už nižší základ pojistné nesníží: do dílčího základu 587 604 Kč včetně ztráty činí 39 664 Kč. Každých dalších 1 000 Kč základu zvýší pojistné nejvýše o 68 Kč. Živnosti s příjmy 1 500 000 Kč ušetří skutečné výdaje 1 000 000 Kč proti paušálu 15 000 Kč na dani, ale jen 836 Kč na pojistném.
 - **Skoky.** Při zvýšení ceny cenných papírů ze 100 000 na 100 001 Kč může roční tok po dani klesnout o 7 499 Kč. Modul `Cliffs.lean` dokazuje i celé pásmo cen do bodu zvratu pro tento scénář.
 - **Citace.** Příkaz `just check` ověří každý úryvek z modulů `Quotes.lean` proti příslušnému uzlu znění v `sources/esbirka/` a vypíše počet citací, pokrytých deklarací a číselných hodnot. Každá citace nese druh: opora pravidla, podmínka přenesená na vstup, nebo ustanovení mimo model. Počítající deklarace musí mít aspoň jednu oporu a výpis uvádí počty podle druhu. Hodnota každé číselné konstanty musí v její opoře stát jako částka v Kč, procento, násobek nebo desetinné číslo. Průměrná mzda a hranice sazby a bonusu se z takto ověřených konstant počítají.
 - **Nález v textu zákona** (`tools/findings.py`): § 35c odst. 7 odkazuje na „maximální výši daňového bonusu
@@ -63,7 +64,8 @@ python3 tools/law_show.py sources/esbirka/sb-1992-586/2026-08-01.jsonl norma/cas
    "odpocty": {"dary": 0, "uroky": 0, "urokyMesicu": 12, "sporeni": 0},
    "osobni": {"manzelSDitetemDo3": false, "prijemManzela": 0, "manzelZtpp": false,
               "invalidita": "zadna", "ztpp": false,
-              "deti": [false, {"poradi": 3, "ztpp": false}]}}
+              "deti": [false, {"poradi": 3, "ztpp": false}]},
+   "pojistne": {"zdravotniMinimumMesicu": 12}}
 ]}
 ```
 
@@ -81,6 +83,7 @@ lze vynechat celé skupiny údajů. Pro vynechaná pole platí tyto výchozí ho
 | `urokyPodilPoLimitu` | Celý uznatelný odpočet domácnosti připadá tomuto poplatníkovi. |
 | `osobni.invalidita`, `osobni.deti` | `zadna` a prázdný seznam. Další možnosti invalidity jsou `1-2` a `3`. |
 | `tok` | Peněžní tok se neurčuje. Při zadání objektu jsou povinná obě pole `prijato` a `zaplaceno`. |
+| `pojistne.zdravotniMinimumMesicu` | Zdravotní pojistné OSVČ se nepočítá. Zatím lze zadat jen hodnotu 12. |
 
 Neznámý klíč, chybný typ nebo výslovné `null` ukončí výpočet chybou s cestou k poli.
 Částka je nezáporné celé číslo v Kč v libovolném zápisu JSON se stejnou hodnotou (`1000`, `1000.0`, `1e3`). Úvodní značku BOM CLI přeskočí.
@@ -92,6 +95,7 @@ Paušály i další mezivýsledky jsou přesné zlomky koruny. Celý snížený 
 Přiznání uvádí každý řádek v celých Kč. Základ se proto může od formuláře lišit o jednu stovku a daň podle § 16 o 15 Kč, v horním pásmu o 23 Kč ([otázka 9](doc/otazky.md#9-přesnost-mezivýsledků-před-zaokrouhlením-základu--16-odst-2)).
 Daň podle § 16ab je roční vypočtená daň. Při dani do 200 Kč včetně nebo celkových zdanitelných příjmech do 50 000 Kč včetně se podle § 38b daň nepředepíše. Pole `vybranoSrazkou: true` označuje výjimku, kdy byla z těchto příjmů skutečně vybrána daň nebo záloha srážkou.
 Hrubé příjmy, výdaje a odpočty se zadávají nezáporně, počet měsíců je 0 až 12. Ztráta může vzniknout až rozdílem příjmů a uznatelných výdajů. Vratky vyžadující záporný vstup jsou mimo rozsah výpočtu.
+`zdravotniMinimumMesicu` je počet kalendářních měsíců roku, ve kterých pro OSVČ platil minimální vyměřovací základ (řádek 6 přehledu pro zdravotní pojišťovnu). Hodnotou 12 varianta potvrzuje, že poplatník byl OSVČ po celý rok a minimum pro něj platilo v každém měsíci. Tabulka pak přidá roční pojistné a při zadaném objektu `tok` také peněžní tok po dani i pojistném. Jiný počet měsíců CLI zatím odmítne.
 Soubor se skutečnými částkami držte mimo repozitář.
 
 ## Struktura
@@ -106,7 +110,10 @@ Soubor se skutečnými částkami držte mimo repozitář.
 | `CzLaw/Zdp/Dpfo/Theorems.lean` | obecné vlastnosti výpočtu a konkrétní první kladná daň zaměstnance |
 | `CzLaw/Zdp/Dpfo/Cliffs.lean` | skoky, pásmo do bodu zvratu a početní regrese |
 | `CzLaw/Zdp/Dpfo/Quotes.lean` | DPFO: doslovné citace ustanovení |
-| `Main.lean` | CLI `dpfo` pro varianty |
+| `CzLaw/ZdravotniPojistne/Osvc/Model.lean` | zdravotní pojistné OSVČ, zákon č. 592/1992 Sb.: vyměřovací základ, minimum a roční pojistné (§ 2 a § 3a) |
+| `CzLaw/ZdravotniPojistne/Osvc/Theorems.lean` | vlastnosti pojistného, hranice minima a částky roku 2026 |
+| `CzLaw/ZdravotniPojistne/Osvc/Quotes.lean` | zdravotní pojistné OSVČ: doslovné citace ustanovení |
+| `Main.lean` | CLI `dpfo` pro varianty daně a pojistného |
 | `sources/esbirka/<předpis>/<znění>` | text znění vygenerovaný z otevřených dat e-Sbírky (needitovat, otisky hlídá `just check`) |
 | `tools/` | extrakce z e-Sbírky, kontrola citací, ověření nálezu |
 | `doc/otazky.md` | otevřené otázky a vyřešená výkladová rozhodnutí |
@@ -114,13 +121,14 @@ Soubor se skutečnými částkami držte mimo repozitář.
 ### Jak přidat další předpis
 
 Struktura je `CzLaw/<předpis>/<téma>/` a jmenný prostor ji kopíruje (`CzLaw.Zdp.Dpfo`). Předpis se jmenuje
-zažitou zkratkou (`Zdp` = zákon o daních z příjmů, `DanovyRad`, do budoucna třeba `Pojistne` nebo `Dph`);
-pod ním téma, protože jeden zákon může nést víc samostatných výpočtů (`Zdp/Dpfo`, `Zdp/Dppo`).
+zažitou zkratkou nebo krátkým názvem (`Zdp` = zákon o daních z příjmů, `DanovyRad`, `ZdravotniPojistne` = zákon
+o pojistném na veřejné zdravotní pojištění, do budoucna třeba `Dph`); pod ním téma, protože jeden zákon může nést
+víc samostatných výpočtů (`Zdp/Dpfo`, `Zdp/Dppo`, `ZdravotniPojistne/Osvc`).
 
 1. Přidejte znění do `sources/manifest.json` a obnovte přiložené texty příkazem `just sources`. Předpis, jehož pravidla model používá pro celé období, zapište také do `period.acts` se všemi zněními účinnými v tomto období.
 2. Přidejte modul s pravidly a modul `Quotes.lean` ve stejném tématu. Právně významné deklarace označte atributem `law_rule`. V citaci uveďte druh (`.rule`, `.input`, `.excluded`), jména deklarací, znění, cestu ELI a doslovný úryvek. Částku ze zákona zaveďte jako samostatnou číselnou konstantu `law_rule`, její citace musí částku obsahovat.
 3. Přidejte importy nových modulů (včetně vět) do kořene `CzLaw.lean` a seznam citací tématu do `CzLaw.allQuotes`. Tím Lake téma při sestavení zpracuje a exportér předá všechny jeho citace ke kontrole.
-4. Spusťte `just check`. Samostatné téma s pravidly a citacemi ukazuje `CzLaw/DanovyRad/Rounding/`.
+4. Spusťte `just check`. Samostatné téma s pravidly a citacemi ukazuje `CzLaw/DanovyRad/Rounding/`, téma navazující na jiný předpis `CzLaw/ZdravotniPojistne/Osvc/`.
 
 ## Zdroj dat
 
@@ -134,12 +142,12 @@ Adresy vydavatele poskytují denní export. Pokud už obsahují novější dávk
 
 ## Hranice modelu
 
-Knihovna a CLI počítají daň českého rezidenta za kalendářní rok 2026. Typ `Params` určuje použitelná pravidla a mzdy.
+Knihovna a CLI počítají daň českého rezidenta a zdravotní pojistné OSVČ za kalendářní rok 2026. Typ `Params` určuje použitelná pravidla a mzdy.
 Předpoklady jednotlivých funkcí označuje v kódu komentář `-- MODEL:`.
 
 ### Poplatník a příjmy
 
-- Model pokrývá rezidenta s tuzemskými příjmy mimo paušální režim (§ 2a, § 7a). Výpočet nezahrnuje účast společníků v. o. s. a komplementářů k. s., zahraniční příjmy, pojistné na sociální zabezpečení ani zdravotní pojištění.
+- Model pokrývá rezidenta s tuzemskými příjmy mimo paušální režim (§ 2a, § 7a). Výpočet nezahrnuje účast společníků v. o. s. a komplementářů k. s., zahraniční příjmy ani pojistné na sociální zabezpečení. Ze zdravotního pojištění počítá jen roční pojistné OSVČ v rozsahu popsaném [níže](#zdravotní-pojistné-osvč).
 - Mimo rozsah je celý § 8 o kapitálovém majetku, tedy i úroky z poskytnutých úvěrů a zápůjček (§ 8 odst. 1 písm. g). Samostatný základ daně (§ 16a) a zvláštní sazby včetně malých dohod (§ 6 odst. 4, § 36) model nepočítá.
 - Vstupní částky musí být přesně vyjádřitelné v celých Kč. Prodej za 100 000,01 Kč překračuje hodnotový limit, ale CLI jej neumí zadat. Zaokrouhlení na 100 000 Kč by osvobodilo celý příjem. Varianty s haléřovými vstupy jsou proto mimo rozsah modelu.
 - U § 7 a § 9 předpokládáme jednoduchý případ, ve kterém stačí od připravených příjmů odečíst uznatelné výdaje podle § 23 až 33. Odpis může být daňovým výdajem bez letošní platby. Osobní útrata patří pouze do peněžního toku. Varianty paušálu a skutečných výdajů porovnávají jeden rok. Přechod mezi roky může podle § 23 odst. 8 vyžadovat úpravu předchozího základu, zejména o pohledávky, dluhy či zásoby. Zbývající letošní ztrátu model vypíše, její uplatnění v jiném období podle § 34 už nepočítá.
@@ -173,6 +181,14 @@ Předpoklady jednotlivých funkcí označuje v kódu komentář `-- MODEL:`.
 
 - Roční nárok na bonus a rozdíl předepsané daně a tohoto nároku jsou výsledky za celý rok. U dvou dětí činí při příjmu 134 400 Kč roční bonus 37 524 Kč. Skutečná platba či vratka závisí také na zálohách, již vyplacených měsíčních bonusech a žádosti o výplatu (§ 35c odst. 11 a 12). Roční zúčtování zaměstnavatele včetně pravidla zachování měsíčních bonusů (§ 35d odst. 6) je mimo výpočet.
 - Volitelný objekt `tok` obsahuje obě částky `prijato` a `zaplaceno` za rok v Kč, před DPFO. U mzdy vyjděte z peněžní částky před sraženou DPFO. Do plateb zahrňte i peněžní dary, zaplacené úroky a letošní nákupy. Směna či dřívější pořizovací cena do letošních plateb nevstupují. Tabulka odečte od tohoto toku roční daň po zohlednění nároku na bonus. Při mzdě 600 000 Kč a peněžním daru 10 000 Kč dá `{"prijato":600000,"zaplaceno":10000}` po roční DPFO 532 340 Kč. Výsledek časově přiřazuje daň k roku výpočtu. Bez objektu `tok` částku nelze určit.
+
+### Zdravotní pojistné OSVČ
+
+- Model počítá pojistné OSVČ za rozhodné období, kterým je kalendářní rok 2026 (§ 2, § 3a a § 4 odst. 2 zákona č. 592/1992 Sb.). Daňovým základem je dílčí základ § 7 z modelu DPFO, tedy jen tuzemské příjmy mimo paušální režim. Kdo je OSVČ podle § 5 písm. b) zákona č. 48/1997 Sb., posoudí uživatel.
+- Hodnota `zdravotniMinimumMesicu: 12` potvrzuje, že pro poplatníka platil minimální vyměřovací základ ve všech dvanácti měsících. Výjimky z minima model nepočítá: zaměstnání, ze kterého se odvádí pojistné aspoň z minimálního vyměřovacího základu zaměstnance, stát jako plátce pojistného, držitel průkazu ZTP nebo ZTP/P a osoba v důchodovém věku bez nároku na důchod (§ 3a odst. 3). Nepočítá ani poměrné snížení minima za celé kalendářní měsíce, ve kterých osoba nebyla OSVČ, měla nárok na nemocenské, peněžitou pomoc v mateřství nebo dlouhodobé ošetřovné, anebo pro ni platila některá z těchto výjimek (§ 3a odst. 4).
+- Výsledkem je pojistné za rok, ne platby. Zálohy, doplatek a přeplatek (§ 7 a § 8) model neurčuje. Pojistné ze souběžného zaměstnání (§ 3) nepočítá. Nepočítá ani změnu pojišťovny během roku, při které přehled dělí pojistné podle měsíců pojištění (řádek 5).
+- Řádky tabulky odpovídají přehledu pro zdravotní pojišťovnu. Dílčí základ § 7 je řádek 3 přehledu (řádek 37 přiznání a řádek 113 přílohy č. 1), minimální základ řádek 9, vyměřovací základ řádek 14 a pojistné řádek 16. Přiznání uvádí dílčí základ v celých Kč, model ho přebírá přesně. Pojistné se proto může od přehledu lišit nejvýše o 1 Kč ([otázka 9](doc/otazky.md#9-přesnost-mezivýsledků-před-zaokrouhlením-základu--16-odst-2)). [Přehled OSVČ za rok 2025](https://www.vzp.cz/formulare/prehled-osvc-2025.pdf) · [Poučení k přehledu](https://www.vzp.cz/formulare/prehled-osvc-2025-pouceni.pdf)
+- Pojistné OSVČ není daňovým výdajem (§ 25 odst. 1 písm. g) zákona o daních z příjmů), do `skutecneVydaje` proto nepatří. Řádek s peněžním tokem po dani a pojistném odečte roční pojistné od toku po DPFO. Platby pojistného a záloh do `tok.zaplaceno` nezahrnujte.
 
 Výkladová rozhodnutí modelu (např. „příjem podle § 6 nebo 7“ jako součet) jsou v
 [`doc/otazky.md`](doc/otazky.md).
