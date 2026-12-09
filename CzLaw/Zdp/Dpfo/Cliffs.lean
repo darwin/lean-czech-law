@@ -203,4 +203,9 @@ theorem mixed_bonus_income_at_threshold :
 theorem employee_maximum_drop :
     employeeCash 2000099 - employeeCash 2000100 = 22 := by decide +kernel
 
+theorem expense_modes_same_tax :
+    let t : Taxpayer := { selfEmployed := { trade := 1000, actualExpenses := 100 } }
+    let actual := { t with selfEmployed := { t.selfEmployed with mode := .actual } }
+    partial7 t < partial7 actual ∧ (compute p2026 t).taxComputed = (compute p2026 actual).taxComputed := by decide +kernel
+
 end CzLaw.Zdp.Dpfo
