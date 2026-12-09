@@ -140,7 +140,11 @@ def quotes : List Quote := [
   ⟨"SelfEmployed", "sb-1992-586_2026-08-01", "norma/cast_1/par_13/odst_1",
     "mohou být rozděleny mezi poplatníka a s ním spolupracující osoby"⟩,
   ⟨"SelfEmployed.other", "sb-1992-586_2026-08-01", "norma/cast_1/par_7/odst_6",
-    "je samostatným základem daně pro daň vybíranou srážkou podle zvláštní sazby daně"⟩
+    "je samostatným základem daně pro daň vybíranou srážkou podle zvláštní sazby daně"⟩,
+  ⟨"Deductions.retirement", "sb-1992-586_2026-08-01", "norma/cast_1/par_15/odst_7",
+    "pouze část měsíčního příspěvku, která převyšuje částku, od které náleží nejvyšší státní příspěvek"⟩,
+  ⟨"Deductions.retirement", "sb-1992-586_2026-08-01", "norma/cast_1/par_15/odst_6",
+    "na jeho daňově podporované produkty spoření na stáří a daňově podporované pojištění dlouhodobé péče"⟩
 ]
 
 end CzLaw.Zdp.Dpfo

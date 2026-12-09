@@ -142,4 +142,8 @@ theorem loss_after_rent :
       rent := { mode := .actual, income := 10000 } }
     unusedLoss t = 20000 ∧ taxBase t = 600000 := by decide +kernel
 
+theorem fractional_gift_cap :
+    let t : Taxpayer := { employment := 300142, deductions := { gifts := 100000 } }
+    deductions t = 900426/10 ∧ reducedBase t = 210000 := by decide +kernel
+
 end CzLaw.Zdp.Dpfo

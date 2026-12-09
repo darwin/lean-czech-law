@@ -83,7 +83,7 @@ structure Deductions where
   legacyMonths : Nat := 12
   /-- § 15 odst. 4 a 5: podil poplatnika po uplatneni limitu cele domacnosti. -/
   allocatedInterest : Option Int := none
-  /-- § 15 odst. 6: odecitatelne prispevky na produkty sporeni na stari. -/
+  /-- § 15 odst. 6 a 7: dolozene zpusobile prispevky vcetne pojisteni dlouhodobe pece. -/
   retirement : Int := 0
   deriving Repr
 
@@ -215,6 +215,8 @@ def unusedLoss (t : Taxpayer) : Rat := max (-(partial7 t + partial9 t + partial1
 /-! ## Nezdanitelne casti zakladu dane § 15 -/
 
 /-- § 15 odst. 1: dary jen nad 2 % zakladu dane nebo od 1 000 Kc, v roce 2026 nejvyse 30 % (§ 1 zakona c. 128/2022 Sb.). -/
+-- MODEL: prijemce, ucel, oceneni a podil na daru jiz byly overeny.
+-- Procentni strop ponechavame presny az do zaokrouhleni snizeneho zakladu (§ 16 odst. 2).
 def giftDeduction (base : Rat) (gifts : Int) (p : Params := p2026) : Rat :=
   if base * giftMinPct < (gifts : Rat) * 100 ∨ giftMinAmount ≤ gifts then
     min gifts (percent p.giftMaxPct base)
