@@ -7,7 +7,8 @@ import CzLaw.Zdp.PausalniRezim.Band
 Rocni pojistne na duchodove pojisteni a prispevek na statni politiku zamestnanosti osoby
 samostatne vydelecne cinne. Ucast na pojisteni urcuje § 10 zakona c. 155/1995 Sb.: hlavni cinnost
 ji zaklada vzdy, vedlejsi az od rozhodne castky. Vymerovacim zakladem je 55 % dilciho zakladu § 7
-z modelu DPFO, nejmene minimalni a nejvyse maximalni vymerovaci zaklad.
+z modelu DPFO, nejmene minimalni a nejvyse maximalni vymerovaci zaklad. Podle § 5d se zaklad
+zaokrouhluje na cele koruny nahoru pred vypoctem pojistneho.
 
 Zakon c. 90/2026 Sb. snizil od 1. 7. 2026 nejnizsi mesicni vymerovaci zaklad pri hlavni cinnosti
 ze 40 % na 35 % prumerne mzdy. Pro rocni pojistne za rok 2026 plati podle jeho prechodneho
@@ -108,13 +109,13 @@ def maximumBase (p : Params) : Int := maximumMultiple * p.averageWage
 /-- § 5b odst. 1: nejmene 55 % danoveho zakladu. -/
 def assessmentBase (taxBase : Rat) : Rat := percent baseSharePct taxBase
 
-/-- § 5b odst. 1 a 2, § 15a odst. 5: vymerovaci zaklad, ze ktereho se plati pojistne. Bez ucasti
-na pojisteni je nulovy. -/
+/-- § 5b odst. 1 a 2, § 5d a § 15a odst. 5: vymerovaci zaklad zaokrouhleny na cele koruny nahoru,
+omezeny celokorunovym minimem a maximem. Bez ucasti na pojisteni je nulovy. -/
 -- MODEL: OSVC si neurci vyssi vymerovaci zaklad, nez zakon vyzaduje.
 -- MODEL: bez soubehu se zamestnanim, ktery maximalni vymerovaci zaklad snizuje (§ 15a odst. 6).
 def premiumBase (p : Params) (a : Activity) (months : Nat) (taxBase : Rat) : Rat :=
   if participates p a months taxBase then
-    min (max (assessmentBase taxBase) (minimumBase p a months)) (maximumBase p)
+    min (max ((assessmentBase taxBase).ceil : Rat) (minimumBase p a months)) (maximumBase p)
   else 0
 
 /-! ## Pojistne -/

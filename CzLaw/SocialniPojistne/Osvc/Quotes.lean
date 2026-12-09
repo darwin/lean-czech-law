@@ -75,6 +75,8 @@ def quotes : List Quote := [
     "za rok 2026 podle § 5b odst. 2 písm. a) nebo c) anebo odst. 3 zákona č. 589/1992 Sb., ve znění účinném ode dne nabytí účinnosti tohoto zákona, se za nejnižší měsíční vyměřovací základ považuje základ podle § 14 odst. 5 věty první nebo druhé zákona č. 589/1992 Sb., ve znění účinném ode dne nabytí účinnosti tohoto zákona"⟩,
   ⟨.rule, [``monthlyMinimumBase, ``advanceMinimumBase, ``mainMinimumBaseBeforeAmendment, ``firstBandMonthlyBase], "sb-1992-589_2026-11-01", "norma/par_14/odst_13",
     "Měsíční vyměřovací základ se zaokrouhluje na celé koruny směrem nahoru."⟩,
+  ⟨.rule, [``premiumBase], "sb-1992-589_2026-11-01", "norma/par_5d/frag_2460727",
+    "Vyměřovací základy podle § 5 až 5c se zaokrouhlují na celé koruny směrem nahoru."⟩,
   -- Maximalni vymerovaci zaklad.
   ⟨.rule, [``maximumMultiple, ``maximumBase, ``premiumBase], "sb-1992-589_2026-11-01", "norma/par_15a/odst_5",
     "Maximálním vyměřovacím základem osoby samostatně výdělečně činné pro pojistné na důchodové pojištění a příspěvek na státní politiku zaměstnanosti je částka ve výši čtyřicetiosminásobku průměrné mzdy."⟩,

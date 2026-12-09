@@ -222,6 +222,13 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual(rows["duchodove: pojistne OSVC § 7/1"], ["0", "18 877", "0", "9 439", "80 300", "16 060"])
         self.assertEqual(rows["penezni tok po DPFO a pojistnem"], ["117 520", "98 644", "-", "-", "-", "-"])
 
+    def test_pension_base_rounds_before_premium(self):
+        rows = self.table({"osvc": {"zivnost": 373953, "vydaje": "skutecne", "skutecneVydaje": 0},
+                           "pojistne": {"duchodoveHlavniMesicu": 12}})
+        self.assertEqual(rows["duchodove: 55 % zakladu § 7"], ["205 674,15"])
+        self.assertEqual(rows["duchodove: vymerovaci zaklad § 5b"], ["205 675"])
+        self.assertEqual(rows["duchodove: pojistne OSVC § 7/1"], ["60 058"])
+
     def test_both_premiums(self):
         business = {"zivnost": 1500000, "vydaje": "skutecne", "skutecneVydaje": 1000000}
         flow = {"prijato": 1500000, "zaplaceno": 1000000}

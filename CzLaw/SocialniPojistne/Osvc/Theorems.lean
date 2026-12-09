@@ -88,7 +88,7 @@ theorem decisiveAmount_mono (p : Params) {m m' : Nat} (h : m ≤ m') :
 
 theorem premiumBase_of_participates {p : Params} {a : Activity} {m : Nat} {b : Rat}
     (h : participates p a m b = true) :
-    premiumBase p a m b = min (max (assessmentBase b) (minimumBase p a m)) (maximumBase p) := by
+    premiumBase p a m b = min (max ((assessmentBase b).ceil : Rat) (minimumBase p a m)) (maximumBase p) := by
   simp [premiumBase, h]
 
 /-- Bez ucasti na pojisteni se pojistne neplati. -/
@@ -142,6 +142,8 @@ theorem premiumFor_const_below_minimum {p : Params} {a : Activity} {m : Nat} {b 
     premiumFor p a m b = premiumFor p a m b' := by
   have base : premiumBase p a m b = premiumBase p a m b' := by
     rw [premiumBase_of_participates hp, premiumBase_of_participates hp']
+    have := Rat.intCast_le_intCast.mpr (Rat.ceil_le_iff.mpr h)
+    have := Rat.intCast_le_intCast.mpr (Rat.ceil_le_iff.mpr h')
     grind
   simp only [premiumFor, base]
 
@@ -154,9 +156,12 @@ theorem premiumFor_mono (p : Params) (a : Activity) (m : Nat) {b b' : Rat} (h : 
     exact premiumFor_nonneg p a m b'
   | true =>
     have hb' := participates_mono p a m h hb
+    have raw : assessmentBase b ≤ assessmentBase b' := by
+      simp only [assessmentBase, percent, baseSharePct]
+      grind
+    have := Rat.intCast_le_intCast.mpr (ceil_mono raw)
     apply ceil_mono
-    simp only [premiumBase_of_participates hb, premiumBase_of_participates hb', assessmentBase, percent,
-      ratePct, baseSharePct]
+    simp only [premiumBase_of_participates hb, premiumBase_of_participates hb', percent, ratePct]
     grind
 
 /-- Pri hlavni cinnosti dalsi zapocteny mesic pojistne nesnizi. -/
@@ -168,20 +173,34 @@ theorem premiumFor_mono_months (p : Params) {m m' : Nat} (h : m ≤ m') (b : Rat
   simp only [premiumBase_of_participates (participates_main p _ b), percent, ratePct]
   grind
 
-/-- U ucastnika neprekroci prirustek pojistneho 29,2 % z 55 % prirustku danoveho zakladu,
-zaokrouhleno na cele koruny nahoru. -/
+/-- U ucastnika omezuje prirustek pojistneho postupny vypocet z prirustku danoveho zakladu.
+Zaokrouhluje se vymerovaci zaklad (§ 5d) i samotne pojistne (§ 7 odst. 3). -/
 theorem premiumFor_marginal {p : Params} {a : Activity} {m : Nat} {b b' : Rat} (h : b ≤ b')
     (hp : participates p a m b = true) :
-    premiumFor p a m b' - premiumFor p a m b ≤ (percent ratePct (assessmentBase (b' - b))).ceil := by
+    premiumFor p a m b' - premiumFor p a m b ≤ (percent ratePct (assessmentBase (b' - b)).ceil).ceil := by
   have hp' := participates_mono p a m h hp
+  let step := (assessmentBase (b' - b)).ceil
+  have raw : assessmentBase b' ≤ assessmentBase b + (step : Rat) := by
+    have := @Rat.le_ceil (assessmentBase (b' - b))
+    simp only [step, assessmentBase, percent, baseSharePct] at *
+    grind
+  have rounded := ceil_mono raw
+  rw [Rat.ceil_add_intCast] at rounded
+  have delta := Rat.intCast_le_intCast.mpr rounded
+  rw [Rat.intCast_add] at delta
+  have nonneg : 0 ≤ (step : Rat) := by
+    have := @Rat.le_ceil (assessmentBase (b' - b))
+    simp only [step, assessmentBase, percent, baseSharePct] at *
+    grind
   have upper := @Rat.le_ceil (percent ratePct (premiumBase p a m b))
-  have step := @Rat.le_ceil (percent ratePct (assessmentBase (b' - b)))
-  have bound : premiumFor p a m b' ≤ premiumFor p a m b + (percent ratePct (assessmentBase (b' - b))).ceil := by
+  have limit := @Rat.le_ceil (percent ratePct step)
+  have bound : premiumFor p a m b' ≤ premiumFor p a m b + (percent ratePct step).ceil := by
     apply Rat.ceil_le_iff.mpr
     rw [Rat.intCast_add]
-    simp only [premiumFor, premiumBase_of_participates hp, premiumBase_of_participates hp', assessmentBase,
-      percent, ratePct, baseSharePct] at *
+    simp only [premiumFor, premiumBase_of_participates hp, premiumBase_of_participates hp',
+      percent, ratePct] at *
     grind
+  change _ ≤ (percent ratePct step).ceil
   omega
 
 /-- Kazdych dalsich 1 000 Kc dilciho zakladu § 7 zvysi ucastnikovi pojistne nejvyse o 161 Kc
@@ -190,9 +209,14 @@ theorem premium_per_thousand {p : Params} {a : Activity} {m : Nat} {b b' : Rat} 
     (h' : b' ≤ b + 1000) (hp : participates p a m b = true) :
     premiumFor p a m b' - premiumFor p a m b ≤ 161 := by
   have step := premiumFor_marginal h hp
-  have cap : (percent ratePct (assessmentBase (b' - b))).ceil ≤ 161 := by
+  have base : (assessmentBase (b' - b)).ceil ≤ 550 := by
     apply Rat.ceil_le_iff.mpr
-    simp only [assessmentBase, percent, ratePct, baseSharePct]
+    simp only [assessmentBase, percent, baseSharePct]
+    grind
+  have cap : (percent ratePct (assessmentBase (b' - b)).ceil).ceil ≤ 161 := by
+    have := Rat.intCast_le_intCast.mpr base
+    apply Rat.ceil_le_iff.mpr
+    simp only [percent, ratePct]
     grind
   omega
 
@@ -280,7 +304,12 @@ theorem secondary_without_months_2026 (b : Rat) :
       simp [hp] at this
     have base : premiumBase p2026 .main 0 b = 0 := by
       rw [premiumBase_of_participates (participates_main p2026 0 b)]
-      simp only [amount, minimumBase_zero, maximum, assessmentBase, percent, baseSharePct] at *
+      have raw : (assessmentBase b).ceil ≤ 0 := by
+        apply Rat.ceil_le_iff.mpr
+        simp only [amount, assessmentBase, percent, baseSharePct] at *
+        grind
+      have := Rat.intCast_le_intCast.mpr raw
+      simp only [minimumBase_zero, maximum] at *
       grind
     rw [premiumFor_of_not_participates hp]
     simp only [premiumFor, base]
@@ -348,13 +377,9 @@ theorem premium_maximum_2026 :
   have top : premiumFor p2026 .main m 4273484 = 686322 := by
     have maximum : maximumBase p2026 = 2350416 := by decide +kernel
     have base : premiumBase p2026 .main m 4273484 = 2350416 := by
-      have minimum : (minimumBase p2026 .main m : Rat) ≤ maximumBase p2026 := by
-        have months := minimumBase_mono p2026 .main (Nat.le_max_left m 12)
-        have capped := minimumBase_capped p2026 .main (Nat.le_max_right m 12)
-        have full : minimumBase p2026 .main 12 = 205668 := by decide +kernel
-        exact Rat.intCast_le_intCast.mpr (by omega)
       rw [premiumBase_of_participates (participates_main ..)]
-      simp only [maximum, assessmentBase, percent, baseSharePct] at *
+      have rounded : (assessmentBase 4273484).ceil = 2350417 := by decide +kernel
+      rw [rounded, maximum]
       grind
     simp only [premiumFor, base]
     decide +kernel
