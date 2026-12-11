@@ -1,5 +1,7 @@
 # lean-czech-law
 
+> Další vývoj českého modelu daní a pojistného pokračuje v [darwin/lean-cz-taxes](https://github.com/darwin/lean-cz-taxes).
+
 České právo jako formální model v [Lean 4](https://lean-lang.org). První předpis: daň z příjmů fyzických osob
 (zákon č. 586/1992 Sb.). Na její dílčí základ § 7 navazuje roční zdravotní pojistné OSVČ (zákon č. 592/1992 Sb.)
 a roční důchodové pojistné OSVČ (zákon č. 589/1992 Sb.). Třetí možností zdanění OSVČ je paušální režim
